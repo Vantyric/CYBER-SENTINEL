@@ -56,7 +56,7 @@ def init(username: str = typer.Option(...), demo: bool = False):
 
 @app.command()
 def demo(admin: str = typer.Option(...)):
-    """Load the 10 synthetic exercises into an empty, initialized database."""
+    """Load the 30 synthetic exercises into an empty, initialized database."""
     with db.Session(db.engine) as s, s.begin():
         output(lab.seed(s, operator(s, admin)))
         db.audit(s, admin, "demo", "workspace")
@@ -155,11 +155,24 @@ def test():
 
 
 @app.command()
-def serve():
+def upgrade():
+    """Upgrade a stopped, restored SQLite copy from the follow-up release."""
+    if db.engine.name != "sqlite" or not (db.DATA / "sentinel.sqlite").is_file():
+        raise typer.BadParameter("Select a restored local SQLite copy")
+    db.migrate()
+    with db.Session(db.engine) as s, s.begin():
+        if not db.check_audit(s):
+            raise typer.BadParameter("Audit mismatch")
+        pipeline.initialize(s)
+        db.audit(s, "operator", "upgrade", "1.0.0")
+
+
+@app.command()
+def serve(port: int = typer.Option(8765, min=1024, max=65535)):
     """Run the service on the local interface."""
     import uvicorn
 
-    uvicorn.run("backend.main:app", host="127.0.0.1", port=8765, access_log=False)
+    uvicorn.run("backend.main:app", host="127.0.0.1", port=port, access_log=False)
 
 
 if __name__ == "__main__":
