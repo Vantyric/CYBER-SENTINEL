@@ -10,6 +10,10 @@ Run the service and open [Swagger UI](http://127.0.0.1:8765/docs) or inspect the
 | POST /password, /logout | Current and new password under current and password, or end current session |
 | GET /overview, /statistics | Integer hours from 1 to 87600. Default 24 |
 | POST /ingest?format=ssh | Multipart file. Counts include accepted, rejected, duplicates and alerts |
+| POST /ingest/jobs?format=ssh | Multipart file; optional UUID token and retry_of attempt ID. Returns 202 with attempt_id, background, status and stage after durable acceptance |
+| GET /ingest/jobs | Latest 25 background jobs owned by the current user, plus total |
+| GET /ingest/jobs/{id} | Owner-only status, phase counters and final result. A 202 submission does not mean events are committed |
+| POST /ingest/jobs/{id}/cancel | Owner-only cooperative cancellation. Returns 202 when requested, or 409 if completion won the race; poll for the final result |
 | POST /network, /files, /evidence | Multipart file. Evidence requires incident_id and source query parameters |
 | POST /evidence/{id}/verify, /transfer | Empty JSON for verification or owner string for handoff |
 | POST /rules/preview, /rules | kind, definition, source, license. Preview uses synthetic inputs |
@@ -32,6 +36,10 @@ PATCH /incidents/{id} accepts status, owner, tasks, decision, lessons, actions a
 Typical errors use detail with HTTP 401, 403, 404, 409, 413, 422, 429 or 503. Responses carry X-Request-ID. Request validation errors omit submitted values. No client-supplied SQL, scripts or arbitrary server paths are accepted.
 
 ## Professional workflow
+
+The console uses the saved background job API. See [the complete contract](RELIABLE-IMPORTS.md) for lifecycle, ownership, replay and storage limits. Closing the browser monitor leaves an accepted job running. Upload percentage measures transport bytes only. Phase counters describe the current phase; final accepted, rejected, duplicates and alerts appear after commit. `cancelled` means the job's event transaction was rolled back. Use another token and the same bytes to retry a failed, partial or cancelled attempt. GET responses and cancellation stay available while a job holds the single writer; another mutation, including a new submission, can wait for it.
+
+The synchronous API below is retained for existing clients.
 
 * Send a fresh random UUID in `POST /ingest?format=evtx&token=<uuid>` with multipart field `file`. Poll `GET /progress/{token}` with the same user. Before registration the response can be 404. The response exposes stage, percent, processed and total. Stage percentages estimate work, not time. Read the final response or `GET /attempts` for the exact completed, partial or failed state. An all-rejected batch may return HTTP 200 and a failed state. Request validation before registration can fail without a history row.
 * To correct the format, use another token and append `&retry_of=<attempt_id>`. Resubmit the same bytes. Only your own partial or failed attempt is eligible. Changed bytes require a new import. A retry has its own history entry.

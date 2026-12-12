@@ -50,6 +50,36 @@
     "sha256": "7978914c6e59c690ea8dcc711e612451d72c27175b7c24f43cc70476b6d72b46"
   },
   {
+    "path": "benchmarks/rc3/lifecycle.txt",
+    "bytes": 192,
+    "sha256": "62a089ba451139848d312ad8e202d814005eededc8cb4e9da8015564f0989905"
+  },
+  {
+    "path": "benchmarks/rc3/original.txt",
+    "bytes": 7477,
+    "sha256": "31eef7276908a014fd2223882e5c7b72bdf035e6569f26467b74b70341530a3e"
+  },
+  {
+    "path": "benchmarks/rc3/postgres.txt",
+    "bytes": 798,
+    "sha256": "f249ac32f4476beb06fe242c8540e71b5dab98f73d3da4982e064b80791744fb"
+  },
+  {
+    "path": "benchmarks/rc3/preflight.txt",
+    "bytes": 5752,
+    "sha256": "528e970f3ed318f8cb4080d854a95a5925e8a9a781fca8f104ca41d527c6d571"
+  },
+  {
+    "path": "benchmarks/rc3/recovery.json",
+    "bytes": 994,
+    "sha256": "5544faee0ca971fa29d5e770b0b74e17dd21fa3aa1340fa48d4c1e9cb05da003"
+  },
+  {
+    "path": "benchmarks/rc3/ui1.txt",
+    "bytes": 2909,
+    "sha256": "4b2bce6d00f1ec184cd91822c676556b9acd0d99ad3bf5c43a8d2b4a09426645"
+  },
+  {
     "path": "benchmarks/ui-baseline.txt",
     "bytes": 2163,
     "sha256": "b29aaa60ecdfb58e36098b88b895738066a17ada615e3f5df710507d9ae5cd6b"
@@ -91,8 +121,8 @@
   },
   {
     "path": "docs/openapi.json",
-    "bytes": 32743,
-    "sha256": "c65453ca9000ed212d98989169ff582fc453505a4e9522fdb55c380c7cf037c2"
+    "bytes": 37558,
+    "sha256": "fe404595a96c1b52dd8b418ccc06e6bc9926b0363a6b72599026c093a077a225"
   },
   {
     "path": "docs/sbom.cdx.json",
@@ -168,6 +198,16 @@
     "path": "screenshots/hunts.png",
     "bytes": 124960,
     "sha256": "de29e03b27633fbbaa49d77741a735ef19fe72f3d6b8b57be238a67a67993118"
+  },
+  {
+    "path": "screenshots/import-cancelled.png",
+    "bytes": 120026,
+    "sha256": "313918935aceed67d87c3e426480f9f67e6db87cdd46b4f44767ee4b8c744227"
+  },
+  {
+    "path": "screenshots/import-offline.png",
+    "bytes": 107915,
+    "sha256": "be286f45acaad73d680c48e9d61fd9b6dc4ad471888ebabac2dc168ba87aabc0"
   },
   {
     "path": "screenshots/incidents-detail.png",

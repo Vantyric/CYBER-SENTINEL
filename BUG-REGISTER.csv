@@ -14,3 +14,13 @@ P05,Stale hunt selections could misstate the saved criteria,Recheck chosen event
 P06,Ambiguous TCP overlaps can mislead metadata inference,Flag conflicts and withhold inferred metadata,tests/test_pro_analysis.py test_overlap_conflict_withholds_inference
 P07,Singular count and repetitive breakdown labels,Render singular count and hide uninformative breakdowns,benchmarks/ui-review.md
 P08,Case report text needs HTML isolation,Escape values and render without scripts,tests/test_professional.py test_local_report_export_is_escaped
+R01,Late supporting observations ignored for an existing alert,Append cumulative evidence and review history while preserving analyst decisions,tests/test_late_events.py
+R02,Closing an import monitor tied the UI to a synchronous request,Persist bounded background jobs and recover monitoring from history,tests/test_import_jobs.py; frontend/src/importer.test.ts
+R03,An interrupted import required an operator to upload the bytes again,Replay a verified private saved input after restart with bounded restart attempts,tests/test_import_jobs.py
+R04,Uncertain transaction acknowledgement could misreport results or lose input,Respect committed terminal states and retain input unless absence or terminal commit is verified,tests/test_import_commit_failures.py
+R05,A background worker storage failure could strand later jobs,Isolate execution failures and keep the queue consumer available,tests/test_import_commit_failures.py
+R06,A backup with pending jobs would omit their required raw input,Refuse pending background jobs in snapshot and restore validation,tests/test_pending_backup.py
+R07,Recovery removed queue files before its outcome was durable,Prune only confirmed terminal or orphan files after commit,tests/test_import_jobs.py
+R08,Token progress could report completion while queued or cancelled,Resolve owner-scoped job progress,tests/test_import_jobs.py
+R09,Malformed job state could escape snapshot checks,Require an explicit terminal status for background history,tests/test_pending_backup.py
+R10,Ambiguous job identifiers and server errors could mislead the monitor,Check both identifiers and retain uncertainty on server faults,frontend/src/importer.test.ts

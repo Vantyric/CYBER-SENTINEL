@@ -64,3 +64,12 @@ PostgreSQL evidence restore,FULLY_IMPLEMENTED,benchmarks/postgres-recovery.json
 Bilingual teaching mode,FULLY_IMPLEMENTED,benchmarks/ui-e2e.txt
 Synthetic EVTX decode,FULLY_IMPLEMENTED,tests/test_evtx.py
 Concurrent workload harness,FULLY_IMPLEMENTED,docs/PERFORMANCE-BENCHMARK.md
+Saved background import and full-file restart replay,FULLY_IMPLEMENTED,tests/test_import_jobs.py
+Cooperative import cancellation and rollback,FULLY_IMPLEMENTED,tests/test_import_jobs.py
+Late supporting evidence enrichment,FULLY_IMPLEMENTED,tests/test_late_events.py
+Import monitor recovery and connection state,FULLY_IMPLEMENTED,frontend/src/importer.test.ts
+Pending job backup refusal,FULLY_IMPLEMENTED,tests/test_pending_backup.py
+Import byte-offset resume,NOT_IMPLEMENTED,docs/RELIABLE-IMPORTS.md
+Process-loss replay on SQLite,FULLY_IMPLEMENTED,tests/test_import_process.py
+Pending PostgreSQL snapshots and restores,FULLY_IMPLEMENTED,benchmarks/rc3/recovery.json
+Keyboard job reattachment,FULLY_IMPLEMENTED,benchmarks/rc3/ui1.txt

@@ -4,12 +4,14 @@ import argparse
 import json
 import os
 import secrets
+import shutil
 import socket
 import subprocess
 import sys
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
+from uuid import uuid4
 
 import psycopg
 from psycopg import sql
@@ -126,15 +128,19 @@ def recovery(root, urls):
                 for t in db.Base.metadata.sorted_tables
             }
 
-    def reject(fn, what):
+    def reject(fn, what, reason=None):
         try:
             fn()
-        except (ValueError, FileExistsError):
+        except (ValueError, FileExistsError) as exc:
+            if reason is not None:
+                require(reason in str(exc), f"Unexpected refusal for {what}")
             return
         raise RuntimeError("Expected refusal: " + what)
 
     db.migrate()
     archive = root / "archive"
+    pending_states = ("queued", "running", "cancelling")
+    pending_reason = "Pending background imports"
     key = secrets.token_urlsafe(24)
     viewer = secrets.token_urlsafe(24)
     vault = root / "restored"
@@ -148,7 +154,14 @@ def recovery(root, urls):
                 s, user, "users", {"username": "reader", "password": viewer, "role": "Viewer"}
             )
             lab.seed(s, user)
+            attempt = db.Attempt(
+                token=str(uuid4()),
+                actor_id=user.id,
+                data={"background": True, "status": "completed"},
+            )
+            s.add(attempt)
             db.audit(s, "owner", "synthetic", "recovery")
+            attempt_id = attempt.id
             old_session, _ = auth.login(s, "owner", key)
             blob = s.scalar(select(db.Evidence)).blob
             source_build = s.scalar(text("SHOW server_version"))
@@ -162,6 +175,28 @@ def recovery(root, urls):
             "Missing links or active session",
         )
         metadata = pg_backup.snapshot(archive)
+        for state in pending_states:
+            with db.Session(db.engine) as s, s.begin():
+                s.get(db.Attempt, attempt_id).data = {"background": True, "status": state}
+            blocked = root / "blocked"
+            reject(lambda: pg_backup.snapshot(blocked), "pending snapshot", pending_reason)
+            require(not blocked.exists(), "Pending snapshot left a partial directory")
+            # Model an archive from an older tool with no queue preflight. Use the
+            # actual JSONB projection and a matching digest to exercise restore's
+            # state check rather than the unrelated corrupted-file check.
+            fixture = shutil.copytree(archive, root / state)
+            manifest = json.loads((fixture / "manifest.json").read_text())
+            with (
+                db.engine.connect() as conn,
+                conn.connection.driver_connection.cursor() as cur,
+                (fixture / "attempts.copy").open("wb") as stream,
+            ):
+                manifest["tables"]["attempts"] = pg_backup.export_table(
+                    cur, db.Attempt.__table__, stream
+                )
+            (fixture / "manifest.json").write_text(json.dumps(manifest))
+        with db.Session(db.engine) as s, s.begin():
+            s.get(db.Attempt, attempt_id).data = {"background": True, "status": "completed"}
         sample = db.DATA / blob
         original_bytes = sample.read_bytes()
         sample.write_bytes(b"synthetic change")
@@ -174,6 +209,16 @@ def recovery(root, urls):
     db.engine = create_engine(target, hide_parameters=True)
     db.migrate()
     try:
+        for state in pending_states:
+            reject(
+                lambda state=state: pg_backup.restore(root / state, vault),
+                "pending restore",
+                pending_reason,
+            )
+            require(
+                not vault.exists() and not any(counts().values()),
+                "Pending import left restored files or rows",
+            )
         copy = archive / blob
         copy.write_bytes(b"broken")
         reject(lambda: pg_backup.restore(archive, vault), "modified archive")
@@ -192,6 +237,10 @@ def recovery(root, urls):
         db.DATA = operations.DATA = vault
         with db.Session(db.engine) as s, s.begin():
             require(db.check_audit(s), "Restored audit mismatch")
+            require(
+                s.get(db.Attempt, attempt_id).data == {"background": True, "status": "completed"},
+                "Terminal import history changed during restore",
+            )
             copies = s.scalars(select(db.Evidence)).all()
             require(
                 all(operations.verify(ev, "owner")["valid"] for ev in copies),
@@ -231,6 +280,9 @@ def recovery(root, urls):
                     admin_evidence_status=200,
                     viewer_evidence_status=403,
                     sequence_advanced=True,
+                    terminal_history_verified=True,
+                    pending_snapshot_rejected=pending_states,
+                    pending_restore_rolled_back=pending_states,
                     failures_rejected=[
                         "changed source",
                         "damaged archive with transaction rollback",

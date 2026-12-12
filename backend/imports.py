@@ -14,6 +14,8 @@ from .db import Attempt, audit, digest
 
 def recover(db):
     for row in db.scalars(select(Attempt).where(Attempt.data["status"].as_string() == "running")):
+        if row.data.get("background"):
+            continue
         row.data = {
             **row.data,
             "status": "failed",
@@ -22,11 +24,14 @@ def recover(db):
         audit(db, "service", "ingest.interrupted", row.id)
 
 
-def status(db, u, token, active):
+def status(db, u, token, active, manager):
     key = str(token)
     row = db.scalar(select(Attempt).where(Attempt.token == key, Attempt.actor_id == u.id))
     if not row:
         raise HTTPException(404, "Progress unavailable")
+    if row.data.get("background"):
+        job = manager.view(row)
+        return {k: job[k] for k in ("attempt_id", "stage", "percent", "processed", "total")}
     if row.data["status"] == "running":
         return active.get(key, dict(stage="queued", percent=0, processed=0, total=0))
     total = sum(row.data.get(k, 0) for k in ("accepted", "rejected", "duplicates"))
@@ -47,7 +52,11 @@ def run(db, u, content, fmt, token, retry_of, active):
         prior = db.get(Attempt, retry_of)
         if not prior or prior.actor_id != u.id:
             raise HTTPException(404, "Original attempt unavailable")
-        if prior.data["sha256"] != sha or prior.data["status"] not in ("failed", "partial"):
+        if prior.data["sha256"] != sha or prior.data["status"] not in (
+            "failed",
+            "partial",
+            "cancelled",
+        ):
             raise HTTPException(
                 409, "Retry requires identical bytes and a failed or partial attempt"
             )

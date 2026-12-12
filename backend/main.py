@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import os
+import re
 import secrets
 import time
 from collections import deque
@@ -24,7 +25,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from swagger_ui_bundle import swagger_ui_path
 
-from . import analysis, auth, engine, imports, intelligence, lab, pipeline, search
+from . import analysis, auth, engine, imports, intelligence, jobs, lab, pipeline, search
 from . import db as store
 from . import operations as ops
 from .db import Asset, Session, Ticket, User, audit, digest
@@ -36,17 +37,24 @@ P = "/api/v1"
 async def lifespan(app):
     store.migrate()
     app.state.progress = {}
+    app.state.writer = asyncio.Lock()
+    app.state.jobs = jobs.Manager(store.engine, store.DATA, app.state.writer)
     with Session(store.engine) as db:
         pipeline.initialize(db)
         imports.recover(db)
+        pending = app.state.jobs.recover(db)
         db.commit()
-    app.state.writer = asyncio.Lock()
+        app.state.jobs.prune_recovered(db)
     app.state.attempts = deque()
-    yield
+    app.state.jobs.start(pending)
+    try:
+        yield
+    finally:
+        await app.state.jobs.close()
 
 
 app = FastAPI(
-    title="Cyber Sentinel", version="1.0.0-rc.2", docs_url=None, redoc_url=None, lifespan=lifespan
+    title="Cyber Sentinel", version="1.0.0-rc.3", docs_url=None, redoc_url=None, lifespan=lifespan
 )
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver", "[::1]"]
@@ -88,8 +96,16 @@ async def perimeter(req, call):
             if len(queue) >= 30:
                 return error(429, "Try again in one minute")
             queue.append(time.monotonic())
-        async with app.state.writer:
+        # Cancellation writes only a private signal, never application rows. It must
+        # reach the worker while that worker owns the database writer lock.
+        cancel = req.method == "POST" and re.fullmatch(
+            P + r"/ingest/jobs/[1-9][0-9]*/cancel", req.url.path
+        )
+        if cancel:
             resp = await call(req)
+        else:
+            async with app.state.writer:
+                resp = await call(req)
     else:
         resp = await call(req)
     resp.headers.update(
@@ -262,7 +278,47 @@ def ingest(
 @app.get(P + "/progress/{token}")
 def progress(token: UUID, db: DB, u: Actor):
     auth.authorize(u, "ingest", True)
-    return imports.status(db, u, token, app.state.progress)
+    return imports.status(db, u, token, app.state.progress, app.state.jobs)
+
+
+@app.post(P + "/ingest/jobs", status_code=202)
+def queue_import(
+    file: UploadFile,
+    db: DB,
+    u: Actor,
+    format: str = Query("auto", max_length=24),
+    token: UUID | None = None,
+    retry_of: int | None = Query(None, ge=1),
+):
+    """Accept a private bounded input for atomic processing by the local worker."""
+    auth.authorize(u, "ingest", True)
+    try:
+        return app.state.jobs.submit(
+            db, u, file.file.read(10 * 1024**2 + 1), format, token, retry_of
+        )
+    except OSError as exc:
+        raise HTTPException(503, "Saved import unavailable. Check local storage") from exc
+
+
+@app.get(P + "/ingest/jobs")
+def import_jobs(db: DB, u: Actor):
+    auth.authorize(u, "ingest", True)
+    return app.state.jobs.listing(db, u)
+
+
+@app.get(P + "/ingest/jobs/{key}")
+def import_job(key: int, db: DB, u: Actor):
+    auth.authorize(u, "ingest", True)
+    return app.state.jobs.view(app.state.jobs.owned(db, u, key))
+
+
+@app.post(P + "/ingest/jobs/{key}/cancel", status_code=202)
+def cancel_import(key: int, db: DB, u: Actor):
+    auth.authorize(u, "ingest", True)
+    try:
+        return app.state.jobs.cancel(db, u, key)
+    except OSError as exc:
+        raise HTTPException(503, "Cancellation was not saved. Check storage and retry") from exc
 
 
 @app.post(P + "/rescan")

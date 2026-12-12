@@ -141,6 +141,15 @@ const arValues: Record<string, string> = {
   pending: 'معلّق',
   completed: 'مكتمل',
   failed: 'فشل',
+  partial: 'مكتمل مع سجلات مرفوضة',
+  queued: 'في الانتظار',
+  running: 'قيد التنفيذ',
+  parsing: 'قراءة السجلات',
+  normalizing: 'توحيد الحقول',
+  storing: 'حفظ البيانات',
+  detecting: 'فحص القواعد',
+  cancelling: 'طُلب الإلغاء',
+  cancelled: 'أُلغي',
   Administrator: 'مدير النظام',
   Viewer: 'مشاهد',
   'SOC Analyst': 'محلل العمليات الأمنية',
@@ -165,6 +174,7 @@ export function localValue(t: Lang, key: string, v: string) {
   if (
     ![
       'status',
+      'stage',
       'role',
       'resource',
       'kind',

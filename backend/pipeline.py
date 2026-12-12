@@ -6,7 +6,20 @@ from datetime import UTC, datetime, timedelta
 import sqlalchemy as sa
 
 from . import analysis, engine, parsers
-from .db import Alert, Asset, Event, Indicator, Link, Rule, Source, digest, now
+from .db import (
+    Alert,
+    Asset,
+    CaseEvent,
+    Event,
+    Incident,
+    Indicator,
+    Link,
+    Rule,
+    Source,
+    audit,
+    digest,
+    now,
+)
 
 
 def initialize(db):
@@ -36,6 +49,76 @@ def existing(db, model, keys):
             db.scalars(sa.select(model.fingerprint).where(model.fingerprint.in_(keys[i : i + 500])))
         )
     return found
+
+
+def _enrich(db, alert, hit, events):
+    """Keep cumulative support and an explicit replay receipt; retain analyst decisions.
+
+    A late observation can replace the nearest supporting login without changing
+    the rule/version/terminal-event identity. Old support remains part of the
+    review record, not a claim that it belongs to the latest matching window.
+    """
+    previous = alert.data["event_ids"]
+    known = set(previous)
+    added = [key for key in hit["event_ids"] if key not in known]
+    if not added:
+        return
+    stamp = now()
+    update = dict(
+        actor="service",
+        kind="evidence",
+        time=stamp,
+        text=(
+            "Replay added supporting observations. Earlier support and analyst decisions "
+            "are preserved; the cumulative evidence is not the latest matching window."
+        ),
+        added_event_ids=added,
+        previous_event_ids=list(previous),
+        matched_event_ids=list(hit["event_ids"]),
+        matched_first_observed=hit["first_observed"],
+        matched_last_observed=hit["last_observed"],
+    )
+    alert.data = {
+        **alert.data,
+        "event_ids": [*previous, *added],
+        "evidence_policy": "cumulative",
+        "first_observed": min(
+            alert.data.get("first_observed", hit["first_observed"]), hit["first_observed"]
+        ),
+        "last_observed": max(
+            alert.data.get("last_observed", hit["last_observed"]), hit["last_observed"]
+        ),
+        "history": [*alert.data.get("history", []), update],
+    }
+    db.add_all(Link(alert_id=alert.id, event_id=key) for key in added)
+    if alert.incident_id:
+        case = db.get(Incident, alert.incident_id)
+        if case:
+            recorded = set(case.data["event_ids"])
+            extra = [key for key in added if key not in recorded]
+            entries = []
+            for key in extra:
+                row = events[key]
+                db.add(CaseEvent(incident_id=case.id, event_id=key))
+                entries.append(
+                    dict(
+                        actor="service",
+                        kind="event",
+                        time=row["timestamp"],
+                        text=f"#{key} {row['host']} · {row['event_type']} · ingested {row['created_at']}",
+                    )
+                )
+            case.data = {
+                **case.data,
+                "event_ids": sorted(recorded | set(extra)),
+                "timeline": [
+                    *case.data["timeline"],
+                    *entries,
+                    {**update, "alert_id": alert.id, "case_added_event_ids": extra},
+                ],
+            }
+            audit(db, "service", "incident.evidence_enriched", case.id)
+    audit(db, "service", "alert.evidence_enriched", alert.id)
 
 
 def correlate(db, batch=None, training=False):
@@ -95,9 +178,21 @@ def correlate(db, batch=None, training=False):
     )
     if len(hits) > 10000:
         raise ValueError("Too many matches. Narrow rules or input")
-    seen = existing(db, Alert, [h["fingerprint"] for h in hits])
+    fingerprints = [h["fingerprint"] for h in hits]
+    stored = {}
+    for i in range(0, len(fingerprints), 500):
+        stored.update(
+            (row.fingerprint, row)
+            for row in db.scalars(
+                sa.select(Alert).where(Alert.fingerprint.in_(fingerprints[i : i + 500]))
+            )
+        )
+    seen = set(stored)
     rows = []
     for h in hits:
+        if h["fingerprint"] in stored:
+            _enrich(db, stored[h["fingerprint"]], h, events)
+            continue
         if h["fingerprint"] in seen:
             continue
         seen.add(h["fingerprint"])

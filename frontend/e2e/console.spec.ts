@@ -30,6 +30,23 @@ const capture = async (page: Page, name: string) => {
       animations: 'disabled',
     })
 }
+async function submitLog(page: Page, name = 'Import') {
+  const [accepted, finished] = await Promise.all([
+    page.waitForResponse(
+      (response) => response.url().includes('/api/v1/ingest/jobs?') && response.request().method() === 'POST',
+    ),
+    page.waitForResponse(async (response) => {
+      if (!/\/api\/v1\/ingest\/jobs\/\d+$/.test(response.url()) || response.request().method() !== 'GET') return false
+      const value = await response.json()
+      return ['completed', 'partial', 'failed', 'cancelled'].includes(value.status)
+    }),
+    page.getByRole('button', { name, exact: true }).click(),
+  ])
+  expect(accepted.status()).toBe(202)
+  const receipt = await accepted.json(), result = await finished.json()
+  expect(result.attempt_id).toBe(receipt.attempt_id)
+  return result
+}
 test('Dashboard, drill-down, command search and RTL', async ({ page, browserName }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
@@ -135,7 +152,7 @@ test('Synthetic log → alert → case → evidence → report', async ({ page, 
     buffer: Buffer.from(JSON.stringify([content])),
   })
   await page.locator('[name=format]').selectOption('json')
-  const result = await submit('ingest', 'Import')
+  const result = await submitLog(page)
   expect(result.accepted).toBe(1)
   expect(result.alerts).toBeGreaterThanOrEqual(1)
   await button('Close').click()
@@ -220,17 +237,11 @@ test('Teaching, import recovery, custody export and reviewed hunt results', asyn
     ),
   })
   await page.locator('[name=format]').selectOption('evtx')
-  const attempt = async (name: string) => {
-    const [res] = await Promise.all([
-      page.waitForResponse(
-        (r) => r.url().includes('/api/v1/ingest?') && r.request().method() === 'POST',
-      ),
-      btn(name).click(),
-    ])
-    return res.json()
-  }
+  const attempt = (name: string) => submitLog(page, name)
   const bad = await attempt('Import')
   expect(bad.attempt_id).toBeTruthy()
+  expect(bad.status).toBe('failed')
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Import failed')
   await page.locator('[name=format]').selectOption('ssh')
   const good = await attempt('Retry import')
   expect(good.status).toBe('completed')
@@ -243,10 +254,31 @@ test('Teaching, import recovery, custody export and reviewed hunt results', asyn
     expect(parsed.accepted + parsed.duplicates).toBeGreaterThan(0)
     await close()
   }
+  // Reattach to a real server job using the persisted ID, independently of the mocked outage test.
+  await page.reload()
   await nav('settings')
-  await btn('Import history').click()
+  await btn('Import history').press('Enter')
   await expect(page.locator('tbody')).toContainText('failed')
   await expect(page.locator('tbody')).toContainText('completed')
+  await page.locator('tbody').getByRole('button', { name: String(good.attempt_id), exact: true }).press('Enter')
+  const follow = btn('Follow import')
+  await expect(follow).toBeVisible()
+  await follow.focus()
+  await expect(follow).toBeFocused()
+  const [resumed] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/ingest/jobs/' + good.attempt_id)),
+    page.keyboard.press('Space'),
+  ])
+  expect(await resumed.json()).toMatchObject({
+    attempt_id: good.attempt_id,
+    retry_of: bad.attempt_id,
+    status: 'completed',
+  })
+  const dialog = page.getByRole('dialog', { name: 'Import status', exact: true })
+  await expect(dialog.locator('dl')).toContainText('completed')
+  await close()
+  await expect(dialog).not.toBeVisible()
+  await close()
   await nav('evidence')
   await page.locator('tbody button').first().click()
   const receipt = page.getByRole('link', { name: 'Export custody manifest' })
@@ -289,4 +321,78 @@ test('Teaching, import recovery, custody export and reviewed hunt results', asyn
     btn('Confirm').click(),
   ])
   expect((await created.json()).event_ids).toEqual([Number(id)])
+})
+
+test('Mocked API · import monitor survives page reload, explains outages and requests cancellation', async ({ page }) => {
+  await signIn(page)
+  const { username } = JSON.parse(readFileSync(cred!, 'utf8'))
+  const id = 700041
+  let lost = false
+  let cancelled = false
+  let cancellations = 0
+  const state = (status = cancelled ? 'cancelled' : 'running') => ({
+    id,
+    attempt_id: id,
+    actor: username,
+    format: 'json',
+    background: true,
+    status,
+    stage: status === 'running' ? 'storing' : status,
+    percent: status === 'running' ? 65 : 100,
+    processed: 3,
+    total: 10,
+    created_at: new Date().toISOString(),
+  })
+  // Controlled API responses verify the browser lifecycle; server cancellation is tested separately.
+  await page.route('**/api/v1/ingest/jobs**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/cancel')) {
+      cancellations += 1
+      cancelled = true
+      return route.fulfill({ status: 202, json: { ...state('cancelling'), cancel_requested: true } })
+    }
+    if (route.request().method() === 'POST') return route.fulfill({ status: 202, json: state('queued') })
+    if (lost) return route.abort('failed')
+    return route.fulfill({ json: state() })
+  })
+  await page.route('**/api/v1/attempts**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    return route.fulfill({ json: path.endsWith('/' + id) ? state() : { items: [state()], total: 1 } })
+  })
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Import logs').click()
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'synthetic.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('[{"host":"lab-reconnect"}]'),
+  })
+  await page.locator('[name=format]').selectOption('json')
+  await button('Import').click()
+  await expect(page.getByRole('dialog')).toContainText('Saving')
+  await expect(page.getByRole('dialog').locator('progress')).not.toHaveAttribute('value')
+  await button('Continue in background').press('Enter')
+  expect(cancellations).toBe(0)
+  await page.reload()
+  await page.locator('nav a[href="#settings"]').click()
+  await button('Import history').click()
+  await button(String(id)).click()
+  await button('Follow import').click()
+  let monitor = page.getByRole('dialog', { name: 'Import status', exact: true })
+  await expect(monitor).toContainText('Saving')
+  lost = true
+  await expect(monitor.getByRole('alert')).toContainText('Connection lost')
+  await expect(monitor).toContainText('last known state')
+  lost = false
+  await expect(monitor.getByRole('alert')).toHaveCount(0)
+  await button('Continue in background').click()
+  await page.keyboard.press('Escape')
+  await button('العربية').click()
+  await button(String(id)).click()
+  await button('متابعة الاستيراد').click()
+  monitor = page.getByRole('dialog', { name: 'حالة الاستيراد', exact: true })
+  await expect(monitor).toContainText('حفظ البيانات')
+  await button('إلغاء الاستيراد').press('Space')
+  await expect(monitor).toContainText('أُلغي الاستيراد. لم تُحفظ سجلات هذه المحاولة.')
+  expect(cancellations).toBe(1)
+  await expect(monitor.getByRole('button', { name: 'إعادة المحاولة', exact: true })).toBeEnabled()
 })

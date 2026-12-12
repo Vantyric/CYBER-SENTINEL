@@ -2,6 +2,8 @@
 
 Use only authorized, sanitized snapshots. Run `uv run pytest tests/test_parsers.py` for executable fixtures. The pure decoder in `backend/parsers.py` returns a list of accepted dictionaries and an error list without rejected content. The caller records import SHA-256, format, byte count, accepted and duplicate counts, rejected count, timings and up to 30 error descriptions.
 
+RC3 adds [background import jobs](RELIABLE-IMPORTS.md). The Events dialog submits to `POST /api/v1/ingest/jobs` and follows the returned attempt after `202`; the synchronous `/api/v1/ingest` route remains available. Both use the decoder and format table below. A new job may wait for the single writer before acceptance. Reads and cancellation remain available during processing.
+
 | Selector | Tested input | Limits or normalization |
 |---|---|---|
 | json | Single object or array | Malformed array syntax rejects the container. Invalid fields reject individual rows. |
@@ -27,7 +29,11 @@ The local database allocates a row ID. An external event_id, RecordId, EventReco
 
 The decoder accepts up to 10 MiB and 20,000 records per batch. A 64 KiB limit applies to each line for line-oriented formats and to canonical record JSON. A maximum of 20,100 physical lines also bounds blank lines and comments for line-oriented input. Reject invalid addresses, out-of-range ports, malformed hash lengths, unrecognized severities and missing timestamps. Batch processing is in memory. Split large files before ingestion.
 
+The background queue requires a nonempty file and permits up to eight pending jobs across the workspace, with a separate bounded saved-file quota. It saves the original uploaded bytes in a private directory before decoding. Those bytes are not encrypted or redacted by the queue. Confirm terminal completion or cancellation before offline backup; the supported snapshot format rejects pending jobs rather than omitting their required inputs. Recovery verifies SHA-256 and replays the entire file; it does not continue from an input offset.
+
 The raw_event field contains a decoded, partially redacted representation. Keys indicating common secrets are masked recursively. Recognized inline assignments are truncated. Common HTTP(S) URLs lose queries, fragments and embedded credentials. This is best effort. Free text, paths, usernames, unusual field names and IPs may still carry sensitive information. Keep local data protected and minimize sensitive input before importing. The representation cannot reconstruct the original file. Preserve an authorized original separately when chain of custody matters.
+
+Stage counters are provisional and differ from final accepted, duplicate and rejected counts. Partial results can commit valid rows despite rejected rows. Cancellation before commit rolls back that execution. An explicit retry of a failed, partial or cancelled attempt requires the same owner and identical bytes; the chosen format may change. An edited file is a new import. See [the job states and retry contract](RELIABLE-IMPORTS.md#state-stages-and-counts) before interpreting a disconnected browser as a failed job.
 
 ## Reproduce an EVTX import
 

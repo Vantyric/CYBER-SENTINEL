@@ -1,0 +1,40 @@
+waiting for server to start.... done
+server started
+{
+  "postgresql": "17.12",
+  "revision": "003",
+  "storage": "jsonb",
+  "audit_entries": 15,
+  "audit_verified": true,
+  "seed_events": 2625,
+  "seed_alerts": 86,
+  "ssh_events": 6,
+  "ssh_alerts": 2,
+  "duplicates": 6,
+  "background_duplicates": 6,
+  "background_cancelled": true,
+  "background_cancel_rollback": true,
+  "filtered_events": 6,
+  "packets": 6,
+  "marker": [
+    "LabMarker"
+  ],
+  "evidence_verified": true,
+  "overview_events": 2625,
+  "rule_report_counts": {
+    "CS-004": 8,
+    "CS-005": 1,
+    "CS-006": 8,
+    "CS-003": 10,
+    "CS-001": 9,
+    "CS-011": 1,
+    "CS-008": 11,
+    "CS-009": 10,
+    "CS-012": 1,
+    "CS-007": 13,
+    "CS-002": 9,
+    "CS-010": 7
+  }
+}
+waiting for server to shut down.... done
+server stopped

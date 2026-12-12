@@ -7,7 +7,17 @@ Five failed sign-ins precede a successful one. Which records triggered each aler
 
 ![English dashboard with synthetic data](screenshots/overview.png)
 
-## Professional Edition
+## Reliability candidate · v1.0.0-rc.3
+
+Imports now run as bounded local jobs. After the server accepts a file, close the monitor and return through **Settings → Import history → Follow import**. Cancellation rolls back the job's uncommitted records. An interrupted job can replay its verified saved input after restart. Upload progress and processing stages are displayed separately. See [the job lifecycle, storage limits and API](docs/RELIABLE-IMPORTS.md).
+
+Late observations can enrich an existing alert and its linked case without replacing analyst decisions or saved reports. New regression checks cover cancellation, restart, uncertain transaction outcomes and evidence enrichment. The service still uses one database writer. Finish or cancel pending imports before an offline backup.
+
+[Release downloads](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.3) · [Upgrade and restore](docs/RESTORE-GUIDE.md) · [Arabic practice guide](docs/RC3-AR.md)
+
+<p><img src="screenshots/import-offline.png" width="49%" alt="Offline import monitor with provisional counts"> <img src="screenshots/import-cancelled.png" width="49%" alt="Cancellation confirmed by the service"></p>
+
+## Professional Edition · RC2 baseline
 
 [Release and measurements](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.2) · [Three visual reviews](benchmarks/ui-review.md) · [Practice exercises](docs/portfolio/LEARNING-GUIDE.md)
 
@@ -86,10 +96,10 @@ uv run pytest -q --cov=backend
 uv run cyber-sentinel --help
 ```
 
-The [local run](docs/TEST-RESULTS.md) includes 245 Python tests with 90% statement coverage, six Vitest tests and eight Playwright tests across Chromium and WebKit. Read the [workload method](docs/PERFORMANCE-BENCHMARK.md) before comparing database timings. The release carries the measured commit, raw samples and CI links.
+The [RC3 checks](docs/TEST-RESULTS.md) on native macOS arm64 include 299 Python tests with 90% statement coverage, 29 Vitest tests and 10 Playwright scenarios across Chromium and WebKit. Two browser scenarios mock the job API. A separate Chromium drill exercised an actual job with a timed pause and browser disconnection. Both SQLite and PostgreSQL 17.12 passed recovery checks. See the [release](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.3) for the final commit, CI and recovery artifacts.
 
 ## Boundaries and next work
 
-Release candidate **v1.0.0-rc.2** targets an authorized local training workspace. There is no live interception, remote scanning, hosted service or automatic containment. Never upload private logs or credentials to this repository. Keep originals separately. A match needs analyst review. See the [threat model](docs/THREAT-MODEL.md), [security policy](SECURITY.md), [roadmap](docs/DEVELOPMENT-ROADMAP.md) and [contribution guide](CONTRIBUTING.md).
+Release candidate **v1.0.0-rc.3** targets an authorized local training workspace. There is no live interception, remote scanning, hosted service or automatic containment. Never upload private logs or credentials to this repository. Keep originals separately. A match needs analyst review. See the [threat model](docs/THREAT-MODEL.md), [security policy](SECURITY.md), [roadmap](docs/DEVELOPMENT-ROADMAP.md) and [contribution guide](CONTRIBUTING.md).
 
 Original source is under [MIT](LICENSE). Dependencies retain [their own licenses](THIRD-PARTY-NOTICES.md). This Vantyric portfolio project is independent of similarly named products. Read the [reference review](docs/COMPETITIVE-ANALYSIS.md).

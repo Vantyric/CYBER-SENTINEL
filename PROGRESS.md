@@ -14,3 +14,17 @@ Use the external delivery receipt to check GitHub ownership, remote commit, tag,
 
 ## Checkpoint 5 · Professional Edition
 Branched from 5733ca06c65145ca1a28424ccbdb22bf40d6ddd6. Added a synthetic EVTX generator and worker, an attempt ledger, analysis extensions, PostgreSQL recovery, guided case exercises and a redesigned console. Retained RC1 artifacts. See the [verification record](docs/TEST-RESULTS.md) and [release assets](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.2) for commit-specific results.
+
+## Checkpoint 6 · Import and investigation reliability
+
+Started from RC2 commit 501bcd52a5260c99043c42195e6c78d7531f6403 on development/reliable-imports. Implemented saved local import jobs, cancellation with rollback, replay after restart, guarded transaction acknowledgement handling, cumulative late evidence and pending-job backup refusal. Existing synchronous imports remain compatible. Added 42 Python and 17 frontend unit tests; local totals are 287 and 23 with 90% Python statement coverage. [Verification scope](docs/TEST-RESULTS.md) distinguishes the constrained local runtime from GitHub CI. [The behavior guide](docs/RELIABLE-IMPORTS.md) is the starting point for subsequent work.
+
+This remains a local single-writer candidate. Mid-file checkpoints, broader correlation context, independently signed custody, native Mac Docker and manual screen-reader checks remain outside this change. The RC2 internal score of 88 is historical; this iteration has no invented replacement score or new throughput claim.
+
+At handoff the integration had returned HTTP 403. No remote checks ran in that environment. Checkpoint 7 supersedes that publication status.
+
+## Checkpoint 7 · Native validation and release gate
+
+Verified all ten handoff checksums and restored development/reliable-imports at 716b4389e14a1d90cca67f8e74c7dab8f528aaea. All 179 source files matched the supplied ZIP. GitHub main was still 501bcd5 and the authenticated account had push access. Reproduced 287 Python and 23 Vitest passes on Apple Silicon without the Linux workaround.
+
+Fixed premature cleanup, inaccurate token progress, invalid queue metadata and ambiguous browser acknowledgements. A new process exit test interrupts a temporary SQLite job before commit. Native PostgreSQL 17.12 now tests pending backup and restore refusal for each state. [Local preflight](docs/TEST-RESULTS.md) passed. The release gate requires all five PR jobs and a second run on main. The [external delivery receipt](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.3) binds the resulting merge commit to both runs, the restored source, the release tag and checksums. Do not infer remote status from the local logs.
