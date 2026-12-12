@@ -164,8 +164,8 @@ export function Editor({
     if (!(error instanceof ImportError)) return error.message
     if (error.kind === 'connection')
       return t(
-        'Connection lost. The server may have accepted the file. Check Settings → Import history before sending it again.',
-        'انقطع الاتصال. قد يكون الخادم قد استلم الملف. راجع الإعدادات ← سجل الاستيراد قبل إرساله مجددًا.',
+        'Acceptance is uncertain. Check Settings → Import history before sending the file again.',
+        'لم يتأكد قبول الملف. راجع الإعدادات ← سجل الاستيراد قبل إرساله مجددًا.',
       )
     if (error.kind === 'aborted')
       return t(

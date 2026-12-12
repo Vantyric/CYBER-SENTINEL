@@ -240,6 +240,8 @@ test('Teaching, import recovery, custody export and reviewed hunt results', asyn
   const attempt = (name: string) => submitLog(page, name)
   const bad = await attempt('Import')
   expect(bad.attempt_id).toBeTruthy()
+  expect(bad.status).toBe('failed')
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Import failed')
   await page.locator('[name=format]').selectOption('ssh')
   const good = await attempt('Retry import')
   expect(good.status).toBe('completed')
@@ -252,10 +254,31 @@ test('Teaching, import recovery, custody export and reviewed hunt results', asyn
     expect(parsed.accepted + parsed.duplicates).toBeGreaterThan(0)
     await close()
   }
+  // Reattach to a real server job using the persisted ID, independently of the mocked outage test.
+  await page.reload()
   await nav('settings')
-  await btn('Import history').click()
+  await btn('Import history').press('Enter')
   await expect(page.locator('tbody')).toContainText('failed')
   await expect(page.locator('tbody')).toContainText('completed')
+  await page.locator('tbody').getByRole('button', { name: String(good.attempt_id), exact: true }).press('Enter')
+  const follow = btn('Follow import')
+  await expect(follow).toBeVisible()
+  await follow.focus()
+  await expect(follow).toBeFocused()
+  const [resumed] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/ingest/jobs/' + good.attempt_id)),
+    page.keyboard.press('Space'),
+  ])
+  expect(await resumed.json()).toMatchObject({
+    attempt_id: good.attempt_id,
+    retry_of: bad.attempt_id,
+    status: 'completed',
+  })
+  const dialog = page.getByRole('dialog', { name: 'Import status', exact: true })
+  await expect(dialog.locator('dl')).toContainText('completed')
+  await close()
+  await expect(dialog).not.toBeVisible()
+  await close()
   await nav('evidence')
   await page.locator('tbody button').first().click()
   const receipt = page.getByRole('link', { name: 'Export custody manifest' })
@@ -300,7 +323,7 @@ test('Teaching, import recovery, custody export and reviewed hunt results', asyn
   expect((await created.json()).event_ids).toEqual([Number(id)])
 })
 
-test('Import monitor survives page reload, explains outages and requests cancellation', async ({ page }) => {
+test('Mocked API · import monitor survives page reload, explains outages and requests cancellation', async ({ page }) => {
   await signIn(page)
   const { username } = JSON.parse(readFileSync(cred!, 'utf8'))
   const id = 700041
@@ -347,7 +370,7 @@ test('Import monitor survives page reload, explains outages and requests cancell
   await button('Import').click()
   await expect(page.getByRole('dialog')).toContainText('Saving')
   await expect(page.getByRole('dialog').locator('progress')).not.toHaveAttribute('value')
-  await button('Continue in background').click()
+  await button('Continue in background').press('Enter')
   expect(cancellations).toBe(0)
   await page.reload()
   await page.locator('nav a[href="#settings"]').click()
@@ -368,7 +391,7 @@ test('Import monitor survives page reload, explains outages and requests cancell
   await button('متابعة الاستيراد').click()
   monitor = page.getByRole('dialog', { name: 'حالة الاستيراد', exact: true })
   await expect(monitor).toContainText('حفظ البيانات')
-  await button('إلغاء الاستيراد').click()
+  await button('إلغاء الاستيراد').press('Space')
   await expect(monitor).toContainText('أُلغي الاستيراد. لم تُحفظ سجلات هذه المحاولة.')
   expect(cancellations).toBe(1)
   await expect(monitor.getByRole('button', { name: 'إعادة المحاولة', exact: true })).toBeEnabled()

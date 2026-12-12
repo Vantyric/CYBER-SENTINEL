@@ -181,6 +181,43 @@ describe('Saved import monitoring', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('keeps acceptance uncertain after a server outage, even when an ID was returned', async () => {
+    const pending = sendLog('ingest/jobs?format=ssh', new FormData(), vi.fn())
+    const rejection = expect(pending).rejects.toMatchObject({ kind: 'connection' })
+    const xhr = Transport.last
+    xhr.status = 503
+    xhr.response = { detail: 'Storage unavailable', attempt_id: 41 }
+    xhr.onload?.()
+    await rejection
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('does not poll an invalid ID from an acceptance response', async () => {
+    const pending = sendLog('ingest/jobs?format=ssh', new FormData(), vi.fn())
+    const rejection = expect(pending).rejects.toMatchObject({ kind: 'connection' })
+    const xhr = Transport.last
+    xhr.status = 202
+    xhr.response = { ...job('queued'), attempt_id: 0 }
+    xhr.onload?.()
+    expect(fetch).not.toHaveBeenCalled()
+    await rejection
+  })
+
+  it.each([
+    { ...job('completed'), id: 42 },
+    { ...job('completed'), background: false },
+    { ...job('completed'), attempt_id: [41] },
+    job('unknown'),
+  ])('rejects inconsistent job replies and waits for authoritative status %#', async (invalid) => {
+    vi.mocked(fetch).mockResolvedValueOnce(reply(invalid)).mockResolvedValueOnce(reply(job('cancelled')))
+    const update = vi.fn()
+    const pending = watchImport(41, update)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ stage: 'checking', connection: 'lost' }))
+    await vi.advanceTimersByTimeAsync(1000)
+    await expect(pending).resolves.toMatchObject({ status: 'cancelled' })
+  })
+
   it('keeps the last known state during an outage and recovers without declaring failure', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(reply(job('running', 'storing')))
       .mockRejectedValueOnce(new TypeError('Offline'))

@@ -24,6 +24,20 @@ export class ImportError extends Error {
 export const importFinished = (status: string) =>
   ['completed', 'partial', 'failed', 'cancelled'].includes(status)
 
+// Acceptance, polling and cancellation return the same owner-scoped job envelope.
+// An inconsistent response cannot establish that the requested job finished.
+function confirmedJob(value: ImportJob | null, expectedId?: number): value is ImportJob {
+  return (
+    value?.background === true &&
+    Number.isSafeInteger(value.attempt_id) &&
+    value.attempt_id > 0 &&
+    value.id === value.attempt_id &&
+    (expectedId === undefined || expectedId === value.attempt_id) &&
+    typeof value.stage === 'string' &&
+    (['queued', 'running', 'cancelling'].includes(value.status) || importFinished(value.status))
+  )
+}
+
 async function jobRequest(id: number, action = '', signal?: AbortSignal): Promise<ImportJob> {
   const response = await fetch(api + 'ingest/jobs/' + id + action, {
     method: action ? 'POST' : 'GET',
@@ -47,7 +61,7 @@ async function jobRequest(id: number, action = '', signal?: AbortSignal): Promis
               : 'response',
     )
   }
-  if (!value || Number(value.attempt_id ?? value.id) !== id || typeof value.status !== 'string')
+  if (!confirmedJob(value, id))
     throw new ImportError('The server did not return an import status.', id, 'connection')
   return value
 }
@@ -175,8 +189,8 @@ export function sendLog(
     xhr.onload = () => {
       stop()
       if (xhr.status === 401) window.dispatchEvent(new Event('expired'))
-      if (background && xhr.status === 202 && Number.isInteger(xhr.response?.attempt_id)) {
-        const job = xhr.response as ImportJob
+      if (background && xhr.status === 202 && confirmedJob(xhr.response)) {
+        const job = xhr.response
         options.registered?.(job)
         update({ ...job, percent: 0, processed: 0, total: 0, connection: 'online' })
         void watchImport(job.attempt_id, update, signal).then(resolve, reject)
@@ -184,11 +198,12 @@ export function sendLog(
         resolve(xhr.response)
       else {
         const detail = xhr.response?.detail
-        const uncertain = background && xhr.status >= 200 && xhr.status < 300
+        const uncertain =
+          background && ((xhr.status >= 200 && xhr.status < 300) || xhr.status >= 500)
         reject(
           new ImportError(
             uncertain
-              ? 'The server did not confirm the import identifier. Check import history.'
+              ? 'The server did not confirm acceptance. Check import history before retrying.'
               : typeof detail === 'string'
                 ? detail
                 : Array.isArray(detail)
