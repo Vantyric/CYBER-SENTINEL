@@ -1,4 +1,4 @@
-"""Offline, non-overwriting snapshots of a local SQLite workspace."""
+"""Offline non-overwriting backups. Keep the service stopped for both operations."""
 
 import hashlib
 import json
@@ -6,9 +6,12 @@ import os
 import re
 import shutil
 import sqlite3
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 from . import db
+
+BLOB = re.compile(r"[a-f0-9]{48}")
 
 
 def fingerprint(path):
@@ -16,45 +19,86 @@ def fingerprint(path):
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
+@contextmanager
+def private_destination(target: Path):
+    """Own only a newly created directory. Remove partial results on handled failure."""
+    target.mkdir(mode=0o700)
+    try:
+        yield target
+    except BaseException:
+        shutil.rmtree(target)
+        raise
+
+
+def regular(path):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Missing or unsafe backup entry")
+    return path
+
+
+def copy_verified(source, target, expected):
+    with regular(source).open("rb") as inp, target.open("xb") as out:
+        os.fchmod(out.fileno(), 0o600)
+        shutil.copyfileobj(inp, out)
+    if fingerprint(target) != expected:
+        raise ValueError("Backup integrity mismatch")
+
+
+def evidence_map(rows):
+    files = {}
+    for name, record in rows:
+        if not BLOB.fullmatch(name) or name in files:
+            raise ValueError("Unexpected blob reference")
+        data = json.loads(record) if isinstance(record, str) else record
+        files[name] = data["sha256"]
+    return files
+
+
+def sqlite_inventory(conn):
+    if (
+        conn.execute("pragma quick_check").fetchone()[0] != "ok"
+        or conn.execute("pragma foreign_key_check").fetchone()
+    ):
+        raise ValueError("Database integrity mismatch")
+    if conn.execute("select 1 from sessions limit 1").fetchone():
+        raise ValueError("Refusing active sessions in a backup")
+    return evidence_map(conn.execute("select blob,data from evidence"))
+
+
 def snapshot(target: Path):
     if db.engine.name != "sqlite" or db.URL != f"sqlite:///{db.DATA}/sentinel.sqlite":
-        raise ValueError("Use pg_dump or the backup tool for your custom database")
-    if not (db.DATA / "sentinel.sqlite").is_file():
-        raise ValueError("No workspace")
-    target.mkdir(mode=0o700)
-    conn = sqlite3.connect(db.DATA / "sentinel.sqlite")
-    dest = sqlite3.connect(target / "sentinel.sqlite")
-    try:
-        conn.backup(dest)
-        # Checkpoint the copied WAL before computing the immutable file digest.
-        dest.execute("pragma journal_mode=delete")
-        dest.execute("delete from sessions")
-        dest.commit()
-        dest.execute("vacuum")
-        manifest = {"sentinel.sqlite": fingerprint(target / "sentinel.sqlite")}
-        for (name,) in dest.execute("select blob from evidence"):
-            if not re.fullmatch("[a-f0-9]{48}", name) or (db.DATA / name).is_symlink():
-                raise ValueError("Unexpected blob")
-            shutil.copyfile(db.DATA / name, target / name)
-            manifest[name] = fingerprint(target / name)
+        raise ValueError("Use pg-backup for PostgreSQL or a tool for your custom database")
+    regular(db.DATA / "sentinel.sqlite")
+    with private_destination(target):
+        dest = target / "sentinel.sqlite"
+        with (
+            closing(sqlite3.connect(db.DATA / "sentinel.sqlite")) as src,
+            closing(sqlite3.connect(dest)) as conn,
+        ):
+            src.backup(conn)
+            conn.execute("pragma journal_mode=delete")
+            conn.execute("delete from sessions")
+            conn.commit()
+            conn.execute("vacuum")
+            files = sqlite_inventory(conn)
+        for name, expected in files.items():
+            copy_verified(db.DATA / name, target / name, expected)
+        manifest = {"sentinel.sqlite": fingerprint(dest), **files}
         (target / "manifest.json").write_text(json.dumps(manifest, indent=2))
-    finally:
-        conn.close()
-        dest.close()
     return len(manifest)
 
 
 def restore(source: Path, target: Path):
-    manifest = json.loads((source / "manifest.json").read_text())
+    manifest = json.loads(regular(source / "manifest.json").read_text())
     if "sentinel.sqlite" not in manifest:
         raise ValueError("Missing database")
-    for name, expected in manifest.items():
-        if name != "sentinel.sqlite" and not re.fullmatch("[a-f0-9]{48}", name):
-            raise ValueError("Invalid backup entry")
-        if (source / name).is_symlink() or fingerprint(source / name) != expected:
-            raise ValueError("Backup integrity mismatch")
-    target.mkdir(mode=0o700)
-    for name in manifest:
-        shutil.copyfile(source / name, target / name)
-        os.chmod(target / name, 0o600)
-    return len(manifest)
+    with private_destination(target):
+        dest = target / "sentinel.sqlite"
+        copy_verified(source / dest.name, dest, manifest.pop(dest.name))
+        with closing(sqlite3.connect(dest.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+            conn.execute("pragma trusted_schema=off")
+            if manifest != sqlite_inventory(conn):
+                raise ValueError("Evidence inventory mismatch")
+        for name, expected in manifest.items():
+            copy_verified(source / name, target / name, expected)
+    return len(manifest) + 1

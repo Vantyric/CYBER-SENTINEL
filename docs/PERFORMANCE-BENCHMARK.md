@@ -1,4 +1,35 @@
-# Local performance measurements
+# Professional edition measurements
+
+## Release evidence
+
+Use the measurement file delivered with the [release](https://github.com/Vantyric/CYBER-SENTINEL/releases) and the professional edition report for candidate results. Final measurements are external to the tagged source so the measured commit can be recorded without changing it. The earlier RC1 figures below are historical.
+
+The [professional benchmark](../scripts/benchmark_pro.py) evaluates SQLite and PostgreSQL separately. Run on a clean checkout with no application processes competing for storage. Use a non-root operator and trusted local PostgreSQL binaries. The launcher binds only to 127.0.0.1, uses a random port and password, and removes its temporary cluster after the run. It ignores configured application storage. The SQLite-only command has no server prerequisite.
+
+```sh
+git status --short
+uv run --frozen python -m scripts.benchmark_pro --engine sqlite --sizes 1000 10000 100000 --commit "$(git rev-parse HEAD)" > ../sqlite-trials.jsonl
+uv run --frozen python -m scripts.benchmark_pro --postgres-bin /path/to/trusted/postgresql/bin --sizes 1000 10000 100000 1000000 --commit "$(git rev-parse HEAD)" > ../release-trials.jsonl
+```
+
+Output is newline-delimited JSON. Each completed trial is flushed immediately. A full run should have eight records, one per engine and size, each with the intended commit, source digest, environment, raw batch and query samples, and completion assertions. The caller supplies the commit. Compare it independently against the checkout. The script computes a digest over Python modules in backend and scripts plus uv.lock and checks that it remains unchanged inside each commit-labeled trial. Check that the digest is identical across all eight records.
+
+### Workload
+
+* Each trial starts in its own Python process and fresh database. Baseline ingestion uses the same synthetic JSON Lines generator as RC1. It emits one account-change event per thousand observations across 100 hosts. Batches contain up to 10,000 records. Counts, rejected rows, duplicates and expected alerts are checked. Elapsed time covers parsing through commit, excluding data generation, service bootstrap and cluster preparation.
+* The first authenticated host search is timed separately. The database was already used for ingestion. This first request measures the initial search path without an OS cache flush. It is not a cold-disk test. Another 100 warm indexed requests each get one page plus the total for a host. The separate text-scan sample searches all records once.
+* Four concurrent workers use one authenticated SOC Analyst session in FastAPI TestClient. Each of 100 synchronized rounds starts a detail read, an indexed host search, a saved-hunt write and a 25-row JSON Lines upload. That is 400 requests per database size. Writes pass through the normal server lock. The additional 2,500 synthetic events and 100 hunts are checked separately after the run, together with the audit chain. Each request includes response decoding and count checks. Import latency includes generating its small in-memory file.
+* Percentiles use the nearest rank. The results include p50, p95, p99 and all request samples for each worker. The experiment measures contention in a single application process. It excludes browser rendering, network round trips between client and API, independent analyst sessions, background ingestion and long-term load.
+
+### Resource interpretation
+
+The Python process reports CPU seconds and peak resident memory using OS counters. The client core percentage divides ingest CPU time by ingest wall time. SQLite runs inside this process. PostgreSQL server CPU is separate. Where available, operating-system samples report cumulative CPU and summed RSS for client backend processes of the temporary database after ingestion and after mixed load. Shared pages can be counted more than once and background processes are excluded. These two snapshots do not measure peak server memory.
+
+Database sizes are taken before mixed writes. SQLite uses the main file after a WAL checkpoint. PostgreSQL uses pg_database_size for the temporary database, excluding cluster WAL. The script requires at least 8,192 free bytes per planned record plus 512 MiB. Increase space for larger payloads and other workloads. Local synthetic results are workload-specific and do not establish production capacity or an SLA.
+
+---
+
+# Historical RC1 measurements · SQLite
 
 Run date 2026-12-12 UTC. Host macOS-27.2.1-arm64-arm-64bit-Mach-O, 12 logical CPUs, Python 3.13.14, SQLAlchemy 2.1.10, SQLite 3.50.4 in WAL mode. All runs used disposable local databases and synthetic events. [Raw batch timings, search samples, environment and source hashes](../benchmarks/performance.json) and [benchmark script](../scripts/benchmark.py) are included.
 

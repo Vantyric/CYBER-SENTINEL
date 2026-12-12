@@ -1,31 +1,78 @@
-# Restoration
+# Restore the project or an investigation workspace
 
-## Project source
+## Recover the source
 
-Verify the SHA-256 file beside the bundle and archive. The checksum file is useful only if its origin is trusted.
+Choose the required release and download its bundle and matching checksum list from the [release page](https://github.com/Vantyric/CYBER-SENTINEL/releases). Keep other files named in the list beside it. Confirm the release owner, tag and commit separately. Checksums only have value when their origin is trusted.
 
 ```sh
-shasum -a 256 -c CYBER-SENTINEL-V1.0-SHA256SUMS.txt
-git clone CYBER-SENTINEL-V1.0-SOURCE.bundle restored-sentinel
+shasum -a 256 -c "$CHECKSUM_FILE"
+git clone "$BUNDLE_FILE" restored-sentinel
 cd restored-sentinel
 git fsck --full
 git rev-parse HEAD
 git tag --list
 ```
 
-Compare the hash to the release receipt, then follow [the quick start](../README.md). An online alternative is a clone of the published repository. The archive holds tracked source and project materials. None of these artifacts contain operator passwords, a live database or evidence bytes. Training data is reproducible from code.
+Set the two variables to the downloaded filenames before running the commands. Compare HEAD, or the desired tag's commit, with the release receipt. Follow the [quick start](../README.md). The source archive contains training fixtures and code. It contains no live database, account secrets or private evidence. Keep operational backups separate.
 
-## Private SQLite data
+## Before either data recovery path
 
-Stop the server. In the original configured workspace create a snapshot to a new private directory outside the checkout. Restore a trusted snapshot into another new directory.
+* Stop application processes, importers and external writers. Confirm the configured database and the corresponding evidence directory. Use a private storage location outside Git and a protected OS account.
+* Archive only data you are authorized to handle. Backups contain account hashes, notes, raw-event fields and copies of evidence. Encrypt storage and restrict access. The application omits active sessions from both formats.
+* Preserve a separate trusted copy of the manifest digest. Compare it with the output of `shasum -a 256 ../snapshot/manifest.json` before recovery. Do not restore an untrusted archive. Checksums and local chains cannot stop someone with access to both the backup and its reference from modifying them together.
+* Use a new destination. The operations create the destination directory themselves. They refuse a directory that already exists. The snapshot and restore paths require an existing parent directory. A handled failure removes the newly created partial directory. Preserve the original database and vault until all checks succeed.
+* Restore using the same release and schema revision first. Upgrade only after verifying the recovered data.
+
+## SQLite and evidence
+
+Use the default SQLite file within the original SENTINEL_DATA directory. Leave DATABASE_URL unset. The offline operator commands copy the database through SQLite's backup interface, remove sessions, finalize the private journal, check foreign keys, and verify that the receipt inventory agrees with the actual evidence bytes. A missing blob, symlink or mismatched digest aborts the operation.
 
 ```sh
 uv run cyber-sentinel backup ../snapshot
+shasum -a 256 ../snapshot/manifest.json
 uv run cyber-sentinel restore ../snapshot ../recovered
 SENTINEL_DATA=../recovered uv run cyber-sentinel status
 SENTINEL_DATA=../recovered uv run cyber-sentinel serve
 ```
 
-The snapshot contains account hashes and evidence. Restrict permissions and encrypt backup storage. Session rows are removed. Existing destinations fail closed. Verify audit continuity and recheck every evidence copy with the original receipt. A rewritten unsigned manifest cannot establish provenance. Snapshot and restore commands support the default SQLite layout only.
+After recovery, log in again and compare evidence digests to the independent intake records. The [regression tests](../tests/test_recovery_pro.py) simulate a missing manifest entry, an altered original, a retained session and a symlink.
 
-For PostgreSQL stop writers and separately preserve a consistent pg_dump plus the matching vault volume. Restore into an empty isolated database with the same compatible server and migration version. Validate counts and evidence before switching workspaces. PostgreSQL disaster recovery was not tested in this release.
+## PostgreSQL and evidence
+
+Use a dedicated PostgreSQL database with the application in schema public. The operator supplies database credentials through a private environment or password file. Do not paste credentials into command history. The account must be able to read all source tables. For the new database it needs migration, table lock, insert and sequence management privileges. Both connections must use the SQLAlchemy `postgresql+psycopg` driver. The current supported recovery path uses the same schema and PostgreSQL major version.
+
+1. Set DATABASE_URL to the stopped source and SENTINEL_DATA to its existing vault. Run the snapshot command. Store the returned manifest digest independently.
+
+   ```sh
+   uv run cyber-sentinel pg-backup ../snapshot
+   ```
+
+2. Provision an empty database, for example `sentinel_recovered`. Set DATABASE_URL to that database using the secure mechanism chosen above. Keep SENTINEL_DATA pointed at a separate scratch location during the restore. Importing the application creates SENTINEL_DATA automatically. The new destination vault must remain absent until the restore command creates it.
+3. Verify the manifest digest, then run the following commands. The explicit database name must match the destination URL exactly.
+
+   ```sh
+   shasum -a 256 ../snapshot/manifest.json
+   uv run cyber-sentinel pg-restore ../snapshot ../recovered-vault --database sentinel_recovered
+   SENTINEL_DATA=../recovered-vault uv run cyber-sentinel status
+   ```
+
+4. Compare returned table and blob counts with the source, require audit_valid to be true, and open the restored workspace on loopback. Check user permissions, known event and alert links, and each evidence receipt. Verify that the previous session cannot be reused. Keep the matched new DATABASE_URL and SENTINEL_DATA together for all subsequent commands.
+5. On failure, keep the source offline while investigating. Migrations can leave a schema in a new database. The data transaction rolls back on a handled COPY or evidence failure. Use a separate new database and vault for a retry. A process crash or ambiguous commit may leave partial filesystem state. A database transaction and a directory do not provide an atomic cross-device commit.
+
+### What this mechanism preserves
+
+[pg_backup.py](../backend/pg_backup.py) opens a read-only [repeatable-read transaction](https://www.postgresql.org/docs/17/transaction-iso.html). It selects application tables from SQLAlchemy metadata, orders rows by primary key and streams [COPY text](https://www.postgresql.org/docs/17/sql-copy.html) through the driver. It separately reads each referenced vault copy and compares its SHA-256 with the recorded receipt. Uploaded filenames never select backup paths.
+
+The restore validates table membership and migration revision, locks the destination tables and requires them to be empty. It inserts rows in dependency order, checks the input digests, re-exports every restored projection to verify row counts and byte identity, and uses [transactional sequence restart](https://www.postgresql.org/docs/17/sql-altersequence.html) above the largest present ID. Foreign keys remain enabled. It checks the evidence inventory and audit chain before committing.
+
+Application users and roles are copied. PostgreSQL server users, grants, replication configuration, external objects and original sequence gaps need separate administration. This is an application snapshot, with no point-in-time recovery or legal certification claim.
+
+### Reproduce the isolated drill
+
+```sh
+uv run python -m scripts.postgres_recovery --postgres-bin /path/to/trusted/postgresql/bin
+```
+
+Run as a non-root user with a compatible local installation containing initdb, pg_ctl and postgres. The script creates a temporary SCRAM-protected cluster bound only to 127.0.0.1 and two random test databases. CI can instead supply SENTINEL_TEST_PORT and SENTINEL_TEST_PASSWORD for its dedicated temporary service and omit the directory. Keep that mode restricted to the disposable service. No configured application DATABASE_URL is used.
+
+The drill rejects an altered source, corrupts a copy after a valid backup, checks that a failed restore leaves no application rows or new vault, restores the intact archive, and refuses a second import into the populated database. It verifies the audit chain, sessions, case relations, subsequent ID allocation and evidence access as both Viewer and Administrator. See [the test script](../scripts/postgres_recovery.py).

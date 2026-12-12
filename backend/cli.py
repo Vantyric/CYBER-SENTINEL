@@ -111,6 +111,31 @@ def status():
         )
 
 
+@app.command("pg-backup")
+def save_pg(target: Path):
+    """Snapshot the stopped PostgreSQL workspace and its evidence into a new directory."""
+    from . import pg_backup
+
+    output(pg_backup.snapshot(target))
+
+
+@app.command("pg-restore")
+def restore_pg(source: Path, target: Path, database: str = typer.Option(...)):
+    """Restore to an empty PostgreSQL database. Confirm the destination database name explicitly."""
+    from . import pg_backup
+
+    if db.engine.name != "postgresql" or not database or database != db.engine.url.database:
+        raise typer.BadParameter("Supply the exact destination database name")
+    if target.exists():
+        raise typer.BadParameter("Use a new vault directory")
+    from sqlalchemy import inspect
+
+    if inspect(db.engine).get_table_names(schema="public"):
+        raise typer.BadParameter("Restore into a new empty database")
+    db.migrate()
+    output(pg_backup.restore(source, target))
+
+
 @app.command("backup")
 def save(target: Path):
     """Snapshot SQLite and evidence to a new private directory while stopped."""
