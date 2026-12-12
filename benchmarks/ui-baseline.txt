@@ -1,0 +1,53 @@
+
+> cyber-sentinel-console@1.0.0-rc.1 e2e
+> playwright test --project chromium --project webkit --timeout 25000
+
+
+Running 6 tests using 1 worker
+
+(node:9651) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Browser start to populated dashboard (ms) 172
+  ✓  1 [chromium] › e2e/console.spec.ts:33:1 › Dashboard, drill-down, command search and RTL (883ms)
+Browser start to populated dashboard (ms) 172
+overview axe findings: none
+events axe findings: none
+alerts axe findings: none
+incidents axe findings: none
+hunts axe findings: none
+network axe findings: none
+indicators axe findings: none
+evidence axe findings: none
+files axe findings: none
+rules axe findings: none
+assets axe findings: none
+reports axe findings: none
+lab axe findings: none
+settings axe findings: none
+  ✓  2 [chromium] › e2e/console.spec.ts:69:1 › Workspace views, dialogs and accessibility (4.3s)
+Browser start to populated dashboard (ms) 173
+  ✓  3 [chromium] › e2e/console.spec.ts:109:1 › Synthetic log → alert → case → evidence → report (1.5s)
+(node:9681) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Browser start to populated dashboard (ms) 207
+  ✓  4 [webkit] › e2e/console.spec.ts:33:1 › Dashboard, drill-down, command search and RTL (882ms)
+Browser start to populated dashboard (ms) 155
+overview axe findings: none
+events axe findings: none
+alerts axe findings: none
+incidents axe findings: none
+hunts axe findings: none
+network axe findings: none
+indicators axe findings: none
+evidence axe findings: none
+files axe findings: none
+rules axe findings: none
+assets axe findings: none
+reports axe findings: none
+lab axe findings: none
+settings axe findings: none
+  ✓  5 [webkit] › e2e/console.spec.ts:69:1 › Workspace views, dialogs and accessibility (5.2s)
+Browser start to populated dashboard (ms) 156
+  ✓  6 [webkit] › e2e/console.spec.ts:109:1 › Synthetic log → alert → case → evidence → report (1.4s)
+
+  6 passed (15.0s)

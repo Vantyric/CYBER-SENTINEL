@@ -195,3 +195,98 @@ test('Synthetic log → alert → case → evidence → report', async ({ page, 
   const preview = await submit('rules/preview', 'Preview')
   expect(preview.synthetic_matches).toBe(1)
 })
+
+test('Teaching, import recovery, custody export and reviewed hunt results', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(process.env.SENTINEL_WRITE_LAB !== '1', 'Use a disposable synthetic lab')
+  await signIn(page)
+  const btn = (name: string) => page.getByRole('button', { name, exact: true })
+  const nav = (route: string) => page.locator('nav a[href="#' + route + '"]').click()
+  const close = () => page.keyboard.press('Escape')
+  await btn('Learning mode').click()
+  await expect(page.locator('.lesson')).toContainText('Read the time window')
+  await nav('events')
+  await expect(page.locator('.lesson')).toContainText('From input to observation')
+  await btn('Import logs').click()
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'example.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(
+      '2026-12-11T09:00:00Z test-' +
+        browserName +
+        ' sshd[1]: Failed password for trainee from 192.0.2.9 port 40001 ssh2',
+    ),
+  })
+  await page.locator('[name=format]').selectOption('evtx')
+  const attempt = async (name: string) => {
+    const [res] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().includes('/api/v1/ingest?') && r.request().method() === 'POST',
+      ),
+      btn(name).click(),
+    ])
+    return res.json()
+  }
+  const bad = await attempt('Import')
+  expect(bad.attempt_id).toBeTruthy()
+  await page.locator('[name=format]').selectOption('ssh')
+  const good = await attempt('Retry import')
+  expect(good.status).toBe('completed')
+  await close()
+  if (process.env.SENTINEL_EVTX_SAMPLE) {
+    await btn('Import logs').click()
+    await page.locator('input[type=file]').setInputFiles(process.env.SENTINEL_EVTX_SAMPLE)
+    await page.locator('[name=format]').selectOption('evtx')
+    const parsed = await attempt('Import')
+    expect(parsed.accepted + parsed.duplicates).toBeGreaterThan(0)
+    await close()
+  }
+  await nav('settings')
+  await btn('Import history').click()
+  await expect(page.locator('tbody')).toContainText('failed')
+  await expect(page.locator('tbody')).toContainText('completed')
+  await nav('evidence')
+  await page.locator('tbody button').first().click()
+  const receipt = page.getByRole('link', { name: 'Export custody manifest' })
+  const file = await page.request.get((await receipt.getAttribute('href'))!)
+  expect((await file.json()).checksum_sha256).toMatch(/^[a-f0-9]{64}$/)
+  await close()
+  await nav('network')
+  await page.locator('tbody button').first().click()
+  await expect(page.getByRole('dialog')).toContainText('Reassembled TCP streams')
+  await page.locator('.topology button').first().click()
+  await expect(page.locator('dialog .chips')).toBeVisible()
+  await close()
+  await nav('lab')
+  await page.locator('tbody button').first().click()
+  await page.locator('.exercise summary').click()
+  await expect(page.locator('.exercise')).toContainText('Sample report')
+  await close()
+  await nav('incidents')
+  await btn('Sign-in sequence on auth-01').first().click()
+  const task = page.locator('.brief input[type=checkbox]').first()
+  const checked = await task.isChecked()
+  const [patch] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes('/incidents/') && r.request().method() === 'PATCH',
+    ),
+    task.click(),
+  ])
+  expect(patch.ok()).toBeTruthy()
+  await expect(task).toBeChecked({ checked: !checked })
+  await close()
+  await nav('hunts')
+  await btn('Authentication failures').click()
+  await btn('Run hunt').click()
+  await expect(page.locator('tbody tr').first()).toContainText('login_failed')
+  const id = await page.locator('tbody tr').first().locator('td').nth(1).innerText()
+  await btn('Promote to case').click()
+  await page.locator('input[name=event_ids]').fill(id)
+  const [created] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/promote')),
+    btn('Confirm').click(),
+  ])
+  expect((await created.json()).event_ids).toEqual([Number(id)])
+})

@@ -1,16 +1,9 @@
+import { Breakdown, Checklist, Evidence, Exercise } from './context'
+import { localValue } from './learn'
 import { Timeline } from './timeline'
 import { Topology } from './topology'
 import { useState } from 'react'
-import {
-  CheckCircle2,
-  ChevronDown,
-  FileText,
-  Plus,
-  Search,
-  Settings2,
-  ShieldCheck,
-  Upload,
-} from 'lucide-react'
+import { ChevronDown, FileText, Plus, Search, Settings2, ShieldCheck, Upload } from 'lucide-react'
 import {
   api,
   fmt,
@@ -31,7 +24,16 @@ import { type Action, resources, states } from './forms'
 import { Dialog, Pages, State, Table, label } from './shared'
 
 export const fields: Record<string, string[]> = {
-  events: ['timestamp', 'event_type', 'severity', 'host', 'source_type', 'source_ip', 'message'],
+  events: [
+    'timestamp',
+    'id',
+    'event_type',
+    'severity',
+    'host',
+    'source_type',
+    'source_ip',
+    'message',
+  ],
   alerts: ['title', 'id', 'severity', 'status', 'host', 'owner', 'created_at'],
   incidents: ['title', 'severity', 'status', 'owner', 'created_at', 'id'],
   hunts: ['title', 'q', 'host', 'hours', 'created_at'],
@@ -42,6 +44,18 @@ export const fields: Record<string, string[]> = {
   network: ['name', 'packet_count', 'duration', 'size', 'created_at'],
   files: ['name', 'type', 'matches', 'entropy', 'size', 'created_at'],
   reviews: ['source', 'status', 'created_at'],
+  attempts: [
+    'id',
+    'created_at',
+    'format',
+    'status',
+    'actor',
+    'accepted',
+    'rejected',
+    'duplicates',
+    'alerts',
+    'elapsed_ms',
+  ],
   imports: ['format', 'accepted', 'rejected', 'duplicates', 'size', 'sha256', 'created_at'],
   users: ['username', 'role', 'enabled'],
   audit: ['actor', 'action', 'target', 'created_at'],
@@ -150,7 +164,7 @@ export function Exports({ k, p }: { k: string; p: Params }) {
         <ChevronDown />
       </summary>
       <div>
-        {['json', 'csv', 'md', 'html'].map((format) => (
+        {['json', 'csv', 'md', 'html', ...(k === 'indicators' ? ['stix'] : [])].map((format) => (
           <a key={format} href={api + 'export/' + k + '?' + query({ ...p, format })} download>
             {format.toUpperCase()}
           </a>
@@ -175,7 +189,9 @@ export function List({
   revision: number
 }) {
   const t = useT(),
-    [filters, set] = useState<Params>(p),
+    [filters, set] = useState<Params>(() =>
+      Object.fromEntries(Object.entries(p).filter(([k]) => k !== 'hunt')),
+    ),
     [page, paginate] = useState(1)
   const [show, toggle] = useState(false)
   const params = useDelay(filters)
@@ -208,7 +224,11 @@ export function List({
       <option value="">{label(t, key)}</option>
       {list.map((v) => (
         <option value={v} key={v}>
-          {key === 'severity' ? severityName(t, v) : key === 'hours' ? v + ' h' : v}
+          {key === 'severity'
+            ? severityName(t, v)
+            : key === 'hours'
+              ? v + t(' h', ' س')
+              : localValue(t, key, v)}
         </option>
       ))}
     </select>
@@ -241,6 +261,19 @@ export function List({
         >
           <Settings2 />
         </button>
+        {k === 'events' && p.hunt && can(user.role, 'incidents') && (
+          <button
+            onClick={() =>
+              edit({
+                key: 'promote',
+                title: t('Promote reviewed events', 'إنشاء حادثة للأحداث المراجعة'),
+                defaults: { hunt: p.hunt, title: t('Hunt review', 'مراجعة البحث') + ' #' + p.hunt },
+              })
+            }
+          >
+            {t('Promote to case', 'إنشاء حادثة')}
+          </button>
+        )}
         {k === 'alerts' && can(user.role, k) && (
           <button
             onClick={() =>
@@ -250,7 +283,7 @@ export function List({
             {t('Batch update', 'تحديث جماعي')}
           </button>
         )}
-        {k === 'rules' && can(user.role, 'events') && (
+        {k === 'rules' && can(user.role, 'alerts') && (
           <button onClick={() => edit({ key: 'rescan', title: t('Run rules', 'تشغيل القواعد') })}>
             {t('Run rules', 'تشغيل القواعد')}
           </button>
@@ -271,8 +304,10 @@ export function List({
             {t('Save hunt', 'حفظ البحث')}
           </button>
         )}
-        {!['users', 'audit', 'imports', 'lab'].includes(k) && <Exports k={k} p={params} />}
-        {can(user.role, k) && !['alerts', 'audit', 'imports'].includes(k) && (
+        {!['users', 'audit', 'imports', 'attempts', 'lab'].includes(k) && (
+          <Exports k={k} p={params} />
+        )}
+        {can(user.role, k) && !['alerts', 'audit', 'imports', 'attempts'].includes(k) && (
           <button
             className="primary"
             onClick={() => edit({ title, key: k === 'lab' ? 'seed' : k })}
@@ -284,12 +319,22 @@ export function List({
       </div>
       {show && (
         <div className="toolbar">
-          {k === 'events' &&
-            ['source', 'event_type', 'host', 'since', 'until'].map((key) => (
+          {['events', 'alerts', 'incidents'].includes(k) &&
+            [
+              ...(k === 'events'
+                ? ['source', 'event_type', 'host']
+                : k === 'alerts'
+                  ? ['host', 'owner', 'rule_id']
+                  : ['owner']),
+              'since',
+              'until',
+            ].map((key) => (
               <input
                 key={key}
                 aria-label={label(t, key)}
-                placeholder={label(t, key)}
+                placeholder={
+                  label(t, key) + (['since', 'until'].includes(key) ? ' · ISO 8601' : '')
+                }
                 value={filters[key] || ''}
                 onChange={(e) => update(key, e.target.value)}
               />
@@ -324,18 +369,11 @@ export function List({
           )}
         </div>
       )}
-      {k === 'lab' && (
-        <p className="padded">
-          {t(
-            'Synthetic exercises. Select a scenario to view its task, investigation steps and reference answer.',
-            'تمارين اصطناعية. اختر سيناريو لعرض المهمة وخطوات التحقيق والإجابة المرجعية.',
-          )}
-        </p>
-      )}
       {!data ? (
         <State error={error} />
       ) : (
         <>
+          <Breakdown k={k} items={data.items} total={data.total} />
           <Table fields={fields[k]} items={data.items} open={(r) => open(k, r)} />
           <Pages page={page} set={paginate} total={data.total} />
         </>
@@ -370,6 +408,11 @@ function Network({ r }: { r: Row }) {
   const t = useT(),
     protocols = Object.entries(r.protocols as Record<string, number>)
   const flows = r.flows as Row[]
+  const [endpoint, select] = useState('')
+  const filter = (rows: Row[]) =>
+    endpoint
+      ? rows.filter((item) => item.source === endpoint || item.destination === endpoint)
+      : rows
   return (
     <>
       <h3>{t('Protocol distribution', 'توزيع البروتوكولات')}</h3>
@@ -380,10 +423,46 @@ function Network({ r }: { r: Row }) {
           {number(v)}
         </div>
       ))}
-      <Topology flows={flows} packets={r.packets as Row[]} />
+      <Topology flows={flows} packets={r.packets as Row[]} selected={endpoint} select={select} />
+      {endpoint && (
+        <div className="chips">
+          <button onClick={() => select('')}>{endpoint} ×</button>
+        </div>
+      )}
+      {Array.isArray(r.tcp_streams) && r.tcp_streams.length > 0 && (
+        <>
+          <h3>{t('Reassembled TCP streams', 'تدفقات TCP المعاد بناؤها')}</h3>
+          <p>
+            {t(
+              'Direction-specific sequence ranges. Missing or conflicting bytes limit interpretation.',
+              'تسلسل مستقل لكل اتجاه. البيانات المفقودة أو المتعارضة تحدّ من التفسير.',
+            )}
+          </p>
+          <Records
+            key={'tcp' + endpoint}
+            rows={filter(r.tcp_streams)}
+            cols={[
+              'source',
+              'destination',
+              'state',
+              'segments',
+              'unique_bytes',
+              'gap_count',
+              'missing_bytes',
+              'overlap_bytes',
+              'conflicting_bytes',
+              'out_of_order',
+              'source_port',
+              'destination_port',
+              'metadata',
+            ]}
+          />
+        </>
+      )}
       <h3>{t('Network flows', 'التدفقات')}</h3>
       <Records
-        rows={flows}
+        key={'flow' + endpoint}
+        rows={filter(flows)}
         cols={[
           'source',
           'source_port',
@@ -396,7 +475,8 @@ function Network({ r }: { r: Row }) {
       />
       <h3>{t('Packets', 'الحزم')}</h3>
       <Records
-        rows={r.packets as Row[]}
+        key={'packets' + endpoint}
+        rows={filter(r.packets as Row[])}
         cols={[
           'number',
           'timestamp',
@@ -430,7 +510,8 @@ export function Details({
   user: User
   revision: number
 }) {
-  const { data: r, error } = useData<Row>(k + '/' + encodeURIComponent(id), revision),
+  const [changes, refresh] = useState(0)
+  const { data: r, error } = useData<Row>(k + '/' + encodeURIComponent(id), revision + changes),
     t = useT()
   const incident = t('Create incident', 'إنشاء حادثة')
   const links: Record<string, string> = {
@@ -439,13 +520,16 @@ export function Details({
     incident_id: 'incidents',
     rule_id: 'rules',
     evidence_ids: 'evidence',
+    related_ids: 'events',
+    incident_ids: 'incidents',
+    indicator_ids: 'indicators',
   }
   return (
     <Dialog
       title={
         names.includes(k as Page)
           ? t(pages[k as Page][1], pages[k as Page][2]) + ' #' + id
-          : k + ' #' + id
+          : label(t, k) + ' #' + id
       }
       close={close}
       drawer
@@ -458,6 +542,28 @@ export function Details({
             {fmt(r.title || r.name || r.host || r.value || r.username || r.event_type || r.id)}
           </h3>
           <div className="actions">
+            {k === 'attempts' &&
+              r.actor === user.username &&
+              ['failed', 'partial'].includes(String(r.status)) &&
+              can(user.role, 'events') && (
+                <button
+                  className="primary"
+                  onClick={() =>
+                    edit({
+                      key: 'events',
+                      title: t('Retry import', 'إعادة الاستيراد'),
+                      defaults: { retry_of: r.id, format: r.format },
+                    })
+                  }
+                >
+                  {t('Retry import', 'إعادة الاستيراد')}
+                </button>
+              )}
+            {k === 'evidence' && (
+              <a className="download" href={api + 'evidence/' + id + '/manifest'} download>
+                {t('Export custody manifest', 'تصدير سجل الحيازة')}
+              </a>
+            )}
             {can(user.role, k) &&
               [
                 'reviews',
@@ -476,7 +582,7 @@ export function Details({
                   {t('Update', 'تحديث')}
                 </button>
               )}
-            {['alerts', 'events'].includes(k) && can(user.role, 'incidents') && (
+            {['alerts', 'events'].includes(k) && !r.incident_id && can(user.role, 'incidents') && (
               <button
                 onClick={() =>
                   edit({
@@ -507,14 +613,14 @@ export function Details({
               <button
                 className="primary"
                 onClick={() => {
-                  go(
-                    'events',
-                    Object.fromEntries(
-                      ['q', 'source', 'host', 'event_type', 'hours', 'severity']
+                  go('events', {
+                    hunt: String(id),
+                    ...Object.fromEntries(
+                      ['q', 'source', 'host', 'event_type', 'hours', 'severity', 'since', 'until']
                         .filter((f) => r[f])
                         .map((f) => [f, String(r[f])]),
                     ),
-                  )
+                  })
                   close()
                 }}
               >
@@ -576,7 +682,7 @@ export function Details({
                     defaults: {
                       resource: k,
                       title: r.title ?? r.name,
-                      target_id: typeof id === 'number' ? id : '',
+                      target_id: id,
                     },
                   })
                 }
@@ -586,9 +692,31 @@ export function Details({
               </button>
             )}
             {k === 'reports' && (
-              <button onClick={() => window.print()}>{t('Print / PDF', 'طباعة / PDF')}</button>
+              <>
+                <Exports k="reports" p={{ q: 'id:' + id }} />
+                <button onClick={() => window.print()}>{t('Print / PDF', 'طباعة / PDF')}</button>
+              </>
             )}
           </div>
+          {k === 'lab' && <Exercise record={r} />}
+          {k === 'incidents' && can(user.role, 'incidents') && Array.isArray(r.tasks) && (
+            <Checklist record={r} onChange={() => refresh((x) => x + 1)} />
+          )}
+          {k === 'evidence' && Array.isArray(r.custody) && <Evidence record={r} />}
+          {k === 'alerts' && (
+            <div className="brief">
+              <h3>{t('Why this matched', 'سبب المطابقة')}</h3>
+              <p>{fmt(r.reason)}</p>
+            </div>
+          )}
+          {k === 'reports' && (
+            <div className="brief">
+              <h3>{t('Investigation brief', 'ملخص التحقيق')}</h3>
+              <p>{fmt(r.summary ?? r.scope)}</p>
+              <strong>{t('Recommendation', 'التوصية')}</strong>
+              <p>{fmt(r.recommendation)}</p>
+            </div>
+          )}
           {k === 'network' && Array.isArray(r.flows) && <Network r={r} />}
           {k === 'incidents' && Array.isArray(r.timeline) && <Timeline entries={r.timeline} />}
           <dl>
@@ -596,7 +724,14 @@ export function Details({
               .filter(
                 ([key]) =>
                   ![
+                    ...(k === 'lab'
+                      ? ['task', 'steps', 'question', 'questions', 'answers', 'guide', 'expected']
+                      : []),
+                    ...(k === 'alerts' ? ['reason'] : []),
+                    ...(k === 'reports' ? ['summary', 'recommendation'] : []),
+                    ...(k === 'evidence' ? ['custody', 'sha256'] : []),
                     'packets',
+                    'tcp_streams',
                     'flows',
                     'timeline',
                     'raw_event',
@@ -624,23 +759,13 @@ export function Details({
                       (!Array.isArray(v) || typeof v[0] === 'object') ? (
                       <pre>{JSON.stringify(v, null, 2)}</pre>
                     ) : (
-                      fmt(v)
+                      localValue(t, key, fmt(v))
                     )}
                   </dd>
                 </div>
               ))}
           </dl>
           {k === 'reports' && <pre>{JSON.stringify(r.data, null, 2)}</pre>}
-          {k === 'lab' && (
-            <details>
-              <summary>
-                <CheckCircle2 />
-                {t('Reveal reference answer', 'عرض الإجابة المرجعية')}
-              </summary>
-              <p>{fmt(r.answer)}</p>
-              <p>{fmt(r.report)}</p>
-            </details>
-          )}
           <details>
             <summary>JSON</summary>
             <pre dir="ltr">{JSON.stringify(r, null, 2)}</pre>

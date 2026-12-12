@@ -1,5 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 52">
-  <path fill="#37ead0" d="M24 1 45 9v10l-6-2v-4L24 7l-15 6v14c0 6 5 12 15 18 7-4 11-8 13-12H15l-3-6h33c-1 11-9 18-21 25C10 44 3 37 3 27V9z"/>
-  <path fill="#5baaff" d="m24 12 21 9v3H12v-7zm0 6-5 2h10z" fill-rule="evenodd"/>
-  <path fill="#5baaff" d="M18 36h12l-6 5z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 52" fill="none">
+  <title>Cyber Sentinel</title>
+  <path d="M24 1 45 9v15c0 10-9 20-21 27C12 44 3 34 3 24V9z" fill="#0e2941"/>
+  <path d="M24 1 45 9v9l-5-3v-3L24 6 8 12v12c0 7 6 15 16 21l5-3 5 2-10 7C12 44 3 34 3 24V9z" fill="#37dbcc"/>
+  <path d="M14 34h16l3-4H18l-7-7 8-9h16l-4 6H21l-3 4h15l7 7-8 9H19z" fill="#b1fff2"/>
+  <path d="m33 21 5-5 7 4v5c0 3-1 5-2 7l-5-6h1v-2z" fill="#55a8ff"/>
 </svg>

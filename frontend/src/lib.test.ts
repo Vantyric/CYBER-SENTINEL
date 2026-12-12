@@ -13,3 +13,32 @@ describe('Browser formatting', () => {
     expect(severityName((en) => en, 'unknown')).toBe('Unknown')
   })
 })
+
+import { distribution } from './context'
+import { lessons, localValue } from './learn'
+import { names } from './pages'
+describe('Teaching and page breakdowns', () => {
+  it('provides a bilingual guide for each area', () => {
+    expect(Object.keys(lessons).sort()).toEqual([...names].sort())
+    for (const page of names) expect(lessons[page][3].length).toBeGreaterThan(30)
+  })
+  it('orders page groups by count without interpreting object keys', () => {
+    expect(
+      distribution(
+        [
+          { id: 1, x: '__proto__' },
+          { id: 2, x: 'ssh' },
+          { id: 3, x: 'ssh' },
+        ],
+        'x',
+      ),
+    ).toEqual([
+      ['ssh', 2],
+      ['__proto__', 1],
+    ])
+  })
+  it('localizes status values without rewriting user input', () => {
+    expect(localValue((_, ar) => ar, 'status', 'Resolved')).toBe('تمت المعالجة')
+    expect(localValue((_, ar) => ar, 'title', 'Resolved')).toBe('Resolved')
+  })
+})

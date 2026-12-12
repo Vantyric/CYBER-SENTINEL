@@ -32,7 +32,9 @@ import { State } from './shared'
 import { Dashboard } from './dashboard'
 import { Editor, type Action } from './forms'
 import { Details, List, Palette } from './views'
+import { LearnButton, Lesson, localValue } from './learn'
 import './style.css'
+import './workspace.css'
 
 function Brand() {
   return (
@@ -106,6 +108,7 @@ function Shell({
     [detail, inspect] = useState<{ k: string; id: Row['id'] }>(),
     [action, edit] = useState<Action>()
   const [settings, tab] = useState('reviews')
+  const [learn, setLearn] = useState(localStorage.learning === 'on')
   const overview = page === 'overview',
     restricted =
       user.role === 'Viewer' && ['network', 'files', 'reports', 'evidence'].includes(page)
@@ -118,6 +121,9 @@ function Shell({
   const update = () => set((v) => v + 1)
   const open = (k: string, r: Row) => inspect({ k, id: r.id })
   useEffect(() => {
+    const large = window.matchMedia('(min-width: 1051px)')
+    const resetMenu = () => menu(false)
+    large.addEventListener('change', resetMenu)
     const move = () => {
       navigate(route())
       menu(false)
@@ -138,6 +144,7 @@ function Shell({
     window.addEventListener('hashchange', move)
     window.addEventListener('keydown', key)
     return () => {
+      large.removeEventListener('change', resetMenu)
       window.removeEventListener('hashchange', move)
       window.removeEventListener('keydown', key)
     }
@@ -180,7 +187,7 @@ function Shell({
         >
           <X />
         </button>
-        <nav>
+        <nav aria-label={t('Workspace', 'مساحة العمل')}>
           {names.map((k, i) => {
             const [Icon, en, ar] = pages[k]
             return (
@@ -204,7 +211,7 @@ function Shell({
           <b className="avatar">{user.username.slice(0, 2).toUpperCase()}</b>
           <span>
             <strong>{user.username}</strong>
-            {user.role}
+            {localValue(t, 'role', user.role)}
           </span>
           <button
             className="icon"
@@ -221,10 +228,11 @@ function Shell({
           </button>
         </footer>
       </aside>
-      <div className="space">
+      <div className="space" inert={mobile && window.matchMedia('(max-width: 1050px)').matches}>
         <div className="top">
           <button
             className="icon menu"
+            aria-expanded={mobile}
             aria-label={t('Open menu', 'فتح القائمة')}
             onClick={() => menu(true)}
           >
@@ -256,11 +264,34 @@ function Shell({
               {t('Local data', 'بيانات محلية')}
             </span>
           )}
+          <LearnButton
+            enabled={learn}
+            toggle={() => {
+              localStorage.learning = learn ? 'off' : 'on'
+              setLearn(!learn)
+            }}
+          />
           {tools}
         </div>
         <main id="content" tabIndex={-1}>
           <div className="heading">
-            <h1>{overview ? t('Security overview', 'نظرة عامة على الأمن') : t(en, ar)}</h1>
+            <div className="view-title">
+              <h1>{overview ? t('Security overview', 'نظرة عامة على الأمن') : t(en, ar)}</h1>
+              {overview && data && (
+                <small>
+                  {t('Through', 'حتى')}{' '}
+                  {new Date(
+                    +new Date(data.series[0]?.time) + Number(hours) * 3600000,
+                  ).toLocaleString(t('en-GB', 'ar'), {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}{' '}
+                  · {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                </small>
+              )}
+            </div>
             <div className="actions">
               {overview && (
                 <label className="period">
@@ -293,6 +324,7 @@ function Shell({
               )}
             </div>
           </div>
+          {learn && <Lesson page={page} />}
           {overview ? (
             data ? (
               <Dashboard data={data} hours={hours} open={(r) => open('alerts', r)} />
@@ -322,6 +354,11 @@ function Shell({
                 <button aria-pressed={settings === 'reviews'} onClick={() => tab('reviews')}>
                   {t('Configuration reviews', 'مراجعات الإعدادات')}
                 </button>
+                {['Administrator', 'SOC Analyst'].includes(user.role) && (
+                  <button aria-pressed={settings === 'attempts'} onClick={() => tab('attempts')}>
+                    {t('Import history', 'سجل الاستيراد')}
+                  </button>
+                )}
                 {user.role === 'Administrator' &&
                   ['users', 'audit', 'imports'].map((k, i) => (
                     <button aria-pressed={k === settings} key={k} onClick={() => tab(k)}>
@@ -332,7 +369,9 @@ function Shell({
                     </button>
                   ))}
               </div>
-              {(user.role === 'Administrator' || settings === 'reviews') && (
+              {(user.role === 'Administrator' ||
+                settings === 'reviews' ||
+                (settings === 'attempts' && user.role === 'SOC Analyst')) && (
                 <List key={settings} k={settings} p={{}} {...list} />
               )}
             </>
@@ -385,7 +424,10 @@ function App() {
         fail('')
         set(u)
       })
-      .catch((e) => fail(e.message))
+      .catch((e) => {
+        set(null)
+        fail(e.message)
+      })
     return () => window.removeEventListener('expired', reset)
   }, [version])
   const tools = (

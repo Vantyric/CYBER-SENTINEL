@@ -1,3 +1,4 @@
+import { localValue } from './learn'
 import {
   ArrowRight,
   ChevronLeft,
@@ -15,11 +16,13 @@ export function Dialog({
   children,
   close,
   drawer = false,
+  busy = false,
 }: {
   title: string
   children: ReactNode
   close: () => void
   drawer?: boolean
+  busy?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     t = useT()
@@ -32,16 +35,16 @@ export function Dialog({
     <dialog
       ref={ref}
       className={drawer ? 'drawer' : ''}
-      onCancel={close}
+      onCancel={(e) => (busy ? e.preventDefault() : close())}
       aria-label={title}
       onClick={(e) => {
-        if (e.target === ref.current) close()
+        if (!busy && e.target === ref.current) close()
       }}
     >
       <div className="dialog-body">
         <header>
           <h2>{title}</h2>
-          <button className="icon" onClick={close} aria-label={t('Close', 'إغلاق')}>
+          <button className="icon" disabled={busy} onClick={close} aria-label={t('Close', 'إغلاق')}>
             <X />
           </button>
         </header>
@@ -117,7 +120,9 @@ export function Table({
                   k === 'severity' || k === 'criticality' ? (
                     <Severity value={v} />
                   ) : k === 'status' ? (
-                    <span className="status">{v}</span>
+                    <span className="status" data-state={v}>
+                      {localValue(t, k, v)}
+                    </span>
                   ) : k === 'enabled' || k === 'expected' ? (
                     r[k] ? (
                       t('Yes', 'نعم')
@@ -125,7 +130,7 @@ export function Table({
                       t('No', 'لا')
                     )
                   ) : (
-                    v
+                    localValue(t, k, v)
                   )
                 return (
                   <td
@@ -209,6 +214,65 @@ export function Pages({
   )
 }
 const arabic: Record<string, string> = {
+  attempts: 'محاولات الاستيراد',
+  imports: 'المصادر',
+  users: 'المستخدمون',
+  audit: 'التدقيق',
+  reviews: 'المراجعات',
+  elapsed_ms: 'المدة بالمللي ثانية',
+  error: 'الخطأ',
+  retry_of: 'إعادة محاولة',
+  attempt_id: 'رقم المحاولة',
+  alerts: 'تنبيهات',
+  errors: 'الأخطاء',
+  parse_ms: 'القراءة بالمللي ثانية',
+  insert_ms: 'الحفظ بالمللي ثانية',
+  detect_ms: 'الكشف بالمللي ثانية',
+  monitoring: 'المراقبة',
+  open_alerts: 'تنبيهات مفتوحة',
+  event_count: 'إجمالي الأحداث',
+  related_ids: 'الأحداث المرتبطة',
+  evidence_ids: 'الأدلة المرتبطة',
+  incident_ids: 'الحوادث المرتبطة',
+  hosts: 'الأجهزة',
+  guide: 'الشرح',
+  expected_results: 'النتائج المتوقعة',
+  questions: 'الأسئلة',
+  answers: 'الإجابات',
+  success: 'معيار النجاح',
+  summary: 'الملخص',
+  references: 'المراجع',
+  recommendation: 'التوصية',
+  limitations: 'القيود',
+  scope: 'النطاق',
+  author: 'الكاتب',
+  completed_tasks: 'المهام المكتملة',
+  conditions: 'الشروط',
+  state: 'الحالة',
+  segments: 'الأجزاء',
+  unique_bytes: 'بايت فريدة',
+  gap_count: 'الفجوات',
+  missing_bytes: 'بايت مفقودة',
+  out_of_order: 'خارج الترتيب',
+  overlap_bytes: 'بايت متداخلة',
+  conflicting_bytes: 'بايت متعارضة',
+  metadata: 'البيانات الوصفية',
+  tcp_stream_count: 'تدفقات TCP',
+  event_id: 'معرّف الحدث',
+  file_hash: 'بصمة الملف',
+  parser_version: 'إصدار المحلل',
+  process_name: 'اسم العملية',
+  fingerprint: 'البصمة',
+  event_code: 'رمز الحدث',
+  import_id: 'رقم الاستيراد',
+  findings: 'نتائج الفحص',
+  strings: 'النصوص',
+  indicator_ids: 'المؤشرات',
+  technique_name: 'اسم التقنية',
+  tactic: 'التكتيك',
+  minutes: 'الدقائق',
+  reviewed_at: 'آخر مراجعة',
+  hostname: 'اسم الجهاز',
   ids: 'أرقام التنبيهات',
   actions: 'إجراءات مقترحة',
   outcome: 'النتيجة',
@@ -312,6 +376,10 @@ export function label(t: (e: string, a: string) => string, k: string) {
   const en: Record<string, string> = {
     size: 'Size (bytes)',
     duration: 'Duration (s)',
+    related_ids: 'Related events',
+    attempt_id: 'Attempt ID',
+    elapsed_ms: 'Time (ms)',
+    tcp_stream_count: 'TCP streams',
     ids: 'Alert IDs',
     sha256: 'SHA-256',
     source_ip: 'Source IP',

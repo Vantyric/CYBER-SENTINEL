@@ -4,7 +4,7 @@ import {
   ArrowRight,
   BellRing,
   ClipboardList,
-  Clock3,
+  ScanLine,
   Monitor,
   Target,
 } from 'lucide-react'
@@ -37,6 +37,8 @@ function AreaChart({ series, hours }: { series: Overview['series']; hours: strin
     y = (v: number) => 200 - (190 * v) / max
   const path = series.map((d, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(d[key])).join(' ')
   const at = hover !== null ? series[hover] : null
+  const index = series.findIndex((item) => item[key] === peak)
+  const total = series.reduce((sum, item) => sum + item[key], 0)
   const when = (i: number) => date(series[i].time, +hours > 24)
   return (
     <section className="panel chart">
@@ -53,66 +55,114 @@ function AreaChart({ series, hours }: { series: Overview['series']; hours: strin
       {!n || series.every((d) => !d[key]) ? (
         <State empty />
       ) : (
-        <div className="plot" dir="ltr">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <span key={i} data-label={number(i * step)} style={{ top: y(i * step) / 2 + '%' }}>
-              {number(i * step)}
+        <>
+          <div className="seriesStats">
+            <span>
+              <i />
+              {t('Peak', 'الذروة')} <strong>{number(peak)}</strong> · {when(index)}
             </span>
-          ))}
-          <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden>
-            <defs>
-              <linearGradient id="area" x1="0" x2="0" y1="0" y2="1">
-                <stop stopColor="currentColor" stopOpacity=".32" />
-                <stop offset="1" stopColor="currentColor" stopOpacity=".015" />
-              </linearGradient>
-            </defs>
-            <path d={path + ' L' + x(n - 1) + ' 200 L' + x(0) + ' 200 Z'} fill="url(#area)" />
-            <path
-              d={path}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-          {series.map((d, i) => (
-            <button
-              key={d.time}
-              aria-label={when(i) + ' · ' + key + ' ' + d[key]}
-              style={{ left: (i * 100) / n + '%', width: 100 / n + '%' }}
-              onMouseEnter={() => set(i)}
-              onMouseLeave={() => set(null)}
-              onBlur={() => set(null)}
-              onFocus={() => set(i)}
-              onClick={() =>
-                go(key, {
-                  since: d.time,
-                  until:
-                    series[i + 1]?.time ??
-                    new Date(+new Date(d.time) + (+hours * 36e5) / n).toISOString(),
-                })
-              }
-            >
-              {i % Math.ceil(n / (+hours > 24 ? 3 : 6)) === 0 && (
-                <small>
-                  {+hours > 24
-                    ? new Date(d.time).toLocaleDateString([], { month: 'short', day: 'numeric' })
-                    : when(i)}
-                </small>
+            <span>
+              {t('Mean', 'المتوسط')} <strong>{number(total / n)}</strong> /{' '}
+              {+hours === 6
+                ? t('15 min', '١٥ د')
+                : +hours === 24
+                  ? t('hour', 'ساعة')
+                  : +hours === 168
+                    ? t('7 h', '٧ س')
+                    : t('30 h', '٣٠ س')}
+            </span>
+          </div>
+          <div className={'plot ' + key} dir="ltr">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span key={i} data-label={number(i * step)} style={{ top: y(i * step) / 2 + '%' }}>
+                {number(i * step)}
+              </span>
+            ))}
+            <svg viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden>
+              <defs>
+                <linearGradient id="area" x1="0" x2="0" y1="0" y2="1">
+                  <stop stopColor="currentColor" stopOpacity=".32" />
+                  <stop offset="1" stopColor="currentColor" stopOpacity=".015" />
+                </linearGradient>
+              </defs>
+              {key === 'alerts' ? (
+                series.map((d, i) => (
+                  <rect
+                    key={d.time}
+                    x={x(i) - 320 / n}
+                    y={y(d[key])}
+                    width={640 / n}
+                    height={200 - y(d[key])}
+                    rx={2}
+                    fill="currentColor"
+                    opacity={hover === null || i === hover ? 0.95 : 0.45}
+                  />
+                ))
+              ) : (
+                <>
+                  <path d={path + ' L' + x(n - 1) + ' 200 L' + x(0) + ' 200 Z'} fill="url(#area)" />
+                  <path
+                    d={path}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </>
               )}
-            </button>
-          ))}
-          {at && hover !== null && (
-            <div className="cursor" style={{ left: x(hover) / 10 + '%' }}>
-              <b style={{ top: y(at[key]) / 2 + '%' }} />
-              <div className={hover >= n / 2 ? 'flip' : ''}>
-                {when(hover)}
-                <strong>{number(at[key])}</strong>
+            </svg>
+            {key === 'events' && (
+              <span
+                aria-hidden
+                className="peak"
+                style={{ left: x(index) / 10 + '%', top: y(peak) / 2 + '%' }}
+              />
+            )}
+            {series.map((d, i) => (
+              <button
+                key={d.time}
+                aria-label={when(i) + ' · ' + key + ' ' + d[key]}
+                style={{ left: (i * 100) / n + '%', width: 100 / n + '%' }}
+                onMouseEnter={() => set(i)}
+                onMouseLeave={() => set(null)}
+                onBlur={() => set(null)}
+                onFocus={() => set(i)}
+                onClick={() =>
+                  go(key, {
+                    since: d.time,
+                    until:
+                      series[i + 1]?.time ??
+                      new Date(+new Date(d.time) + (+hours * 36e5) / n).toISOString(),
+                  })
+                }
+              >
+                {i % Math.ceil(n / (+hours > 24 ? 3 : 6)) === 0 && (
+                  <small>
+                    {+hours > 24
+                      ? new Date(d.time).toLocaleDateString([], { month: 'short', day: 'numeric' })
+                      : when(i)}
+                  </small>
+                )}
+              </button>
+            ))}
+            {at && hover !== null && (
+              <div className="cursor" style={{ left: x(hover) / 10 + '%' }}>
+                <b style={{ top: y(at[key]) / 2 + '%' }} />
+                <div className={hover >= n / 2 ? 'flip' : ''}>
+                  {when(hover)}
+                  <strong>
+                    {number(at[key])} {key === 'events' ? t('events', 'حدث') : t('alerts', 'تنبيه')}
+                  </strong>
+                  <small>
+                    {key === 'events' ? t('Alerts', 'تنبيهات') : t('Events', 'أحداث')} ·{' '}
+                    {number(at[key === 'events' ? 'alerts' : 'events'])}
+                  </small>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        </>
       )}
     </section>
   )
@@ -178,11 +228,47 @@ function Donut({ counts, hours }: { counts: Counts; hours: string }) {
               <i style={{ background: colors[i] }} />
               {severityName(t, k)}
               <b>{number(counts[k] || 0)}</b>
+              <small>{Math.round(arc(i))}%</small>
             </button>
           ))}
         </div>
       </div>
     </section>
+  )
+}
+
+function Spark({ values, bars }: { values: number[]; bars: boolean }) {
+  const max = Math.max(1, ...values)
+  const pts = values
+    .map((v, i) => ((i + 0.5) * 100) / values.length + ',' + (32 - (29 * v) / max))
+    .join(' ')
+  return (
+    <svg className="spark" viewBox="0 0 100 34" aria-hidden>
+      {bars ? (
+        values.map((v, i) => (
+          <rect
+            key={i}
+            x={(i * 100) / values.length}
+            y={32 - (29 * v) / max}
+            width={68 / values.length}
+            height={(29 * v) / max}
+            rx=".7"
+            fill="currentColor"
+          />
+        ))
+      ) : (
+        <>
+          <polygon points={'0,34 ' + pts + ' 100,34'} fill="currentColor" opacity=".12" />
+          <polyline
+            points={pts}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinejoin="round"
+          />
+        </>
+      )}
+    </svg>
   )
 }
 
@@ -204,7 +290,7 @@ export function Dashboard({
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
     return sorted.length ? (
-      <div className="bars">
+      <div className={'bars' + (isRule ? '' : ' sources')}>
         {sorted.map(([k, v], i) => (
           <button
             key={k}
@@ -214,6 +300,7 @@ export function Dashboard({
           >
             <span>{k}</span>
             <b>{number(v)}</b>
+            {!isRule && <small>{Math.round((v / (d.period || 1)) * 100)}%</small>}
             <i>
               <em
                 style={{
@@ -265,13 +352,31 @@ export function Dashboard({
               () => go('assets'),
             ],
           ] as const
-        ).map(([Icon, name, value, caption, fn]) => (
+        ).map(([Icon, name, value, caption, fn], index) => (
           <button className="panel metric" key={name} onClick={fn}>
             <span>
               <Icon />
               {name}
             </span>
             <strong>{number(value)}</strong>
+            {index < 2 && (
+              <Spark
+                values={d.series.map((b) => (index === 0 ? b.events : b.alerts))}
+                bars={index === 1}
+              />
+            )}
+            {index > 1 && (
+              <div className="micro" aria-hidden>
+                {(index === 2
+                  ? [d.active, d.closed]
+                  : Object.values(d.sources)
+                      .sort((a, b) => b - a)
+                      .slice(0, 6)
+                ).map((v, i) => (
+                  <i key={i} style={{ flex: v, opacity: 1 - i * (index === 2 ? 0.7 : 0.14) }} />
+                ))}
+              </div>
+            )}
             <small>{caption}</small>
             <ArrowRight className="dir" />
           </button>
@@ -315,7 +420,7 @@ export function Dashboard({
         <section className="panel">
           <header>
             <h2>{t('Mapped techniques', 'التقنيات المرتبطة')}</h2>
-            <Clock3 />
+            <ScanLine />
           </header>
           <div className="padded">
             <p>MITRE ATT&CK · {t('Rule mappings only', 'روابط القواعد فقط')}</p>

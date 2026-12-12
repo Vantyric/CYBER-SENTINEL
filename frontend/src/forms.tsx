@@ -1,3 +1,5 @@
+import { ImportError, sendLog, type Progress } from './importer'
+import { localValue } from './learn'
 import { useState, type FormEvent } from 'react'
 import { Check, LoaderCircle, Upload } from 'lucide-react'
 import { fmt, query, request, severities, severityName, useT, type Row } from './lib'
@@ -38,6 +40,7 @@ export const resources = [
   'rules',
 ]
 const inputs: Record<string, string> = {
+  promote: 'title! event_ids!',
   batch: 'ids! status!',
   reviews: 'source! firewall updates ssh_root mfa public_write services_reviewed',
   rescan: '',
@@ -47,7 +50,7 @@ const inputs: Record<string, string> = {
   incidents: 'title! description severity owner status alert_ids event_ids tasks actions lessons',
   assets: 'host! os address environment owner criticality type expected sources',
   indicators: 'type! value! source! confidence severity tags status expires_at notes',
-  hunts: 'title! q host source event_type severity hours notes outcome',
+  hunts: 'title! q host source event_type severity hours since until notes outcome',
   rules: 'kind! definition! source! license!',
   users: 'username! password! role!',
   password: 'current! password!',
@@ -77,6 +80,7 @@ const options: Record<string, string[]> = {
     'apache',
     'nginx',
     'windows',
+    'evtx',
     'firewall',
     'zeek',
     'suricata',
@@ -99,7 +103,8 @@ export function formData(f: HTMLFormElement) {
         .map((s) => s.trim())
         .filter(Boolean)
       obj[k] = k === 'ids' || k.endsWith('_ids') ? arr.map(Number) : arr
-    } else if (['confidence', 'hours', 'target_id', 'incident_id'].includes(k)) obj[k] = Number(v)
+    } else if (['confidence', 'hours', 'incident_id'].includes(k)) obj[k] = Number(v)
+    else if (k === 'target_id') obj[k] = /^\d+$/.test(v) ? Number(v) : v
     else if (['expected', 'enabled'].includes(k)) obj[k] = v === 'true'
     else if (k === 'expires_at') obj[k] = new Date(v).toISOString()
     else obj[k] = v
@@ -122,6 +127,19 @@ export function Editor({
     [result, show] = useState<Row>(),
     [saved, mark] = useState(false)
   const t = useT()
+  const [progress, update] = useState<Progress>()
+  const [retry, again] = useState<number | undefined>(a.defaults?.retry_of as number | undefined)
+  const stages: Record<string, string> = {
+    upload: t('Uploading', 'رفع الملف'),
+    queued: t('Queued', 'في الانتظار'),
+    parsing: t('Parsing', 'قراءة السجلات'),
+    normalizing: t('Normalizing', 'توحيد الحقول'),
+    storing: t('Saving', 'حفظ البيانات'),
+    detecting: t('Detecting', 'فحص القواعد'),
+    completed: t('Complete', 'اكتمل'),
+    failed: t('Failed', 'فشل'),
+  }
+
   const keys =
     row && k === 'incidents'
       ? inputs[k] + ' note decision'
@@ -143,23 +161,55 @@ export function Editor({
     try {
       const data = formData(f),
         body = new FormData()
-      if (upload) body.set('file', new FormData(f).get('file')!)
+      if (upload) {
+        const file = new FormData(f).get('file') as File
+        if (!file.size || file.size > (k === 'events' ? 10 : k === 'ioc' ? 1 : 8) * 1024 ** 2)
+          throw new Error(t('Check file size and limits.', 'تحقق من حجم الملف والحد المسموح.'))
+        body.set('file', file)
+      }
       const custody = ['transfer', 'verify'].includes(k)
       const path =
-        k === 'batch'
-          ? 'alerts/batch'
-          : k === 'ioc'
-            ? 'indicators/import'
-            : k === 'seed'
-              ? 'lab/seed'
-              : custody
-                ? 'evidence/' + row?.id + '/' + k
-                : preview
-                  ? 'rules/preview'
-                  : upload
-                    ? (k === 'events' ? 'ingest' : k) + '?' + query(data as Record<string, string>)
-                    : k + (row ? '/' + encodeURIComponent(row.id) : '')
-      const out = await request(path, upload ? body : data, row && !custody ? 'PATCH' : 'POST')
+        k === 'promote'
+          ? 'hunts/' + a.defaults?.hunt + '/promote'
+          : k === 'batch'
+            ? 'alerts/batch'
+            : k === 'ioc'
+              ? 'indicators/import'
+              : k === 'seed'
+                ? 'lab/seed'
+                : custody
+                  ? 'evidence/' + row?.id + '/' + k
+                  : preview
+                    ? 'rules/preview'
+                    : upload
+                      ? (k === 'events' ? 'ingest' : k) +
+                        '?' +
+                        query(data as Record<string, string>)
+                      : k + (row ? '/' + encodeURIComponent(row.id) : '')
+      if (row && k === 'indicators' && !('expires_at' in data) && row.expires_at)
+        data.expires_at = null
+      if (row && k === 'hunts')
+        for (const field of [
+          'q',
+          'host',
+          'event_type',
+          'source',
+          'severity',
+          'hours',
+          'since',
+          'until',
+        ])
+          if (!(field in data) && row[field]) data[field] = field === 'hours' ? 0 : ''
+      const out =
+        k === 'events'
+          ? await sendLog(path, body, update, retry)
+          : await request(path, upload ? body : data, row && !custody ? 'PATCH' : 'POST')
+      if (k === 'events' && out.status === 'failed') {
+        again(Number(out.attempt_id))
+        done()
+        fail(String(out.error))
+        return
+      }
       if (!preview) {
         done()
         mark(true)
@@ -167,13 +217,34 @@ export function Editor({
       if (preview || ['verify', 'events', 'seed', 'ioc', 'rescan', 'batch'].includes(k)) show(out)
       else close()
     } catch (e) {
+      if (e instanceof ImportError) {
+        if (e.attempt) again(e.attempt)
+        done()
+      }
       fail((e as Error).message)
     } finally {
       set(false)
     }
   }
   return (
-    <Dialog title={a.title} close={close}>
+    <Dialog title={a.title} close={close} busy={busy}>
+      {k === 'promote' && (
+        <p>
+          {t(
+            'Only reviewed IDs matching the saved hunt can enter this case.',
+            'اختر فقط أرقام الأحداث التي راجعتها وتطابق البحث المحفوظ.',
+          )}
+        </p>
+      )}
+      {k === 'events' && retry && !saved && (
+        <p>
+          {t('Retry attempt', 'أعد محاولة الاستيراد')} #{retry} ·{' '}
+          {t(
+            'Use the same file and select the corrected format.',
+            'استخدم الملف ذاته واختر الصيغة الصحيحة.',
+          )}
+        </p>
+      )}
       {k === 'rules' && !row && (
         <p>
           {t(
@@ -245,8 +316,8 @@ export function Editor({
                     : Array.isArray(value)
                       ? value.join(', ')
                       : String(value)
-              const props = { name: key, required, defaultValue: initial }
-              const numeric = ['target_id', 'incident_id', 'confidence', 'hours'].includes(key)
+              const props = { name: key, required, defaultValue: initial, disabled: busy }
+              const numeric = ['incident_id', 'confidence', 'hours'].includes(key)
               const multi = [
                 'notes',
                 'note',
@@ -264,12 +335,20 @@ export function Editor({
                   {key === 'file' ? t('File', 'الملف') : label(t, key)}
                   {required ? ' *' : ''}
                   {key === 'file' ? (
-                    <input type="file" required name="file" />
+                    <input
+                      type="file"
+                      required
+                      name="file"
+                      disabled={busy}
+                      onChange={() => {
+                        if (!a.defaults?.retry_of) again(undefined)
+                      }}
+                    />
                   ) : list ? (
                     <select {...props}>
                       {list.map((o) => (
                         <option key={o} value={o}>
-                          {severities.includes(o) ? severityName(t, o) : o}
+                          {severities.includes(o) ? severityName(t, o) : localValue(t, key, o)}
                         </option>
                       ))}
                     </select>
@@ -306,7 +385,19 @@ export function Editor({
                 </label>
               )
             })}
-          {busy && <progress className="wide" aria-label={t('Processing', 'قيد المعالجة')} />}
+          {busy &&
+            (progress ? (
+              <div className="wide progress" role="status">
+                <strong>{stages[progress.stage] ?? progress.stage}</strong>
+                <span>
+                  {progress.total > 0 ? progress.processed + ' / ' + progress.total + ' · ' : ''}
+                  {progress.percent}%
+                </span>
+                <progress max={100} value={progress.percent} aria-label={stages[progress.stage]} />
+              </div>
+            ) : (
+              <progress className="wide" aria-label={t('Processing', 'قيد المعالجة')} />
+            ))}
           <div className="wide actions">
             {k === 'rules' && !row && (
               <button disabled={busy} value="preview">
@@ -315,7 +406,11 @@ export function Editor({
             )}
             <button className="primary" disabled={busy}>
               {busy ? <LoaderCircle className="spin" /> : upload ? <Upload /> : <Check />}
-              {upload ? t('Import', 'استيراد') : t('Confirm', 'تأكيد')}
+              {upload
+                ? retry
+                  ? t('Retry import', 'إعادة المحاولة')
+                  : t('Import', 'استيراد')
+                : t('Confirm', 'تأكيد')}
             </button>
           </div>
         </form>
@@ -328,7 +423,7 @@ export function Editor({
             <dl>
               {Object.entries(result).map(([k, v]) => (
                 <div key={k}>
-                  <dt>{k}</dt>
+                  <dt>{label(t, k)}</dt>
                   <dd>{fmt(v)}</dd>
                 </div>
               ))}
