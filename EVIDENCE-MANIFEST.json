@@ -10,6 +10,31 @@
     "sha256": "8af7df914ac8c2efa539ed1048f92448a0dc2019d31e09f0724eb954a6d20b58"
   },
   {
+    "path": "benchmarks/follow-up/after.json",
+    "bytes": 1540,
+    "sha256": "27e5ab29d9f18e6e311e82cdbf54ca8b9f68075a10ff3d1cfd0eea2f843f05e8"
+  },
+  {
+    "path": "benchmarks/follow-up/before.json",
+    "bytes": 1553,
+    "sha256": "7535286151aa945cdbee20f17906f5990e02ccb8db6e45d3fa15307f768b4bab"
+  },
+  {
+    "path": "benchmarks/follow-up/browser.txt",
+    "bytes": 2908,
+    "sha256": "69c8b4585dbe565ed256a73ae130fd362a94b25850e66fe3c4d0ed0619ab38d6"
+  },
+  {
+    "path": "benchmarks/follow-up/checks.txt",
+    "bytes": 6073,
+    "sha256": "0623a46ff99f36a9e2c5f8fbbe495ad1a177e43f1530bb83e78ce292c8662e09"
+  },
+  {
+    "path": "benchmarks/follow-up/rules.json",
+    "bytes": 1178,
+    "sha256": "615a1cea9896cba5ea657076272e75fd86f19e5cd18a87cf6ed4a902061c1795"
+  },
+  {
     "path": "benchmarks/lint.txt",
     "bytes": 19,
     "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18"
@@ -121,8 +146,8 @@
   },
   {
     "path": "docs/openapi.json",
-    "bytes": 37558,
-    "sha256": "fe404595a96c1b52dd8b418ccc06e6bc9926b0363a6b72599026c093a077a225"
+    "bytes": 37569,
+    "sha256": "a567c654e218ac2c4a43abfc433900ce694d26f7c433833730edfa8136ec7006"
   },
   {
     "path": "docs/sbom.cdx.json",

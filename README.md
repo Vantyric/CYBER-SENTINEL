@@ -5,6 +5,8 @@
 
 Five failed sign-ins precede a successful one. Which records triggered each alert? Can a second analyst verify the evidence and reconstruct the review? This independent educational project follows that investigation from six local log lines to one case report. It was developed with Codex assistance.
 
+**After RC3** · The main branch adds [two guided exercises](docs/AFTER-RC3.md), localized import errors, a [rule compatibility probe](benchmarks/follow-up/rules.json) and measured [short-page search changes](docs/PERFORMANCE-BENCHMARK.md). For the exact published build, use the [RC3 tag](https://github.com/Vantyric/CYBER-SENTINEL/tree/v1.0.0-rc.3).
+
 ![English dashboard with synthetic data](screenshots/overview.png)
 
 ## Reliability candidate · v1.0.0-rc.3

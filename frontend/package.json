@@ -1,6 +1,6 @@
 {
   "name": "cyber-sentinel-console",
-  "version": "1.0.0-rc.3",
+  "version": "1.0.0-rc.3+followup.1",
   "private": true,
   "type": "module",
   "scripts": {

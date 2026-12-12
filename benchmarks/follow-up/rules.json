@@ -1,0 +1,54 @@
+{
+  "scope": "Fixed local examples only",
+  "results": [
+    {
+      "dialect": "Sigma",
+      "feature": "source CIDR",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "case-sensitive all",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "regular expression",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "two literal threshold",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "arbitrary boolean expression",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "inactive domain round trip",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "marked object",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "relationship",
+      "expected": "rejected",
+      "observed": "rejected"
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,160 @@
+Resolved 72 packages in 6ms
+   Building cyber-sentinel @ file://project
+      Built cyber-sentinel @ file://project
+Prepared 1 package in 165ms
+Uninstalled 1 package in 0.77ms
+Installed 1 package in 1ms
+ - cyber-sentinel==1.0.0rc3 (from file://project)
+ + cyber-sentinel==1.0.0rc3+followup.1 (from file://project)
+All checks passed!
+........................................................................ [ 22%]
+........................................................................ [ 44%]
+........................................................................ [ 67%]
+........................................................................ [ 89%]
+..................................                                       [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.13/site-packages/fastapi/testclient.py:1
+  .venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+______________ coverage: platform darwin, python 3.13.14-final-0 _______________
+
+Name                      Stmts   Miss  Cover   Missing
+-------------------------------------------------------
+backend/__init__.py           0      0   100%
+backend/analysis.py         215      5    98%   62, 113, 117, 225, 237
+backend/auth.py              44      2    95%   40, 49
+backend/backup.py            96      3    97%   86, 95, 118
+backend/cli.py               96     21    78%   25, 36, 78, 117-119, 125-136, 142, 148, 154, 160-162, 166
+backend/db.py               143      0   100%
+backend/engine.py           341      2    99%   219, 357
+backend/evtx.py              15      2    87%   28-29
+backend/evtx_worker.py       44     44     0%   3-76
+backend/imports.py           70      1    99%   109
+backend/intelligence.py     116      3    97%   83, 171, 194
+backend/jobs.py             331     28    92%   51, 89, 93, 96, 109-123, 144, 161, 181, 196, 224-225, 238, 294, 297-298, 345, 355, 389, 399, 425, 470-471
+backend/lab.py               78      0   100%
+backend/main.py             297      9    97%   95, 153, 300, 352, 362, 365, 367, 387, 479
+backend/operations.py       344     39    89%   76, 83, 89, 91, 97, 99, 101, 103, 105, 115, 120-122, 126, 138-140, 155, 199, 216, 220, 222, 262, 266, 270, 308, 315, 347-348, 358, 405, 413, 418-421, 437, 442, 587, 592, 610, 668
+backend/parsers.py          246      4    98%   141, 356, 366, 373
+backend/pg_backup.py         97     66    32%   20-30, 47-56, 60, 64, 80-93, 100-149
+backend/pipeline.py         130      3    98%   175, 180, 197
+backend/reporting.py         15      0   100%
+backend/search.py           133      7    95%   35, 46, 49, 54, 99, 115, 226
+backend/tcp.py               92      0   100%
+backend/yara_worker.py       55     55     0%   3-79
+-------------------------------------------------------
+TOTAL                      2998    294    90%
+322 passed, 1 warning in 16.51s
+.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+{
+  "utc": "2026-12-12T14:29:24.264661+00:00",
+  "environment": "Synthetic | FastAPI TestClient | temporary SQLite",
+  "training": {
+    "accepted": 2625,
+    "duplicates": 0,
+    "rejected": 0,
+    "errors": [],
+    "alerts": 86,
+    "parse_ms": 47.15,
+    "insert_ms": 33.31,
+    "detect_ms": 51.95,
+    "scenarios": 10
+  },
+  "first_batch": {
+    "accepted": 6,
+    "duplicates": 0,
+    "rejected": 0,
+    "errors": [],
+    "alerts": 2,
+    "parse_ms": 0.21,
+    "insert_ms": 0.52,
+    "detect_ms": 1.1,
+    "attempt_id": 1,
+    "status": "completed",
+    "elapsed_ms": 2.46
+  },
+  "replay": {
+    "accepted": 0,
+    "duplicates": 6,
+    "rejected": 0,
+    "errors": [],
+    "alerts": 0,
+    "parse_ms": 0.15,
+    "insert_ms": 0.17,
+    "detect_ms": 0.0,
+    "attempt_id": 2,
+    "status": "completed",
+    "elapsed_ms": 0.48
+  },
+  "supporting_events": {
+    "CS-002": [
+      2628,
+      2629,
+      2630,
+      2631
+    ],
+    "CS-001": [
+      2626,
+      2627,
+      2628,
+      2629,
+      2630
+    ]
+  },
+  "case_event_ids": [
+    2626,
+    2627,
+    2628,
+    2629,
+    2630,
+    2631
+  ],
+  "verified": true,
+  "source_and_report_sha256": "e1ea81929d53a1a0b075dee299f1f82463fdf93b04ab9989ad66f4e6adb5e236",
+  "report_scope": "Single record",
+  "report_training": true
+}
+OpenAPI matched
+
+added 144 packages in 1s
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   fsevents@2.3.3 (install: (install scripts present))
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+
+> cyber-sentinel-console@1.0.0-rc.3+followup.1 lint
+> eslint src
+
+
+> cyber-sentinel-console@1.0.0-rc.3+followup.1 test
+> vitest run src
+
+
+ RUN  v5.1.2 frontend
+
+
+ Test Files  3 passed (3)
+      Tests  34 passed (34)
+   Start at  17:29:27
+   Duration  167ms (import 47%, transform 42%, tests 9%, worker 2%)
+
+
+> cyber-sentinel-console@1.0.0-rc.3+followup.1 build
+> tsc --noEmit && vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 2226 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                   0.49 kB │ gzip:   0.30 kB
+dist/assets/inter-latin-wght-normal-B-_oQOMI.woff2               48.36 kB
+dist/assets/noto-sans-arabic-arabic-wght-normal-BhzieyvS.woff2  165.96 kB
+dist/assets/index-DaS-5D9X.css                                   29.60 kB │ gzip:   7.59 kB
+dist/assets/index-WUM4jooY.js                                   319.67 kB │ gzip: 101.83 kB
+
+✓ built in 325ms

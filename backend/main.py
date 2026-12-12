@@ -54,7 +54,7 @@ async def lifespan(app):
 
 
 app = FastAPI(
-    title="Cyber Sentinel", version="1.0.0-rc.3", docs_url=None, redoc_url=None, lifespan=lifespan
+    title="Cyber Sentinel", version="1.0.0-rc.3+followup.1", docs_url=None, redoc_url=None, lifespan=lifespan
 )
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver", "[::1]"]

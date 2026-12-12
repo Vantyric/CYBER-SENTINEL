@@ -261,3 +261,108 @@ def test_enrichment_rolls_back_with_failed_transaction(workspace, monkeypatch):
     assert observed(session, "late nearer login") is None
     assert session.scalar(sa.select(sa.func.count()).select_from(db.Link)) == 3
     assert session.scalar(sa.select(sa.func.count()).select_from(db.CaseEvent)) == 2
+
+
+@pytest.mark.parametrize("order", ["ENC", "ECN", "NEC", "NCE", "CEN", "CNE"])
+def test_three_batch_orders_retain_only_actual_support(workspace, order):
+    records = {
+        "E": event("early", "login_success", -900),
+        "N": event("near", "login_success", -1),
+        "C": event("change", "account_change", 0),
+    }
+    for label in order:
+        assert ingest(workspace, records[label])["accepted"] == 1
+
+    # Both earlier observations were used only when the nearer one arrived last.
+    early, near, change = [observed(workspace, records[k]["message"]).id for k in "ENC"]
+    alert = signal(workspace)
+    retained = {near, change}
+    if order.endswith("N"):
+        retained.add(early)
+        [entry] = alert.data["history"]
+        assert entry["previous_event_ids"] == [early, change]
+        assert entry["matched_event_ids"] == [near, change]
+    else:
+        assert alert.data["history"] == []
+    assert set(alert.data["event_ids"]) == retained
+    assert (
+        set(workspace.scalars(sa.select(db.Link.event_id).where(db.Link.alert_id == alert.id)))
+        == retained
+    )
+    assert (
+        workspace.scalar(
+            sa.select(sa.func.count())
+            .select_from(db.Alert)
+            .where(db.Alert.data["rule_id"].as_string() == "CS-012")
+        )
+        == 1
+    )
+    before = copy.deepcopy(alert.data)
+    assert pipeline.correlate(workspace) == 0
+    workspace.commit()
+    assert alert.data == before
+    assert db.check_audit(workspace)
+
+
+@pytest.mark.parametrize("newer,missed", [(4999, False), (5000, True)])
+def test_batch_cap_filters_candidates_before_limiting_and_rescan_can_recover(
+    workspace, newer, missed
+):
+    # The late login must look forward exactly 900 seconds for the existing change.
+    change = event("change", "account_change", 0)
+    login = event("late login", "login_success", -900)
+    ingest(workspace, change)
+    noise = [
+        event(f"other login {i}", "login_success", -300, username="other") for i in range(newer)
+    ]
+    noise.extend(
+        [
+            event("different host", "login_success", -300, host="another-host"),
+            event("outside interval", "login_success", 1),
+            event("unrelated type", "network", -300),
+        ]
+    )
+    assert ingest(workspace, *noise)["accepted"] == newer + 3
+    assert signal(workspace) is None
+    outcome = ingest(workspace, login)
+    assert outcome["accepted"] == 1 and outcome["alerts"] == int(not missed)
+    assert (signal(workspace) is None) == missed
+    # A duplicate-only submission skips correlation, even after a missed match.
+    assert ingest(workspace, login)["duplicates"] == 1
+    assert (signal(workspace) is None) == missed
+    assert pipeline.correlate(workspace) == int(missed)
+    workspace.commit()
+    assert signal(workspace).data["event_ids"] == [
+        observed(workspace, "late login").id,
+        observed(workspace, "change").id,
+    ]
+    assert pipeline.correlate(workspace) == 0
+
+
+def test_manual_rescan_uses_latest_25000_insertions_across_all_event_types(workspace):
+    # Two adjacent sign-ins straddle the cutoff. The intervening rows are older
+    # in event time, on another host and irrelevant to the identity rule.
+    rule = workspace.scalar(sa.select(db.Rule).where(db.Rule.key == "CS-012"))
+    rule.data = {**rule.data, "enabled": False}
+    ingest(
+        workspace,
+        event("outside", "login_success", -60, username="alice"),
+        event("inside", "login_success", -60, username="bob"),
+    )
+    for start, end in [(0, 12500), (12500, 24997)]:
+        filler = [event(f"noise {i}", "network", -3600, host="other") for i in range(start, end)]
+        assert ingest(workspace, *filler)["accepted"] == end - start
+    ingest(
+        workspace,
+        event("change A", "account_change", 0, username="alice"),
+        event("change B", "account_change", 0, username="bob"),
+    )
+    assert workspace.scalar(sa.select(sa.func.count()).select_from(db.Event)) == 25001
+    assert signal(workspace) is None
+    rule.data = {**rule.data, "enabled": True}
+    assert pipeline.correlate(workspace) == 1
+    workspace.commit()
+    assert signal(workspace).data["event_ids"] == [
+        observed(workspace, "inside").id,
+        observed(workspace, "change B").id,
+    ]

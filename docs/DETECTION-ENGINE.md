@@ -41,6 +41,20 @@ An enriched alert declares `evidence_policy: cumulative`. Its combined `event_id
 
 The bounded context above is unchanged. Enrichment does not automatically retract earlier alerts, guarantee detection of all late context or establish equivalence for arbitrary multi-batch ordering. The ingestion result's `alerts` field counts new alerts only, not evidence updates. See [the operational contract](RELIABLE-IMPORTS.md#late-observations-and-cumulative-alert-evidence) and [the regression cases](../tests/test_late_events.py).
 
+### When to run the rules again
+
+If authorized records arrive late or an applicable rule was disabled, capture the current alert IDs, supporting events and case decision first. Compare occurrence time with ingestion order and verify the host and account keys. A duplicate-only import skips correlation. An analyst with alert write access can choose **Detection rules → Run rules** or send an authenticated `POST /api/v1/rescan` to evaluate the recent workspace with the currently enabled rules and indicators. This action can create alerts and append evidence to existing cases. Record the run and review the affected histories even if the response reports zero new alerts.
+
+The following observations are reproducible with `uv run --frozen python -m pytest -q tests/test_late_events.py` in disposable SQLite workspaces without expected-host supplements.
+
+| Experiment | Observed interpretation |
+|---|---|
+| Submit successful sign-ins at −900 and −1 seconds and one account change at time zero in six possible orders, one row per batch | All six orders produce one CS-012 alert for the change. When the nearer sign-in arrives last, the first match has already used the earlier sign-in. Both are retained. In the other four orders only the nearer sign-in supports the change. |
+| Submit the change first and the matching sign-in last at the inclusive −900 second boundary | With 4,999 newer eligible history rows the change fits. At 5,000 it drops out. In this one-host test, rows of another type, on another host or outside the padded interval do not consume that quota. The manual rescan recovers the missed match while both records remain in its larger selection. |
+| Re-enable CS-012 with two sign-ins followed by 24,997 unrelated rows and two corresponding changes | The manual scan includes the second sign-in at position 25,000 from the newest insertion. The first at position 25,001 drops out. Even unrelated records with older occurrence times consume this quota when inserted later. |
+
+If a required record has fallen outside the selection, document the gap. Preserve the original workspace and review authorized source copies in a fresh isolated workspace with a bounded, time-ordered subset covering the relevant rule window. Record the source digests, rule versions, time range, missing records and differences in configuration. Compare event content and source references across workspaces because local row IDs can change. A missing alert alone cannot establish that the activity never occurred.
+
 ## Educational ATT&CK mapping
 
 The labels below were reviewed against [MITRE ATT&CK® Enterprise v20.1, released 13 October 2026](https://attack.mitre.org/resources/versions/). The displayed tactic is one context per mapping. The application includes original associations and short identifiers, with no imported ATT&CK dataset. A mapped rule count measures annotations only.

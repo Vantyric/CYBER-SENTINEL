@@ -1,3 +1,4 @@
+import { importValue } from './importMessages'
 import { Breakdown, Checklist, Evidence, Exercise } from './context'
 import { localValue } from './learn'
 import { Timeline } from './timeline'
@@ -775,6 +776,8 @@ export function Details({
                       v !== null &&
                       (!Array.isArray(v) || typeof v[0] === 'object') ? (
                       <pre>{JSON.stringify(v, null, 2)}</pre>
+                    ) : k === 'attempts' || k === 'imports' ? (
+                      <bdi>{importValue(t, key, v)}</bdi>
                     ) : (
                       localValue(t, key, fmt(v))
                     )}
