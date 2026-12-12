@@ -99,13 +99,18 @@ def search(db, name, args, limit=None, *, selected_ids=None):
             q = q.where(col != "Closed")
         else:
             q = q.where(col == v)
-    total = db.scalar(select(func.count()).select_from(q.subquery()))
     size = limit or max(1, min(200, int(args.get("limit", 25))))
     offset = 0 if limit else max(0, min(1000000, int(args.get("page", 1)) - 1)) * size
     sort = column if args.get("order") == "asc" else column.desc()
     rows = [
         r.view() for r in db.scalars(q.order_by(sort, cls.id.desc()).limit(size).offset(offset))
     ]
+    # A short page ends the result set. An empty later page could be beyond
+    # the end, so only infer its total if this was the first page.
+    if len(rows) < size and (rows or not offset):
+        total = offset + len(rows)
+    else:
+        total = db.scalar(select(func.count()).select_from(q.subquery()))
     if name == "network" and limit is None:
         rows = [
             {

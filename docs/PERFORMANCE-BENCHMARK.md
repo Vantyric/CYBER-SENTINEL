@@ -81,3 +81,9 @@ uv run python -m scripts.benchmark --http --sizes 1000 10000 100000 1000000
 Omit the final size for a smaller run. Each process closes and removes only its temporary benchmark database after printing the JSON result.
 
 The benchmark records its exact module digests. This measurement predates the Viewer report restriction, local statistics endpoint and PostgreSQL aggregate fix. The indexed search and event insert logic are unchanged. Re-run the benchmark for new revisions instead of treating the table as an SLA.
+
+## Post-RC3 short search pages
+
+The RC3 search counted every matching row, then fetched the requested page. The follow-up reads the page first. A short first page or a nonempty short final page proves the total. A full page or an empty page past the first still needs COUNT. [Regression tests](../tests/test_search_totals.py) check both the returned rows and the number of queries. A separate count can still see a different snapshot during concurrent writes.
+
+Run `uv run --frozen python -m scripts.search_probe`. To reproduce the baseline run the same script against an isolated checkout at v1.0.0-rc.3. The [before](../benchmarks/follow-up/before.json) and [after](../benchmarks/follow-up/after.json) JSON records identify search.py by digest and include the raw samples. On native arm64 SQLite 3.50.4 in memory, the median of 30 warm calls per shape over 20,000 synthetic rows changed from 6.272 to 3.239 ms for zero substring matches, from 6.288 to 3.264 ms for five and from 0.415 to 0.421 ms for a full indexed page. Each shape had one warm-up. The full-page path retained both statements and showed no speedup. This measures the query helper alone. No PostgreSQL, disk, browser or production throughput estimate follows.
