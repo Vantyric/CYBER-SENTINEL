@@ -106,6 +106,15 @@ def search(db, name, args, limit=None, *, selected_ids=None):
     rows = [
         r.view() for r in db.scalars(q.order_by(sort, cls.id.desc()).limit(size).offset(offset))
     ]
+    if name == "network" and limit is None:
+        rows = [
+            {
+                k: v
+                for k, v in row.items()
+                if k not in ("flows", "packets", "tcp_streams", "endpoints")
+            }
+            for row in rows
+        ]
     return dict(items=rows, total=total)
 
 
@@ -193,6 +202,14 @@ def render(rows, fmt):
         return "# Cyber Sentinel · Local analysis\n\n" + "\n".join(
             "    " + line for line in txt.splitlines()
         ), "text/markdown"
+    if (
+        fmt == "html"
+        and rows
+        and all("resource" in r and "data" in r and "confidence" in r for r in rows)
+    ):
+        from .reporting import html_report
+
+        return html_report(rows), "text/html"
     if fmt == "html":
         return (
             '<!doctype html><meta charset=utf-8><title>Cyber Sentinel</title><h1>Cyber Sentinel · Local analysis</h1><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'

@@ -193,3 +193,23 @@ def test_rule_upgrade_preserves_disabled(api):
         pipeline.initialize(s)
     assert not api.get("rules/CS-001").json()["enabled"]
     assert api.get("rules/CS-011").status_code == 200
+
+
+def test_local_report_export_is_escaped(api):
+    send(api)
+    api.post(
+        "reports", json={"title": "<script>unsafe</script>", "resource": "alerts", "target_id": 1}
+    ).raise_for_status()
+    text = api.get("export/reports?format=html&q=id:1").text
+    assert "Review summary" in text and "events/1" in text and "Recorded observations" in text
+    assert "<script>" not in text and "&lt;script&gt;" in text and "raw_event" not in text
+
+
+def test_mapped_ip_hunt_and_ioc(api):
+    api.post(
+        "indicators", json={"value": "::ffff:192.0.2.18", "source": "Synthetic", "type": "ip"}
+    ).raise_for_status()
+    send(api)
+    assert api.get("indicators/1").json()["value"] == "192.0.2.18"
+    assert len(api.get("indicators/1").json()["event_ids"]) == 6
+    assert api.get("alerts?rule_id=CS-006").json()["total"] == 6

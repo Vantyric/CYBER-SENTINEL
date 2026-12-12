@@ -114,7 +114,8 @@ def indicator(d):
     if d.get("status", "active") not in ("active", "inactive"):
         raise ValueError("Invalid status")
     if kind == "ip":
-        value = str(ipaddress.ip_address(value))
+        ip = ipaddress.ip_address(value)
+        value = str(getattr(ip, "ipv4_mapped", None) or ip)
     elif kind == "hash":
         value = value.lower()
         if len(value) not in (32, 40, 64, 128) or not re.fullmatch("[0-9a-f]+", value):
@@ -134,6 +135,7 @@ def indicator(d):
             or len(value) > 1024
         ):
             raise ValueError("Use URL without credentials, query or fragment")
+        value = parts._replace(netloc=parts.netloc.lower()).geturl()
     else:
         raise ValueError("Unknown indicator type")
     d.update(value=value, reviewed_at=now())
@@ -223,7 +225,7 @@ def report(db, u, b):
     elif key:
         rows = get(db, scope, key).view()
     else:
-        rows = search(db, scope, {}, limit=50)
+        rows = search(db, scope, {}, limit=5 if scope == "network" else 50)
     if scope == "rules":
         rule_key = Alert.data["rule_id"].as_string()
         counts = select(rule_key, func.count()).group_by(rule_key)
@@ -284,6 +286,8 @@ def report(db, u, b):
             if key
             else "24 hours and inventory"
             if scope == "overview"
+            else "Latest 5 captures"
+            if scope == "network"
             else "Latest 50 records",
             recommendation="Verify times and source provenance before escalation.",
             limitations="Local observations only. Redacted fields omitted.",

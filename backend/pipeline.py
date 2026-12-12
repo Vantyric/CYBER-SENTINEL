@@ -1,7 +1,7 @@
 """Bounded replay and duplicate-resistant batch import."""
 
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import sqlalchemy as sa
 
@@ -50,12 +50,35 @@ def correlate(db, batch=None, training=False):
             r.id: r.view()
             for r in db.scalars(sa.select(Event).where(Event.batch == batch).limit(20000))
         }
-        recent = query.where(
-            Event.event_type.in_(["login_failed", "login_success", "account_change"]),
-            Event.batch != batch,
-        ).limit(5000)
-        for r in db.scalars(recent):
-            events[r.id] = r.view()
+        # Limit replay to context that can affect this batch, including later observations
+        # already present when a delayed log arrives. Two-sided bound uses CS-012's window.
+        kinds = ("login_failed", "login_success", "account_change")
+        context = [r for r in events.values() if r["event_type"] in kinds]
+        if context:
+            stamps = [r["timestamp"] for r in context]
+            pad = timedelta(minutes=15)
+            low = (
+                datetime.fromisoformat(min(stamps)) - pad
+                if min(stamps)[:4] != "0001"
+                else datetime.min.replace(tzinfo=UTC)
+            )
+            high = (
+                datetime.fromisoformat(max(stamps)) + pad
+                if max(stamps)[:4] != "9999"
+                else datetime.max.replace(tzinfo=UTC)
+            )
+            recent = query.where(
+                Event.event_type.in_(kinds),
+                Event.batch != batch,
+                Event.timestamp.between(
+                    low.isoformat(timespec="microseconds"), high.isoformat(timespec="microseconds")
+                ),
+            )
+            hosts = {r["host"] for r in context}
+            if len(hosts) <= 100:
+                recent = recent.where(Event.host.in_(hosts))
+            for r in db.scalars(recent.limit(5000)):
+                events[r.id] = r.view()
     for host in expected[:200]:
         last = db.scalar(
             sa.select(Event)

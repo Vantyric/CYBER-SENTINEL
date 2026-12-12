@@ -3,7 +3,7 @@ name: Validate
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, development/professional-edition]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
           enable-cache: false
       - run: uv python install 3.13
       - run: uv lock --check && uv sync --frozen --python 3.13
-      - run: uv run --frozen ruff check backend tests migrations
+      - run: uv run --frozen ruff check backend tests migrations scripts
       - name: Backend and integration tests
         run: uv run --frozen python -m pytest -q --cov=backend --cov-report=term-missing
       - name: Audit locked packages
@@ -98,6 +98,7 @@ jobs:
           export SENTINEL_TEST_PORT="${endpoint##*:}"
           export SENTINEL_TEST_PASSWORD="$POSTGRES_PASSWORD"
           uv run --frozen python -m scripts.postgres_smoke
+          uv run --frozen python -m scripts.postgres_recovery
   compose-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -122,4 +123,6 @@ jobs:
           docker compose exec -T app cyber-sentinel init --username analyst --demo > "$SENTINEL_TEST_ACCOUNT"
           echo "::add-mask::$(jq -r .password "$SENTINEL_TEST_ACCOUNT")"
           docker compose exec -T app cyber-sentinel status
+          export SENTINEL_EVTX_SAMPLE="$RUNNER_TEMP/lab.evtx"
+          python3 -m scripts.synthetic_evtx "$SENTINEL_EVTX_SAMPLE"
           (cd frontend && npm ci && npx playwright install --with-deps firefox && SENTINEL_WRITE_LAB=1 npm run e2e -- --project firefox)

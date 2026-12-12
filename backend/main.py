@@ -382,7 +382,8 @@ def transfer(key: int, b: dict, db: DB, u: Actor):
 @app.get(P + "/export/{name}")
 def export(name: str, req: Request, db: DB, u: Actor, format: str = "json"):
     auth.authorize(u, name)
-    rows = search.search(db, name, req.query_params, limit=200)["items"]
+    cap = {"network": 5, "reports": 10}.get(name, 200)
+    rows = search.search(db, name, req.query_params, limit=cap)["items"]
     if name == "indicators" and format == "stix":
         return JSONResponse(
             intelligence.stix_bundle(rows),
