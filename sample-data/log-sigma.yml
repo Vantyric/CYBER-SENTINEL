@@ -4,7 +4,7 @@ logsource:
 detection:
     selection:
         event_type: login_failed
-        username: trainee
+        username: [trainee, lab-user]
     condition: selection
 level: low
 author: CYBER SENTINEL

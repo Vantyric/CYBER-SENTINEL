@@ -13,6 +13,7 @@ from sqlalchemy import delete, func, select
 from . import analysis, auth, engine
 from .db import (
     DATA,
+    Alert,
     Asset,
     Capture,
     CaseEvent,
@@ -105,6 +106,8 @@ def indicator(d):
     value = require(d, "value")
     require(d, "source")
     kind = d["type"]
+    if d.get("status", "active") not in ("active", "inactive"):
+        raise ValueError("Invalid status")
     if kind == "ip":
         value = str(ipaddress.ip_address(value))
     elif kind == "hash":
@@ -212,6 +215,17 @@ def report(db, u, b):
         rows = get(db, scope, key).view()
     else:
         rows = search(db, scope, {}, limit=50)
+    if scope == "rules":
+        rows = {
+            "catalog": rows,
+            "alert_counts": dict(
+                db.execute(
+                    select(Alert.data["rule_id"].as_string(), func.count()).group_by(
+                        Alert.data["rule_id"].as_string()
+                    )
+                ).all()
+            ),
+        }
     if scope == "incidents" and key:
         rows["evidence"] = [
             {"id": r.id, "sha256": r.data["sha256"]}
@@ -243,6 +257,9 @@ def create(db, u, name, b):
         obj = report(db, u, b)
     elif name == "rules":
         d = rule(b)
+        if d["kind"] == "yara":
+            current = [r.data for r in db.scalars(select(Rule)) if r.data["kind"] == "yara"]
+            analysis.static(b"SENTINEL_TEST", [*current, d])
         obj = Rule(key=d["id"], data=d)
     elif name == "reviews":
         obj = review(b)
@@ -308,6 +325,11 @@ def change(db, u, name, obj, b):
         raise HTTPException(405, "Read only")
     d = fields(name, b)
     actor = u.username
+    if name == "rules" and d.get("enabled") and obj.data["kind"] == "yara":
+        current = [
+            r.data for r in db.scalars(select(Rule)) if r.data["kind"] == "yara" and r.id != obj.id
+        ]
+        analysis.static(b"SENTINEL_TEST", [*current, {**obj.data, "enabled": True}])
     if name == "users":
         if u.id == obj.id:
             raise ValueError("Cannot modify your own role or access")

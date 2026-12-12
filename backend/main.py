@@ -23,7 +23,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from swagger_ui_bundle import swagger_ui_path
 
-from . import analysis, auth, engine, lab, pipeline, search
+from . import analysis, auth, engine, intelligence, lab, pipeline, search
 from . import db as store
 from . import operations as ops
 from .db import Asset, Session, Ticket, User, audit, digest
@@ -51,7 +51,11 @@ app.add_middleware(
 
 
 def error(status, detail):
-    return JSONResponse({"detail": detail, "code": status}, status_code=status)
+    return JSONResponse(
+        {"detail": detail, "code": status},
+        status_code=status,
+        headers={"X-Request-ID": secrets.token_hex(12), "Cache-Control": "no-store"},
+    )
 
 
 @app.middleware("http")
@@ -218,6 +222,12 @@ def password(payload: Password, db: DB, u: Actor):
     return {"ok": True}
 
 
+@app.get(P + "/statistics")
+def statistics(db: DB, u: Actor, hours: int = Query(24, ge=1, le=87600)):
+    """Calculate local descriptive statistics only on explicit request."""
+    return intelligence.summary(db, search.overview(db, hours))
+
+
 @app.get(P + "/overview")
 def overview(db: DB, u: Actor, hours: int = Query(24, ge=1, le=87600)):
     return search.overview(db, hours)
@@ -270,8 +280,12 @@ def indicators(file: UploadFile, db: DB, u: Actor):
         raise ValueError("Indicator file exceeds 1 MiB")
     txt = raw.decode("utf-8-sig")
     rows = (
-        json.loads(txt) if txt.lstrip().startswith("[") else list(csv.DictReader(io.StringIO(txt)))
+        json.loads(txt)
+        if txt.lstrip().startswith(("[", "{"))
+        else list(csv.DictReader(io.StringIO(txt)))
     )
+    if isinstance(rows, dict):
+        rows = intelligence.stix_observables(rows)
     if not 1 <= len(rows) <= 1000:
         raise ValueError("Use 1–1000 records")
     for r in rows:
@@ -373,7 +387,25 @@ def listing(
 @app.get(P + "/{name}/{key}")
 def detail(name: str, key: str, db: DB, u: Actor) -> dict:
     auth.authorize(u, name)
-    return ops.view(db, search.get(db, name, key))
+    obj = search.get(db, name, key)
+    result = ops.view(db, obj)
+    if name == "indicators":
+        value = obj.value
+        cols = {
+            "ip": ["source_ip", "destination_ip"],
+            "hash": ["file_hash"],
+            "domain": ["domain"],
+            "url": ["url"],
+        }[obj.data["type"]]
+        result["event_ids"] = list(
+            db.scalars(
+                select(store.Event.id)
+                .where(store.sa.or_(*[store.Event.data[k].as_string() == value for k in cols]))
+                .order_by(store.Event.id.desc())
+                .limit(100)
+            )
+        )
+    return result
 
 
 @app.post(P + "/{name}")

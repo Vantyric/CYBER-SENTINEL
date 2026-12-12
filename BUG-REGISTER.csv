@@ -1,2 +1,7 @@
 id,issue,resolution,verification
 M01,Alembic JSONB type missing prefix,Qualify sa.Text,Fresh upgrade
+B02,Viewer could access derived evidence via report,Block report reads and exports for Viewer,tests/test_api.py test_roles
+B03,Hash calculated before SQLite WAL checkpoint,Use DELETE journal for offline destination before hashing,tests/test_api.py test_chain_and_backup
+B04,Empty custody prefix could pass verification,Require receipt and verify bound evidence and case IDs,tests/test_api.py test_chain_and_backup
+B05,Rule report missing Alert import,Restore ORM model reference,tests/test_api.py test_rules_and_lab
+B06,Accessible control name mismatch,Align visible label and accessible name,Playwright and axe

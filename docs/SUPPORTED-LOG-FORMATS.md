@@ -1,0 +1,29 @@
+# Import contract
+
+Use only authorized, sanitized snapshots. Run `uv run pytest tests/test_parsers.py` for executable fixtures. The pure decoder in `backend/parsers.py` returns a list of accepted dictionaries and an error list without rejected content. The caller records import SHA-256, format, byte count, accepted and duplicate counts, rejected count, timings and up to 30 error descriptions.
+
+| Selector | Tested input | Limits or normalization |
+|---|---|---|
+| json | Single object or array | Malformed array syntax rejects the container. Invalid fields reject individual rows. |
+| jsonl | One UTF-8 JSON object per line | Can continue past malformed lines and invalid UTF-8 rows. |
+| csv | Comma-delimited header and rows | Quoted commas work. Multiline fields are unsupported. Use a unique, nonempty header with up to 256 columns. |
+| syslog, linux | Yearless English month/day/time or ISO timestamp, host and message | Accept optional PRI and version 1 prefix. Only basic header extraction is implemented. |
+| ssh | Syslog-formatted OpenSSH failed or accepted password, publickey or keyboard-interactive records | Requires username, IP and port. Other Linux system messages belong in linux/syslog. |
+| apache, nginx | Common/combined access log shape | Retains client, time, method and status. Drops request target, user agent and referrer. |
+| windows | Flat JSON with TimeCreated or SystemTime and EventID | 4624/4625 → success/failure, 4720/4724/4738 → account change, 4719 → security change. Native EVTX and XML are unsupported. |
+| firewall | Syslog with SRC, DST and optional SPT, DPT, PROTO | Extracts numeric ports and validated addresses. No vendor policy interpretation. |
+| zeek | Tab-separated header beginning with #fields, or JSON | Unix ts, id.orig_h, id.resp_h, ports, orig_bytes, uid and selected metadata. |
+| suricata | EVE JSON alerts | Signature, signature_id, addresses and ports. Priorities 1/2/3/4 map to high/medium/low/informational. |
+| auto | Best-effort JSON/JSONL, recognized CSV headers, Zeek, web and syslog | Select explicitly if ambiguous. Web defaults to source web. |
+
+## Time and identity
+
+Supply timestamp, @timestamp, ts, time, TimeCreated, SystemTime or datetime. ISO timestamps with offsets convert to UTC. Offset-free timestamps assume UTC. Unix seconds and 13-digit milliseconds are accepted. RFC 3164-style timestamps assume the UTC ingestion year unless that would put the record more than a day ahead, in which case the previous year is used. Add explicit years before importing historical logs. Occurrence and ingestion times are separate ISO strings with microseconds. The schema borrows the idea of common fields across providers. It has no ECS or OCSF compatibility claim.
+
+The local database allocates a row ID. An external event_id, RecordId, EventRecordID or uid is kept separately. The record fingerprint hashes source type, parsed UTC time and the canonical decoded object including its external ID. Repeated identical objects with IDs collapse. For records without IDs, each repeated occurrence inside the same batch has a deterministic ordinal, preserving repeated second-resolution messages on replay. Identical records split across separate files can still collapse. Add stable upstream identifiers where possible. Two distinct web requests with identical retained fields can also collide across files. The original batch SHA-256 remains the file-level reference.
+
+## Limits and privacy
+
+The decoder accepts up to 10 MiB and 20,000 records per batch. A 64 KiB limit applies to each line for line-oriented formats and to canonical record JSON. A maximum of 20,100 physical lines also bounds blank lines and comments for line-oriented input. Reject invalid addresses, out-of-range ports, malformed hash lengths, unrecognized severities and missing timestamps. Batch processing is in memory. Split large files before ingestion.
+
+The raw_event field contains a decoded, partially redacted representation. Keys indicating common secrets are masked recursively. Recognized inline assignments are truncated. Common HTTP(S) URLs lose queries, fragments and embedded credentials. This is best effort. Free text, paths, usernames, unusual field names and IPs may still carry sensitive information. Keep local data protected and minimize sensitive input before importing. The representation cannot reconstruct the original file. Preserve an authorized original separately when chain of custody matters.

@@ -28,7 +28,7 @@ def authorize(user, scope, write=False):
         return
     if scope in ("users", "audit", "imports") or write and scope not in RIGHTS[user.role]:
         raise HTTPException(403, "Insufficient role")
-    if scope in ("files", "evidence", "network") and user.role == "Viewer":
+    if scope in ("files", "evidence", "network", "reports") and user.role == "Viewer":
         raise HTTPException(403, "Restricted material")
 
 
