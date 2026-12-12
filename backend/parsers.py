@@ -53,6 +53,12 @@ WIN = {
 }
 
 
+def canonical_ip(value):
+    """Compare event and indicator addresses in their stored form."""
+    addr = ipaddress.ip_address(value)
+    return str(getattr(addr, "ipv4_mapped", None) or addr)
+
+
 def _iso(t):
     return t.astimezone(UTC).isoformat(timespec="microseconds")
 
@@ -192,8 +198,7 @@ def _record(obj, fmt, now, *, legacy_evtx=False):
         value = pick(*keys)
         if not value:
             return None
-        addr = ipaddress.ip_address(value)
-        return str(getattr(addr, "ipv4_mapped", None) or addr)
+        return canonical_ip(value)
 
     file_hash = pick("file_hash", "sha256", "SHA256", "md5", "sha1")
     if file_hash and (

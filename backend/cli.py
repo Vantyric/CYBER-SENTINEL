@@ -164,7 +164,7 @@ def upgrade():
         if not db.check_audit(s):
             raise typer.BadParameter("Audit mismatch")
         pipeline.initialize(s)
-        db.audit(s, "operator", "upgrade", "1.0.0")
+        db.audit(s, "operator", "upgrade", "1.0.1")
 
 
 @app.command()

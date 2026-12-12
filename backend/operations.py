@@ -1,6 +1,5 @@
 """Transactional case workflows and custody. Only allowlisted fields cross into storage."""
 
-import ipaddress
 import os
 import re
 import secrets
@@ -33,6 +32,7 @@ from .db import (
     now,
     signed,
 )
+from .parsers import canonical_ip
 from .search import clean, get, overview, search, stamp, training
 
 STATES = {
@@ -114,8 +114,7 @@ def indicator(d):
     if d.get("status", "active") not in ("active", "inactive"):
         raise ValueError("Invalid status")
     if kind == "ip":
-        ip = ipaddress.ip_address(value)
-        value = str(getattr(ip, "ipv4_mapped", None) or ip)
+        value = canonical_ip(value)
     elif kind == "hash":
         value = value.lower()
         if len(value) not in (32, 40, 64, 128) or not re.fullmatch("[0-9a-f]+", value):

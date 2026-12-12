@@ -207,7 +207,7 @@
   {
     "path": "docs/openapi.json",
     "bytes": 47288,
-    "sha256": "1dcb52104f0b0c47ca2bf8b559157556f5c9b921814429746e2f5df25e77ac7f"
+    "sha256": "ffa67aa3d03cc58e6d79e4198532087a5a0fdc3be5bb5ed07a1c84dcafa0d17e"
   },
   {
     "path": "docs/sbom.cdx.json",
