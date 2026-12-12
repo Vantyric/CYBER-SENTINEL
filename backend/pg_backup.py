@@ -75,9 +75,11 @@ def snapshot(target: Path):
     with backup.private_destination(target), db.engine.begin() as conn:
         conn.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"))
         conn.execute(text("SET LOCAL search_path = public"))
+        revision = verify_schema(conn)
+        backup.reject_pending_imports(conn.scalars(select(db.Attempt.data)))
         manifest = {
             "format": FORMAT,
-            "revision": verify_schema(conn),
+            "revision": revision,
             "tables": {},
             "blobs": evidence(conn),
         }
@@ -135,6 +137,7 @@ def restore(source: Path, target: Path):
                             sql.Identifier("public", t.name + "_id_seq"), sql.Literal(next_id)
                         )
                     )
+        backup.reject_pending_imports(conn.scalars(select(db.Attempt.data)))
         files = evidence(conn)
         if manifest["blobs"] != files:
             raise ValueError("Evidence inventory mismatch")

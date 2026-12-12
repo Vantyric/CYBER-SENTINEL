@@ -9,7 +9,10 @@ import json
 import os
 import secrets
 import tempfile
+import threading
+import time
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from sqlalchemy import URL, inspect, text
@@ -21,6 +24,7 @@ def require(condition, message):
 
 
 def exercise(client, secret):
+    from backend import db, pipeline
     from backend.analysis import demo_pcap
 
     def request(method, endpoint, **kwargs):
@@ -30,6 +34,15 @@ def exercise(client, secret):
 
     def upload(endpoint, name, data):
         return request("POST", endpoint, files={"file": (name, data)})
+
+    def job_result(key):
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
+            result = request("GET", f"ingest/jobs/{key}")
+            if result["status"] in ("completed", "partial", "failed", "cancelled"):
+                return result
+            time.sleep(0.01)
+        raise RuntimeError("Background import did not finish within the smoke-test deadline")
 
     request("POST", "login", json={"username": "pg-check", "password": secret})
     seed = request("POST", "lab/seed")
@@ -44,6 +57,64 @@ def exercise(client, secret):
     require(imported["accepted"] == 6 and imported["alerts"] == 2, "SSH detection")
     duplicate = upload("ingest?format=ssh", "sample.txt", sample)
     require(duplicate["duplicates"] == 6 and not duplicate["accepted"], "Replay")
+    queued = client.post(
+        "/api/v1/ingest/jobs?format=ssh", files={"file": ("duplicate.txt", sample)}
+    )
+    require(queued.status_code == 202, "Background import acceptance")
+    background = job_result(queued.json()["id"])
+    require(
+        background["status"] == "completed"
+        and background["duplicates"] == 6
+        and background["accepted"] == background["alerts"] == 0,
+        "Background duplicate replay",
+    )
+
+    # Pause after insertion inside the real transaction, then cancel through the API.
+    # Readers must see the old snapshot and all inserted data must roll back together.
+    before_cancel = {name: request("GET", name)["total"] for name in ("events", "alerts", "imports")}
+    entered, release = threading.Event(), threading.Event()
+    original_correlate = pipeline.correlate
+
+    def paused_correlate(*args, **kwargs):
+        entered.set()
+        require(release.wait(15), "Cancellation barrier timed out")
+        return original_correlate(*args, **kwargs)
+
+    cancellable = json.dumps(
+        {
+            "timestamp": "2026-12-12T12:00:00Z",
+            "event_id": "pg-cancel-" + secrets.token_hex(8),
+            "host": "pg-cancel-unique",
+            "event_type": "login_success",
+            "severity": "low",
+            "username": "synthetic-cancel-check",
+            "source_ip": "192.0.2.77",
+        }
+    ).encode()
+    with patch.object(pipeline, "correlate", paused_correlate):
+        try:
+            cancellation = client.post(
+                "/api/v1/ingest/jobs?format=jsonl", files={"file": ("cancel.jsonl", cancellable)}
+            )
+            require(cancellation.status_code == 202, "Cancellable background import acceptance")
+            cancel_id = cancellation.json()["id"]
+            require(entered.wait(15), "Background job did not enter its database transaction")
+            require(
+                request("GET", "events", params={"host": "pg-cancel-unique"})["total"] == 0,
+                "Uncommitted background event became visible",
+            )
+            response = client.post(f"/api/v1/ingest/jobs/{cancel_id}/cancel")
+            require(response.status_code == 202, "Background cancellation request")
+        finally:
+            release.set()
+        cancelled = job_result(cancel_id)
+    require(cancelled["status"] == "cancelled", "Background cancellation result")
+    require(
+        {name: request("GET", name)["total"] for name in before_cancel} == before_cancel,
+        "Cancelled background import left committed rows",
+    )
+    with db.Session(db.engine) as session:
+        require(db.check_audit(session), "Background import audit continuity")
     query = request("GET", "events", params={"q": "username:trainee host:lab-gateway"})
     require(query["total"] == 6, "JSONB event filter")
     alerts = request("GET", "alerts", params={"rule_id": "CS-002", "status": "open"})
@@ -70,6 +141,9 @@ def exercise(client, secret):
         "ssh_events": imported["accepted"],
         "ssh_alerts": imported["alerts"],
         "duplicates": duplicate["duplicates"],
+        "background_duplicates": background["duplicates"],
+        "background_cancelled": cancelled["status"] == "cancelled",
+        "background_cancel_rollback": True,
         "filtered_events": query["total"],
         "packets": capture["packet_count"],
         "marker": marker["matches"],

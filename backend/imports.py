@@ -14,6 +14,8 @@ from .db import Attempt, audit, digest
 
 def recover(db):
     for row in db.scalars(select(Attempt).where(Attempt.data["status"].as_string() == "running")):
+        if row.data.get("background"):
+            continue
         row.data = {
             **row.data,
             "status": "failed",
@@ -47,7 +49,11 @@ def run(db, u, content, fmt, token, retry_of, active):
         prior = db.get(Attempt, retry_of)
         if not prior or prior.actor_id != u.id:
             raise HTTPException(404, "Original attempt unavailable")
-        if prior.data["sha256"] != sha or prior.data["status"] not in ("failed", "partial"):
+        if prior.data["sha256"] != sha or prior.data["status"] not in (
+            "failed",
+            "partial",
+            "cancelled",
+        ):
             raise HTTPException(
                 409, "Retry requires identical bytes and a failed or partial attempt"
             )
