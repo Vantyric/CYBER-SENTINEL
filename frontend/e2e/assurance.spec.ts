@@ -92,6 +92,8 @@ test('Case access, receipt status and manual hold using English and Arabic', asy
 test('Light theme contrast, RTL export placement and clearing an alert assignment', async ({
   page,
 }) => {
+  // Keep transient theme colors out of the contrast measurement.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const cred = JSON.parse(readFileSync(account!, 'utf8'))
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await page.goto('/')

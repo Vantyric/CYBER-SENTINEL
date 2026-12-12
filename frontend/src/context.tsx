@@ -108,7 +108,7 @@ export function Checklist({ record, onChange }: { record: Row; onChange: () => v
       <h3>
         <ListChecks />
         {t('Investigation tasks', 'مهام التحقيق')}{' '}
-        <small>
+        <small dir="ltr">
           {done.length} / {tasks.length}
         </small>
       </h3>
