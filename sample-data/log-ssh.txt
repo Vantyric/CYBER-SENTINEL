@@ -1,0 +1,6 @@
+2026-12-11T09:00:00Z lab-gateway sshd[1]: Failed password for trainee from 192.0.2.9 port 40001 ssh2
+2026-12-11T09:00:12Z lab-gateway sshd[2]: Failed password for trainee from 192.0.2.9 port 40002 ssh2
+2026-12-11T09:00:25Z lab-gateway sshd[3]: Failed password for trainee from 192.0.2.9 port 40003 ssh2
+2026-12-11T09:00:31Z lab-gateway sshd[4]: Failed password for trainee from 192.0.2.9 port 40004 ssh2
+2026-12-11T09:00:41Z lab-gateway sshd[5]: Failed password for trainee from 192.0.2.9 port 40005 ssh2
+2026-12-11T09:00:49Z lab-gateway sshd[6]: Accepted publickey for trainee from 192.0.2.9 port 40006 ssh2

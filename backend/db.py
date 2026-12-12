@@ -1,12 +1,18 @@
 """Storage is shared by the HTTP service, migrations and offline operator CLI."""
 
-import os, json, hashlib
-from datetime import datetime, UTC
+import hashlib
+import json
+import os
+from datetime import UTC, datetime
 from pathlib import Path
+
 import sqlalchemy as sa
+from sqlalchemy import Column as C
+from sqlalchemy import ForeignKey as FK
+from sqlalchemy import Integer as I
+from sqlalchemy import String as S
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Session
-from sqlalchemy import Column as C, String as S, Integer as I, ForeignKey as FK
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = Path(os.getenv("SENTINEL_DATA", "data")).resolve()
@@ -92,7 +98,7 @@ class Event(Row, Base):
     source = C(S, index=True)
     event_type = C(S, index=True)
     severity = C(S, index=True)
-    batch = C(FK("imports.id"), nullable=False)
+    batch = C(FK("imports.id"), nullable=False, index=True)
     __table_args__ = (sa.Index("event_history", "host", "timestamp"),)
 
 

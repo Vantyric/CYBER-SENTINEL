@@ -1,0 +1,12 @@
+title: Training sign-in failures
+logsource:
+    product: ssh
+detection:
+    selection:
+        event_type: login_failed
+        username: trainee
+    condition: selection
+level: low
+author: CYBER SENTINEL
+version: '1'
+license: Project license

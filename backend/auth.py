@@ -1,20 +1,22 @@
 import secrets
-from datetime import datetime, timedelta, UTC
+from datetime import UTC, datetime, timedelta
+
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import HTTPException
-from sqlalchemy import select, delete
-from .db import User, Ticket, digest, now, audit
+from sqlalchemy import delete, select
+
+from .db import Ticket, User, audit, digest, now
 
 ADMIN = "Administrator"
 RIGHTS = {
     ADMIN: {"*"},
     "SOC Analyst": set(
-        "ingest alerts incidents hunts assets reports network files reviews".split()
+        ["ingest", "alerts", "incidents", "hunts", "assets", "reports", "network", "files", "reviews"]
     ),
-    "Incident Responder": set("incidents alerts hunts reports evidence reviews".split()),
-    "Digital Forensics Analyst": set("evidence files network reports".split()),
-    "Threat Intelligence Analyst": set("indicators hunts reports".split()),
+    "Incident Responder": set(["incidents", "alerts", "hunts", "reports", "evidence", "reviews"]),
+    "Digital Forensics Analyst": set(["evidence", "files", "network", "reports"]),
+    "Threat Intelligence Analyst": set(["indicators", "hunts", "reports"]),
     "Viewer": set(),
 }
 ph = PasswordHasher()
