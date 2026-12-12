@@ -12,6 +12,7 @@ The MIT grant covers the project's original source and original synthetic exampl
 | YARA Python | [Apache-2.0](https://github.com/VirusTotal/yara-python) | Isolated literal matcher |
 | Inter and Noto Sans Arabic | [Inter](https://fontsource.org/fonts/inter) and [Noto Sans Arabic](https://fontsource.org/fonts/noto-sans-arabic), SIL OFL 1.1 | Local Fontsource packages |
 | Lucide | [ISC and applicable Feather MIT notice](https://lucide.dev/license) | React icons. Shield is original |
+| cryptography | [Project](https://cryptography.io/) · Apache-2.0 OR BSD-3-Clause | Ed25519 signing, verification and encrypted PKCS8 key serialization |
 | React, Vite, FastAPI and SQLAlchemy | MIT, see package records | UI and application runtime |
 | ATT&CK® | [MITRE terms](https://attack.mitre.org/resources/legal-and-branding/) | References to three IDs and names with original mapping explanations. No bundled knowledge base or endorsement |
 | Sigma, ECS, STIX | Links in detection, decisions and intelligence documents | Original constrained adapters and examples. No imported vendor rules |

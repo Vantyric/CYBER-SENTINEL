@@ -11,6 +11,7 @@ WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 UV_PYTHON_DOWNLOADS=never PATH="/app/.venv/bin:$PATH"
 COPY pyproject.toml uv.lock ./
 COPY backend/ ./backend/
+COPY scripts/verify_evidence.py ./scripts/verify_evidence.py
 COPY migrations/ ./migrations/
 RUN uv sync --frozen --no-dev && useradd -u 10001 -m sentinel && mkdir /app/data && chown sentinel /app/data
 COPY --from=ui /ui/dist ./frontend/dist/

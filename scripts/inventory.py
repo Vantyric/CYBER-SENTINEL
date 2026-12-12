@@ -57,7 +57,7 @@ for path, p in json.loads((root / "frontend/package-lock.json").read_text())["pa
         continue
     record("npm", path.split("node_modules/")[-1], p["version"], p["license"])
 with (docs / "DEPENDENCIES.csv").open("w", newline="") as f:
-    writer = csv.writer(f)
+    writer = csv.writer(f, lineterminator="\n")
     writer.writerow(["name", "version", "declared_license", "purl"])
     for ref, p in sorted(components.items()):
         writer.writerow([p["name"], p["version"], p["licenses"][0]["license"]["name"], ref])

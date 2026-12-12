@@ -25,7 +25,19 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from swagger_ui_bundle import swagger_ui_path
 
-from . import analysis, auth, engine, imports, intelligence, jobs, lab, pipeline, search
+from . import (
+    access,
+    analysis,
+    assurance,
+    auth,
+    engine,
+    imports,
+    intelligence,
+    jobs,
+    lab,
+    pipeline,
+    search,
+)
 from . import db as store
 from . import operations as ops
 from .db import Asset, Session, Ticket, User, audit, digest
@@ -54,7 +66,11 @@ async def lifespan(app):
 
 
 app = FastAPI(
-    title="Cyber Sentinel", version="1.0.0-rc.3+followup.1", docs_url=None, redoc_url=None, lifespan=lifespan
+    title="Cyber Sentinel",
+    version="1.0.0",
+    docs_url=None,
+    redoc_url=None,
+    lifespan=lifespan,
 )
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver", "[::1]"]
@@ -135,7 +151,12 @@ async def bad(req, err):
         if type(err) is ValueError
         and len(err.args) == 1
         and isinstance(err.args[0], str)
-        and "literal" not in str(err)
+        and (
+            "literal" not in str(err)
+            or str(err).startswith(
+                ("Unsupported YARA.", "Use at most 32 literal YARA", "Expected 1–16 literals")
+            )
+        )
         else "Invalid input",
     )
 
@@ -164,6 +185,7 @@ def principal(req: Request, db: DB):
 
 
 Actor = Annotated[User, Depends(principal, scope="function")]
+assurance.register(app, P, DB, Actor)
 
 
 class Login(BaseModel):
@@ -244,12 +266,12 @@ def password(payload: Password, db: DB, u: Actor):
 @app.get(P + "/statistics")
 def statistics(db: DB, u: Actor, hours: int = Query(24, ge=1, le=87600)):
     """Calculate local descriptive statistics only on explicit request."""
-    return intelligence.summary(db, search.overview(db, hours))
+    return intelligence.summary(db, search.overview(db, hours, actor=u))
 
 
 @app.get(P + "/overview")
 def overview(db: DB, u: Actor, hours: int = Query(24, ge=1, le=87600)):
-    return search.overview(db, hours)
+    return search.overview(db, hours, actor=u)
 
 
 @app.post(P + "/lab/seed")
@@ -324,9 +346,10 @@ def cancel_import(key: int, db: DB, u: Actor):
 @app.post(P + "/rescan")
 def rescan(db: DB, u: Actor):
     auth.authorize(u, "alerts", True)
-    total = pipeline.correlate(db)
+    replay = {}
+    total = pipeline.correlate(db, replay=replay)
     audit(db, u.username, "rescan", total)
-    return {"alerts": total}
+    return {"alerts": total, "replay": replay}
 
 
 @app.post(P + "/rules/preview")
@@ -395,13 +418,12 @@ def upload(
         source,
     )
     audit(db, u.username, name + ".add", obj.id)
-    return obj.view()
+    return access.present(db, u, obj)
 
 
 @app.get(P + "/evidence/{key}/manifest")
 def manifest(key: int, db: DB, u: Actor):
-    auth.authorize(u, "evidence")
-    receipt = ops.manifest(search.get(db, "evidence", key))
+    receipt = ops.manifest(access.require_evidence(db, u, key))
     return JSONResponse(
         receipt, headers={"Content-Disposition": f'attachment; filename="custody-{key}.json"'}
     )
@@ -413,33 +435,32 @@ def promote(key: int, b: dict, db: DB, u: Actor):
     auth.authorize(u, "incidents", True)
     case = ops.promote(db, u, key, b)
     audit(db, u.username, "hunt.promoted", case.id)
-    return case.view()
+    return access.present(db, u, case)
 
 
 @app.post(P + "/evidence/{key}/verify")
 def verify(key: int, db: DB, u: Actor):
-    auth.authorize(u, "evidence", True)
-    result = ops.verify(search.get(db, "evidence", key), u.username)
+    obj = access.require_evidence(db, u, key, write=True)
+    result = ops.verify(obj, u.username)
     audit(db, u.username, "verify." + str(result["valid"]), key)
-    return result
+    return access.present(db, u, obj)
 
 
 @app.post(P + "/evidence/{key}/transfer")
 def transfer(key: int, b: dict, db: DB, u: Actor):
-    auth.authorize(u, "evidence", True)
-    obj = search.get(db, "evidence", key)
+    obj = access.require_evidence(db, u, key, write=True)
     owner = ops.require(b, "owner")
     ops.custody(obj, "transfer", u.username, owner=owner, previous=obj.data["owner"])
     obj.data = {**obj.data, "owner": owner}
     audit(db, u.username, "transfer", key)
-    return obj.view()
+    return access.present(db, u, obj)
 
 
 @app.get(P + "/export/{name}")
 def export(name: str, req: Request, db: DB, u: Actor, format: str = "json"):
     auth.authorize(u, name)
     cap = {"network": 5, "reports": 10}.get(name, 200)
-    rows = search.search(db, name, req.query_params, limit=cap)["items"]
+    rows = search.search(db, name, req.query_params, limit=cap, actor=u, flags=False)["items"]
     if name == "indicators" and format == "stix":
         return JSONResponse(
             intelligence.stix_bundle(rows),
@@ -458,9 +479,27 @@ def batch(b: dict, db: DB, u: Actor):
     auth.authorize(u, "alerts", True)
     keys = ops.ids(b["ids"])
     for key in keys:
-        ops.change(db, u, "alerts", search.get(db, "alerts", key), {"status": b["status"]})
+        ops.change(
+            db,
+            u,
+            "alerts",
+            search.get(db, "alerts", key, actor=u, write=True),
+            {"status": b["status"]},
+        )
     audit(db, u.username, "alerts.batch", keys)
     return {"updated": len(keys)}
+
+
+class CaseAccess(BaseModel, extra="forbid"):
+    manager: str | None = Field(max_length=64)
+    readers: list[str] = Field(max_length=100)
+    editors: list[str] = Field(max_length=100)
+
+
+@app.patch(P + "/incidents/{key}/access")
+def update_case_access(key: int, b: CaseAccess, db: DB, u: Actor):
+    """Replace grants atomically. Use exact, enabled workspace usernames."""
+    return access.set_access(db, u, key, b)
 
 
 @app.get(P + "/{name}")
@@ -474,17 +513,19 @@ def listing(
     q: str = Query("", max_length=400),
 ) -> Page:
     auth.authorize(u, name)
-    result = search.search(db, name, req.query_params)
+    result = search.search(db, name, req.query_params, actor=u)
     if name == "assets":
-        result["items"] = [ops.view(db, db.get(Asset, r["id"])) for r in result["items"]]
+        result["items"] = [ops.view(db, db.get(Asset, r["id"]), actor=u) for r in result["items"]]
     return Page(**result)
 
 
 @app.get(P + "/{name}/{key}")
 def detail(name: str, key: str, db: DB, u: Actor) -> dict:
     auth.authorize(u, name)
-    obj = search.get(db, name, key)
-    result = ops.detail(db, obj)
+    obj = search.get(db, name, key, actor=u)
+    result = ops.detail(db, obj, actor=u)
+    if name == "reports":
+        result["newer_evidence"] = pipeline.newer_evidence(db, result)
     if name == "indicators":
         value = obj.value
         cols = {
@@ -509,16 +550,16 @@ def create(name: str, b: dict, db: DB, u: Actor) -> dict:
     auth.authorize(u, name, True)
     row = ops.create(db, u, name, b)
     audit(db, u.username, name + ".create", row.id)
-    return ops.view(db, row)
+    return ops.view(db, row, actor=u)
 
 
 @app.patch(P + "/{name}/{key}")
 def change(name: str, key: str, b: dict, db: DB, u: Actor) -> dict:
     auth.authorize(u, name, True)
-    obj = search.get(db, name, key)
+    obj = search.get(db, name, key, actor=u, write=True)
     ops.change(db, u, name, obj, b)
     audit(db, u.username, name + ".update", key)
-    return ops.view(db, obj)
+    return ops.view(db, obj, actor=u)
 
 
 app.mount("/", StaticFiles(directory=store.ROOT / "frontend" / "dist", html=True, check_dir=False))

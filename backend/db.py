@@ -239,5 +239,12 @@ def session():
         except Exception:
             db.rollback()
             for blob in db.info.get("pending", []):
-                blob.unlink(missing_ok=True)
+                # A lost COMMIT reply does not prove the row was rolled back.
+                # Preserve the vault copy on lookup failure or a committed reference.
+                with Session(engine) as check:
+                    if (
+                        check.scalar(sa.select(Evidence.id).where(Evidence.blob == blob.name))
+                        is None
+                    ):
+                        blob.unlink(missing_ok=True)
             raise
