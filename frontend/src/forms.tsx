@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, LoaderCircle, Upload } from 'lucide-react'
 import { query, request, severities, severityName, useT, type Row } from './lib'
 import { Dialog, label } from './shared'
+import { Replay } from './records'
 
 export const states: Record<string, string[]> = {
   alerts: ['New', 'Acknowledged', 'Investigating', 'Escalated', 'Resolved', 'False Positive'],
@@ -124,7 +125,9 @@ export function Editor({
   action: a,
   close,
   done,
+  history,
 }: {
+  history: () => void
   action: Action
   close: () => void
   done: () => void
@@ -162,7 +165,7 @@ export function Editor({
   }
 
   function importFailure(error: Error) {
-    if (!(error instanceof ImportError)) return error.message
+    if (!(error instanceof ImportError)) return importMessage(t, error.message)
     if (error.kind === 'connection')
       return t(
         'Acceptance is uncertain. Check Settings → Import history before sending the file again.',
@@ -350,7 +353,7 @@ export function Editor({
         if (e.attempt && e.kind === 'response') again(e.attempt)
         done()
       }
-      fail(k === 'events' ? importFailure(e as Error) : (e as Error).message)
+      fail(k === 'events' ? importFailure(e as Error) : importMessage(t, (e as Error).message))
     } finally {
       set(false)
     }
@@ -374,6 +377,30 @@ export function Editor({
           )}
         </p>
       )}
+      {k === 'incidents' && (
+        <p>
+          {t(
+            'The owner is an assignment label. Open the saved case to manage member access. Links add records to the case.',
+            'المسؤول تسمية للتكليف. تُدار صلاحيات الأعضاء من الحادثة بعد حفظها. تضيف الروابط سجلات إلى الحادثة.',
+          )}
+        </p>
+      )}
+      {k === 'alerts' && (
+        <p>
+          {t(
+            'A severity change requires a reason. Linking needs permission to edit the destination case.',
+            'يتطلب تغيير الخطورة سبباً. يتطلب الربط صلاحية تعديل الحادثة المقصودة.',
+          )}
+        </p>
+      )}
+      {k === 'evidence' && (
+        <p>
+          {t(
+            'Choose a case where you can manage evidence. A second case requires a separate intake.',
+            'اختر حادثة تملك فيها إدارة الأدلة. تحتاج الحادثة الثانية إلى استلام منفصل.',
+          )}
+        </p>
+      )}
       {k === 'rules' && !row && (
         <p>
           {t(
@@ -393,16 +420,16 @@ export function Editor({
       {k === 'rescan' && (
         <p>
           {t(
-            'Re-evaluate stored records with enabled detection rules?',
-            'إعادة تقييم السجلات باستخدام القواعد المفعلة؟',
+            'Re-evaluate the latest 25,000 inserted events with enabled rules? This may add alerts and supporting evidence. Up to 200 expected hosts are checked separately.',
+            'إعادة تقييم آخر 25,000 حدث أُدخلت بالقواعد المفعّلة؟ قد تضاف تنبيهات وأدلة داعمة ويُفحص حتى 200 جهاز متوقع الإرسال بشكل منفصل.',
           )}
         </p>
       )}
       {k === 'seed' && (
         <p>
           {t(
-            'Add synthetic training records to this database? Use a dedicated lab database.',
-            'إضافة بيانات تدريب اصطناعية إلى هذه القاعدة؟ استخدم قاعدة مخصصة للمختبر.',
+            'Load 30 exercises in an empty lab or update the ten existing RC3 cards? Use only an isolated training workspace.',
+            'تحميل 30 تمريناً في مختبر فارغ أو تحديث بطاقات RC3 العشر؟ استخدم مساحة تدريب معزولة فقط.',
           )}
         </p>
       )}
@@ -482,10 +509,21 @@ export function Editor({
                       ))}
                     </select>
                   ) : multi ? (
-                    <textarea {...props} rows={key === 'definition' ? 10 : 3} />
+                    <textarea
+                      dir={key === 'definition' ? 'ltr' : 'auto'}
+                      {...props}
+                      rows={key === 'definition' ? 10 : 3}
+                    />
                   ) : (
                     <input
                       {...props}
+                      dir={
+                        numeric ||
+                        password ||
+                        ['address', 'url', 'username', 'host', 'since', 'until'].includes(key)
+                          ? 'ltr'
+                          : 'auto'
+                      }
                       placeholder={
                         many
                           ? t('Comma-separated', 'بفواصل إنجليزية')
@@ -495,7 +533,9 @@ export function Editor({
                               ? '12–128'
                               : ''
                       }
-                      min={numeric ? 0 : undefined}
+                      minLength={key === 'password' ? 12 : undefined}
+                      maxLength={key === 'password' ? 128 : key === 'q' ? 400 : undefined}
+                      min={numeric ? (key === 'incident_id' ? 1 : 0) : undefined}
                       max={key === 'confidence' ? 100 : undefined}
                       type={
                         password
@@ -574,13 +614,23 @@ export function Editor({
           )}
         </p>
       )}
+      {k === 'events' && busy && jobId && (
+        <p>
+          {t(
+            'Processing continues until the server confirms a final status. Closing this window keeps the job running.',
+            'تستمر المعالجة حتى يؤكد الخادم الحالة النهائية. تبقى المهمة قيد التشغيل عند إغلاق هذه النافذة.',
+          )}
+        </p>
+      )}
       {k === 'events' && busy && (
         <div className="actions">
           {jobId ? (
             <>
               <button
                 type="button"
-                disabled={cancelling || progress?.cancel_requested || progress?.stage === 'cancelling'}
+                disabled={
+                  cancelling || progress?.cancel_requested || progress?.stage === 'cancelling'
+                }
                 onClick={() => void cancelJob()}
               >
                 {cancelling
@@ -606,6 +656,11 @@ export function Editor({
         </button>
       )}
       {err && <p role="alert">{err}</p>}
+      {k === 'events' && !busy && (err || jobId) && (
+        <button type="button" onClick={history}>
+          {t('Open import history', 'فتح سجل الاستيراد')}
+        </button>
+      )}
       {result && (
         <>
           <h3>{saved || k === 'events' ? t('Result', 'النتيجة') : t('Preview', 'معاينة')}</h3>
@@ -630,24 +685,59 @@ export function Editor({
               )}
             </p>
           )}
+          <Replay row={result} />
           {k === 'events' ? (
             <dl>
               {Object.entries(result)
                 .filter(([key]) =>
                   [
-                    'attempt_id', 'status', 'accepted', 'rejected', 'duplicates',
-                    'alerts', 'elapsed_ms', 'error', 'errors',
+                    'attempt_id',
+                    'status',
+                    'accepted',
+                    'rejected',
+                    'duplicates',
+                    'alerts',
+                    'elapsed_ms',
+                    'error',
+                    'errors',
                   ].includes(key),
                 )
                 .map(([k, v]) => (
                   <div key={k}>
                     <dt>{label(t, k)}</dt>
-                    <dd><bdi>{importValue(t, k, v)}</bdi></dd>
+                    <dd>
+                      <bdi>{importValue(t, k, v)}</bdi>
+                    </dd>
                   </div>
                 ))}
             </dl>
           ) : (
-            <pre>{JSON.stringify(result, null, 2)}</pre>
+            <>
+              <p role="status">
+                {k === 'verify'
+                  ? result.valid
+                    ? t('Digest and custody verified', 'نجح فحص البصمة وسجل الحيازة')
+                    : t('Integrity check failed', 'فشل التحقق من السلامة')
+                  : Object.entries(result)
+                      .filter(([key]) =>
+                        [
+                          'accepted',
+                          'rejected',
+                          'duplicates',
+                          'alerts',
+                          'scenarios',
+                          'updated',
+                          'synthetic_matches',
+                        ].includes(key),
+                      )
+                      .map(([key, value]) => label(t, key) + ' ' + String(value))
+                      .join(' · ') || t('Saved', 'حُفظت النتيجة')}
+              </p>
+              <details>
+                <summary>JSON</summary>
+                <pre dir="ltr">{JSON.stringify(result, null, 2)}</pre>
+              </details>
+            </>
           )}
           {k === 'events' && result.status === 'partial' && saved && (
             <button

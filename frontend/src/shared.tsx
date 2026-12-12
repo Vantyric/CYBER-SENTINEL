@@ -1,4 +1,5 @@
-import { localValue } from './learn'
+import { displayRow, localValue } from './learn'
+import { importMessage } from './importMessages'
 import {
   ArrowRight,
   ChevronLeft,
@@ -8,7 +9,7 @@ import {
   LoaderCircle,
   X,
 } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import { fmt, number, pretty, severityName, useT, type Row } from './lib'
 
 export function Dialog({
@@ -26,7 +27,7 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     t = useT()
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
     el.showModal()
     return () => el.close()
@@ -60,7 +61,7 @@ export function State({ error, empty }: { error?: string; empty?: boolean }) {
       {error ? (
         <>
           <CircleAlert />
-          {error}
+          {importMessage(t, error)}
         </>
       ) : empty ? (
         <>
@@ -102,7 +103,9 @@ export function Table({
         <thead>
           <tr>
             {fields.map((k) => (
-              <th key={k}>{label(t, k)}</th>
+              <th scope="col" key={k}>
+                {label(t, k)}
+              </th>
             ))}
             {open && <th aria-label={t('Details', 'تفاصيل')} />}
           </tr>
@@ -115,7 +118,7 @@ export function Table({
               className={open ? 'clickable' : ''}
             >
               {fields.map((k, j) => {
-                const v = fmt(r[k])
+                const v = fmt(displayRow(t, r)[k])
                 const cell =
                   k === 'severity' || k === 'criticality' ? (
                     <Severity value={v} />
@@ -157,10 +160,10 @@ export function Table({
                           open(r)
                         }}
                       >
-                        {cell}
+                        <bdi>{cell}</bdi>
                       </button>
                     ) : (
-                      cell
+                      <bdi>{cell}</bdi>
                     )}
                   </td>
                 )
@@ -191,8 +194,9 @@ export function Pages({
   const t = useT()
   return (
     <div className="pagination">
-      <span>
-        {total ? (page - 1) * limit + 1 : 0}–{Math.min(total, page * limit)} / {number(total)}
+      <span role="status" aria-atomic="true" dir="ltr">
+        {total && (page - 1) * limit < total ? (page - 1) * limit + 1 : 0}–
+        {Math.min(total, page * limit)} / {number(total)}
       </span>
       <button
         className="icon"
@@ -214,6 +218,36 @@ export function Pages({
   )
 }
 const arabic: Record<string, string> = {
+  lesson: 'التمرين',
+  level: 'المستوى',
+  matched: 'القواعد المطابقة في العينة المرتبطة',
+  exhibit: 'رقم المعروض',
+  control: 'الضابط',
+  priority: 'الأولوية',
+  reference: 'المرجع',
+  results: 'النتائج',
+  hold: 'حجز الاحتفاظ',
+  rule_version: 'إصدار القاعدة',
+  first_observed: 'أول حدث داعم',
+  last_observed: 'آخر حدث داعم',
+  evidence_policy: 'سياسة الأدلة',
+  matched_event_ids: 'أرقام الأحداث عند آخر إضافة',
+  matched_first_observed: 'بداية آخر مطابقة أضافت أدلة',
+  matched_last_observed: 'نهاية آخر مطابقة أضافت أدلة',
+  replay: 'نطاق الكشف',
+  newer_evidence: 'توجد أدلة أحدث',
+  duplicate_batch: 'دفعة مكررة',
+  bytes_out: 'البايتات الصادرة',
+  domain: 'النطاق',
+  url: 'الرابط',
+  parser: 'المحلل',
+  hunt_id: 'رقم البحث المحفوظ',
+  criteria: 'معايير البحث',
+  total: 'المجموع',
+  scenarios: 'التمارين',
+  synthetic_matches: 'المطابقات التدريبية',
+  updated: 'عُدّل',
+  alert_id: 'رقم التنبيه',
   attempts: 'محاولات الاستيراد',
   imports: 'المصادر',
   users: 'المستخدمون',
@@ -327,7 +361,7 @@ const arabic: Record<string, string> = {
   sources: 'المصادر',
   last_event: 'آخر حدث',
   name: 'الاسم',
-  size: 'الحجم',
+  size: 'الحجم بالبايت',
   value: 'القيمة',
   confidence: 'الثقة',
   tags: 'الوسوم',
@@ -382,6 +416,9 @@ const arabic: Record<string, string> = {
 }
 export function label(t: (e: string, a: string) => string, k: string) {
   const en: Record<string, string> = {
+    matched_event_ids: 'Event IDs at last enrichment',
+    matched_first_observed: 'First observation at last enrichment',
+    matched_last_observed: 'Last observation at last enrichment',
     size: 'Size (bytes)',
     duration: 'Duration (s)',
     related_ids: 'Related events',

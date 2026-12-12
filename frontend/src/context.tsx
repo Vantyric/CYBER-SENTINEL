@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { BookOpen, CheckCircle2, Fingerprint, ListChecks, ShieldCheck } from 'lucide-react'
 import { fmt, number, request, useT, type Row } from './lib'
 import { label } from './shared'
-import { localValue } from './learn'
+import { displayRow, localValue } from './learn'
+import { importMessage } from './importMessages'
 
 const facets: Record<string, string> = {
   events: 'source_type',
@@ -44,8 +45,8 @@ export function Breakdown({ k, items, total }: { k: string; items: Row[]; total:
           </strong>
           <p>
             {t(
-              'Review the linked observations, then compare your findings with the reference answer.',
-              'راجع المشاهدات المرتبطة، ثم قارن نتائجك بالإجابة المرجعية.',
+              'Use an isolated synthetic lab. Start with the links on each card or download its sample. Record your findings before revealing the answer.',
+              'استخدم مختبراً اصطناعياً معزولاً. ابدأ بروابط كل بطاقة أو نزّل عيّنتها وسجّل استنتاجك قبل كشف الإجابة.',
             )}
           </p>
         </div>
@@ -97,7 +98,7 @@ export function Checklist({ record, onChange }: { record: Row; onChange: () => v
       await request('incidents/' + record.id, { completed_tasks }, 'PATCH')
       onChange()
     } catch (err) {
-      fail((err as Error).message)
+      fail(importMessage(t, (err as Error).message))
     } finally {
       set(false)
     }
@@ -127,10 +128,22 @@ export function Checklist({ record, onChange }: { record: Row; onChange: () => v
   )
 }
 
-export function Exercise({ record: r }: { record: Row }) {
-  const t = useT()
+type ExerciseFile = { name: string; text: string }
+function download({ name, text }: ExerciseFile) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export function Exercise({ record }: { record: Row }) {
+  const t = useT(),
+    r = displayRow(t, record)
   const steps = (r.steps || []) as string[],
-    expected = (r.expected || []) as string[]
+    samples = (r.files || []) as ExerciseFile[],
+    commands = (r.commands || []) as string[]
   const questions = (r.questions ?? [r.question]) as string[]
   return (
     <section className="exercise">
@@ -138,9 +151,19 @@ export function Exercise({ record: r }: { record: Row }) {
         <h3>
           <BookOpen />
           {t('Assignment', 'المهمة')}
+          {!!r.level && <small>{fmt(r.level)}</small>}
         </h3>
         <strong>{fmt(r.task)}</strong>
-        {!!r.guide && <p>{fmt(r.guide)}</p>}
+        {!!r.description && <p>{fmt(r.description)}</p>}
+        {!!samples.length && (
+          <div className="actions">
+            {samples.map((file) => (
+              <button key={file.name} onClick={() => download(file)}>
+                {t('Download sample', 'تنزيل العينة')} <bdi dir="ltr">{file.name}</bdi>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <h3>{t('Investigation steps', 'خطوات التحقيق')}</h3>
       <ol>
@@ -148,35 +171,68 @@ export function Exercise({ record: r }: { record: Row }) {
           <li key={i}>{step}</li>
         ))}
       </ol>
+      {!!commands.length && (
+        <>
+          <h3>{t('Local lab commands', 'أوامر المختبر المحلي')}</h3>
+          {commands.map((command) => (
+            <pre key={command} dir="ltr">
+              {command}
+            </pre>
+          ))}
+        </>
+      )}
       <h3>{t('Check your reasoning', 'اختبر استنتاجاتك')}</h3>
       <ul>
         {questions.map((q, i) => (
           <li key={i}>{fmt(q)}</li>
         ))}
       </ul>
+      {!!r.guide && (
+        <p>
+          <strong>{t('Hint', 'تلميح')}</strong> · {fmt(r.guide)}
+        </p>
+      )}
+      {!!r.success && (
+        <p>
+          <strong>{t('Completion criterion', 'معيار الإكمال')}</strong> · {fmt(r.success)}
+        </p>
+      )}
       <details>
         <summary>
           <CheckCircle2 />
           {t('Reveal reference answer', 'عرض الإجابة المرجعية')}
         </summary>
-        <ol>
-          {((r.answers ?? [r.answer]) as string[]).map((a, i) => (
-            <li key={i}>{fmt(a)}</li>
-          ))}
-        </ol>
-        {!!expected.length && (
+        <h3>{t('Expected observations', 'المشاهدات المتوقعة')}</h3>
+        <p>{fmt(r.expected_results ?? r.answer)}</p>
+        {!!r.limitations && (
           <>
-            <h3>{t('Expected detections', 'نتائج الكشف المتوقعة')}</h3>
-            <ul>
-              {expected.map((item, i) => (
-                <li key={i}>{fmt(item)}</li>
-              ))}
-            </ul>
+            <h3>{t('What remains uncertain', 'ما يبقى غير مؤكد')}</h3>
+            <p>{fmt(r.limitations)}</p>
           </>
         )}
+        {!r.lesson && Array.isArray(r.answers) && <p>{fmt(r.answers.slice(1))}</p>}
         <h3>{t('Sample report', 'تقرير نموذجي')}</h3>
         <p>{fmt(r.report)}</p>
       </details>
+      <h3>{t('Related synthetic case and exhibits', 'الحادثة والمعروضات التدريبية المرتبطة')}</h3>
+      {Number(r.lesson) > 10 && (
+        <p>
+          {t(
+            'These links provide a comparison case. Use the steps above to obtain this exercise’s own results.',
+            'توفر الروابط حادثة للمقارنة. اتبع الخطوات أعلاه للحصول على نتائج هذا التمرين نفسه.',
+          )}
+        </p>
+      )}
+      {Array.isArray(r.expected) &&
+        Array.isArray(r.matched) &&
+        r.expected.some((rule) => !(r.matched as unknown[]).includes(rule)) && (
+          <p role="alert">
+            {t(
+              'The linked exhibit lacks one or more reference rules. Use a fresh lab with the default rules.',
+              'يغيب عن المعروض بعض القواعد المرجعية. استخدم مختبراً جديداً بالقواعد الافتراضية.',
+            )}
+          </p>
+        )}
     </section>
   )
 }
@@ -196,7 +252,7 @@ export function Evidence({ record: r }: { record: Row }) {
       <div className="investigation">
         {(r.custody as Row[]).map((item, i) => (
           <div key={i}>
-            <b>{fmt(item.action)}</b>
+            <b>{localValue(t, 'action', fmt(item.action))}</b>
             <small>
               {fmt(item.time)} · {fmt(item.actor)}
             </small>
@@ -209,7 +265,8 @@ export function Evidence({ record: r }: { record: Row }) {
             )}
             {!!item.owner && (
               <p>
-                {fmt(item.previous)} → {fmt(item.owner)}
+                <bdi>{fmt(item.previous)}</bdi> <span>{t('→', '←')}</span>{' '}
+                <bdi>{fmt(item.owner)}</bdi>
               </p>
             )}
           </div>
