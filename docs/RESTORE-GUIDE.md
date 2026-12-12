@@ -25,7 +25,7 @@ Set the two variables to the downloaded filenames before running the commands. C
 
 ### Finish pending background imports before a snapshot
 
-Development after RC2 adds [saved local import jobs](RELIABLE-IMPORTS.md), under verification. Both SQLite and PostgreSQL snapshot and restore paths reject background attempts in `queued`, `running` or `cancelling` states. The application snapshot does not include `SENTINEL_DATA/pending-imports`, whose original uploaded bytes are required for an interrupted job's full replay. Terminal attempt history remains part of the database snapshot.
+RC3 adds [saved local import jobs](RELIABLE-IMPORTS.md). Both SQLite and PostgreSQL snapshot and restore paths reject background attempts in `queued`, `running` or `cancelling` states. The application snapshot does not include `SENTINEL_DATA/pending-imports`, whose original uploaded bytes are required for an interrupted job's full replay. Terminal attempt history remains part of the database snapshot.
 
 Before stopping the service, check **Settings → Import history**, let each pending job finish or request cancellation, and confirm a terminal result. Then stop the service and run the backup. Stopping during an active import can leave a recoverable queued job; a graceful stop alone does not make the workspace eligible for a snapshot. Reopen the original workspace, let that job finish or cancel it, confirm the result, and stop again.
 
@@ -84,3 +84,5 @@ uv run python -m scripts.postgres_recovery --postgres-bin /path/to/trusted/postg
 Run as a non-root user with a compatible local installation containing initdb, pg_ctl and postgres. The script creates a temporary SCRAM-protected cluster bound only to 127.0.0.1 and two random test databases. CI can instead supply SENTINEL_TEST_PORT and SENTINEL_TEST_PASSWORD for its dedicated temporary service and omit the directory. Keep that mode restricted to the disposable service. No configured application DATABASE_URL is used.
 
 The drill rejects an altered source, corrupts a copy after a valid backup, checks that a failed restore leaves no application rows or new vault, restores the intact archive, and refuses a second import into the populated database. It verifies the audit chain, sessions, case relations, subsequent ID allocation and evidence access as both Viewer and Administrator. See [the test script](../scripts/postgres_recovery.py).
+
+The RC3 drill also checks the three pending states with real PostgreSQL COPY projections and matching hashes. Each rejected restore must leave an empty database and no vault. Completed attempt history survives. Missing or invalid background status metadata fails closed. [Native drill output](../benchmarks/rc3/recovery.json).

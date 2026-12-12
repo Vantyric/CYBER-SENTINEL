@@ -35,7 +35,7 @@ During batch correlation the database selects the current import plus up to 5,00
 
 ### Cumulative support after late observations
 
-Development after RC2, under verification, adds evidence enrichment for an existing alert identity. A replay that finds previously unlinked supporting events appends their IDs and relational links instead of discarding that additional support. It retains earlier evidence, status, owner, severity, notes, creation time and analyst history. The system history entry records previous, added and currently matching event IDs, together with the occurrence bounds for that replay. Repeating the same evidence does not add another enrichment entry.
+RC3 adds evidence enrichment for an existing alert identity. A replay that finds previously unlinked supporting events appends their IDs and relational links instead of discarding that additional support. It retains earlier evidence, status, owner, severity, notes, creation time and analyst history. The system history entry records previous, added and currently matching event IDs, together with the occurrence bounds for that replay. Repeating the same evidence does not add another enrichment entry.
 
 An enriched alert declares `evidence_policy: cumulative`. Its combined `event_ids` and occurrence bounds cover support retained across evaluations; they do not claim that every old record belongs to the latest matching window. For CS-012, a late-arriving nearer login can therefore be added while the earlier login remains in the review record. A linked case gains the new event references and explicit timeline entries without changing its decision or reopening it. Existing report snapshots do not change; generate a new report after reviewing the updated case.
 

@@ -2,7 +2,7 @@
 
 One ASGI process hosts a built React console and a versioned HTTP API. Request handlers use a request-scoped SQLAlchemy session. The service commits before returning a successful mutation; `202` for a background import confirms the saved input and attempt, not a committed event batch. One local consumer dispatches the import pipeline to a worker thread. One async lock serializes database writes, so another mutation or job submission can wait behind an active job. Status reads and authenticated cancellation remain available. Use one application worker and stop it before offline operator changes.
 
-The background import path is development after RC2, under verification. Its [contract](RELIABLE-IMPORTS.md) describes private saved inputs, full replay after interruption, owner checks and limits. The existing synchronous import route remains available. Cancellation writes a private marker outside the database writer lock; the worker checks it before committing.
+RC3 adds the background import path. Its [contract](RELIABLE-IMPORTS.md) describes private saved inputs, full replay after interruption, owner checks and limits. The existing synchronous import route remains available. Cancellation writes a private marker outside the database writer lock; the worker checks it before committing.
 
 ```mermaid
 flowchart TD

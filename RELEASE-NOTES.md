@@ -15,3 +15,7 @@ Import a generated binary Windows event log, follow processing, retry failed inp
 Start with the [README](README.md) and [seven-minute exercise](docs/portfolio/DEMO-WALKTHROUGH.md). Use a dedicated fresh training directory. Before upgrading an existing workspace, stop the service and retain a verified offline backup using its original version. Startup applies migration 003. Old cards are retained. Never mix a real workspace with demo data.
 
 Review [test evidence](docs/TEST-RESULTS.md), [limitations](docs/KNOWN-LIMITATIONS.md) and [recovery instructions](docs/RESTORE-GUIDE.md). The GitHub release carries the commit-specific report and benchmark data. This is a local educational candidate. No hosted application, live sensor or forensic certification. MIT applies to original work. Dependencies have separate licenses.
+
+## RC3 verification follow-up
+
+The recovery transaction now precedes file cleanup. The client checks response identifiers and handles uncertain acceptance. Token progress distinguishes waiting and cancelled jobs. Backups reject malformed queue metadata. [Native validation](docs/TEST-RESULTS.md) includes an abrupt process exit and the PostgreSQL snapshot matrix. Read [the Arabic guide](docs/RC3-AR.md) before upgrading.

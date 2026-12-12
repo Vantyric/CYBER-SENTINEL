@@ -2,7 +2,7 @@
 
 Use only authorized, sanitized snapshots. Run `uv run pytest tests/test_parsers.py` for executable fixtures. The pure decoder in `backend/parsers.py` returns a list of accepted dictionaries and an error list without rejected content. The caller records import SHA-256, format, byte count, accepted and duplicate counts, rejected count, timings and up to 30 error descriptions.
 
-Development after RC2 adds [background import jobs](RELIABLE-IMPORTS.md), under verification. The Events dialog submits to `POST /api/v1/ingest/jobs` and follows the returned attempt after `202`; the synchronous `/api/v1/ingest` route remains available. Both use the decoder and format table below. A new job may wait for the single writer before acceptance. Reads and cancellation remain available during processing.
+RC3 adds [background import jobs](RELIABLE-IMPORTS.md). The Events dialog submits to `POST /api/v1/ingest/jobs` and follows the returned attempt after `202`; the synchronous `/api/v1/ingest` route remains available. Both use the decoder and format table below. A new job may wait for the single writer before acceptance. Reads and cancellation remain available during processing.
 
 | Selector | Tested input | Limits or normalization |
 |---|---|---|

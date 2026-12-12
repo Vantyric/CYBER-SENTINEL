@@ -1,6 +1,6 @@
 # Candidate limitations
 
-The import and evidence notes below include development after RC2 that is under verification. Published RC2 test and performance results remain specific to that release.
+These limitations apply to RC3. Published RC2 test and performance results remain specific to that release.
 
 * One trusted team, one process and local storage. No reverse proxy hardening, multi-tenant isolation, HA, automated data expiry, general storage quotas or evidence encryption. Back up offline. No automatic data purge or arbitrary delete endpoint.
 * Background imports save bounded private inputs and stage checkpoints; the synchronous route remains available. A single writer still serializes mutations, so another submission can wait behind a running job. Reads and cancellation remain available. Recovery replays the whole input, with at most three interrupted-execution restarts; there is no offset resume or resumable upload. The queue allows eight pending jobs with a 10 MiB input limit each. Saved raw input is not encrypted and precedes redaction. Pending jobs are excluded from supported backups by an explicit rejection. See [reliable imports](RELIABLE-IMPORTS.md).

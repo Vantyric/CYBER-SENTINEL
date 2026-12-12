@@ -13,6 +13,10 @@ Imports now run as bounded local jobs. After the server accepts a file, close th
 
 Late observations can enrich an existing alert and its linked case without replacing analyst decisions or saved reports. New regression checks cover cancellation, restart, uncertain transaction outcomes and evidence enrichment. The service still uses one database writer. Finish or cancel pending imports before an offline backup.
 
+[Release downloads](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.3) · [Upgrade and restore](docs/RESTORE-GUIDE.md) · [Arabic practice guide](docs/RC3-AR.md)
+
+<p><img src="screenshots/import-offline.png" width="49%" alt="Offline import monitor with provisional counts"> <img src="screenshots/import-cancelled.png" width="49%" alt="Cancellation confirmed by the service"></p>
+
 ## Professional Edition · RC2 baseline
 
 [Release and measurements](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.2) · [Three visual reviews](benchmarks/ui-review.md) · [Practice exercises](docs/portfolio/LEARNING-GUIDE.md)
@@ -92,7 +96,7 @@ uv run pytest -q --cov=backend
 uv run cyber-sentinel --help
 ```
 
-The [RC3 verification record](docs/TEST-RESULTS.md) includes 287 Python tests with 90% statement coverage and 23 Vitest tests. Local Python validation disables Scapy's automatic interface and route discovery because this execution environment denies that operation; the analysis and detection code still runs. The record distinguishes local checks from CI and browser checks. RC2 performance measurements remain historical and were not rerun for this change. Read the [workload method](docs/PERFORMANCE-BENCHMARK.md) before comparing database timings.
+The [RC3 checks](docs/TEST-RESULTS.md) on native macOS arm64 include 299 Python tests with 90% statement coverage, 29 Vitest tests and 10 Playwright scenarios across Chromium and WebKit. Two browser scenarios mock the job API. A separate Chromium drill exercised an actual job with a timed pause and browser disconnection. Both SQLite and PostgreSQL 17.12 passed recovery checks. See the [release](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.3) for the final commit, CI and recovery artifacts.
 
 ## Boundaries and next work
 

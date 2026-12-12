@@ -21,4 +21,10 @@ Started from RC2 commit 501bcd52a5260c99043c42195e6c78d7531f6403 on development/
 
 This remains a local single-writer candidate. Mid-file checkpoints, broader correlation context, independently signed custody, native Mac Docker and manual screen-reader checks remain outside this change. The RC2 internal score of 88 is historical; this iteration has no invented replacement score or new throughput claim.
 
-Remote publication is blocked by the GitHub integration's HTTP 403 `Resource not accessible by integration`. The branch exists locally only; remote main and the published RC2 release were not changed. Resume by restoring the supplied Git bundle, reviewing this branch against current remote main, and publishing it through an authorized write connection. Run all five CI jobs, including the extended PostgreSQL and browser workflows, before merging or releasing RC3. Do not force-push or replace newer remote work.
+At handoff the integration had returned HTTP 403. No remote checks ran in that environment. Checkpoint 7 supersedes that publication status.
+
+## Checkpoint 7 · Native validation and release gate
+
+Verified all ten handoff checksums and restored development/reliable-imports at 716b4389e14a1d90cca67f8e74c7dab8f528aaea. All 179 source files matched the supplied ZIP. GitHub main was still 501bcd5 and the authenticated account had push access. Reproduced 287 Python and 23 Vitest passes on Apple Silicon without the Linux workaround.
+
+Fixed premature cleanup, inaccurate token progress, invalid queue metadata and ambiguous browser acknowledgements. A new process exit test interrupts a temporary SQLite job before commit. Native PostgreSQL 17.12 now tests pending backup and restore refusal for each state. [Local preflight](docs/TEST-RESULTS.md) passed. The release gate requires all five PR jobs and a second run on main. The [external delivery receipt](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.3) binds the resulting merge commit to both runs, the restored source, the release tag and checksums. Do not infer remote status from the local logs.

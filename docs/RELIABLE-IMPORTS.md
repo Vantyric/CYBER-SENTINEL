@@ -1,6 +1,6 @@
 # Reliable local imports and late evidence
 
-This document describes development after **v1.0.0-rc.2**, under verification. It does not replace the published RC2 test results or announce a released version. Consult [test results](TEST-RESULTS.md) and the release receipt for evidence tied to a particular commit.
+This document describes **v1.0.0-rc.3**. Consult [test results](TEST-RESULTS.md) and the release receipt for evidence tied to a particular commit.
 
 The implementation is in [jobs.py](../backend/jobs.py), [the HTTP routes](../backend/main.py), [the ingestion pipeline](../backend/pipeline.py) and [the browser import client](../frontend/src/importer.ts). The synchronous `/api/v1/ingest` route remains available for existing clients. The Events import dialog uses the background job route described here.
 
@@ -103,3 +103,7 @@ Both SQLite and PostgreSQL snapshot and restore paths reject background attempts
 Finish or cancel pending jobs and confirm their terminal statuses **before** stopping the service for backup. Stopping during a job can leave recoverable queued work; in that case reopen the original workspace, let it finish or cancel it, confirm the result, and stop again. Follow the [restore guide](RESTORE-GUIDE.md) for the database and evidence together. Never erase an interrupted job merely to make a backup command proceed.
 
 The relevant executable contracts are [job API tests](../tests/test_import_jobs.py), [commit-failure tests](../tests/test_import_commit_failures.py), and [late-evidence tests](../tests/test_late_events.py). Their presence documents intended behavior; validation results must be checked for the actual commit and environment in use.
+
+### Recovery order and progress compatibility
+
+Startup commits the recovered attempt states and audit entries before removing terminal or orphaned inputs. If this commit fails, startup fails and the required files remain for the next run. Unknown outcomes retain their saved input. The legacy token progress endpoint reflects the owner's background stages, including queued and cancelled. Use the job endpoint for its complete terminal status. An invalid receipt, conflicting identifiers or a server-side failure during acceptance leaves the browser uncertain until history can be checked.

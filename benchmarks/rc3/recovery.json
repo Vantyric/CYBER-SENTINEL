@@ -1,0 +1,49 @@
+{
+  "postgresql": "17.12",
+  "revision": "003",
+  "restored_counts": {
+    "assets": 9,
+    "audit": 2,
+    "files": 1,
+    "hunts": 5,
+    "imports": 1,
+    "incidents": 7,
+    "indicators": 1,
+    "lab": 10,
+    "network": 1,
+    "reports": 1,
+    "reviews": 0,
+    "rules": 13,
+    "users": 2,
+    "alerts": 86,
+    "attempts": 1,
+    "events": 2625,
+    "evidence": 11,
+    "sessions": 0,
+    "alert_events": 145,
+    "incident_events": 16
+  },
+  "table_contents_rehashed": 19,
+  "verified_evidence": 11,
+  "audit_valid": true,
+  "session_invalidated": true,
+  "admin_evidence_status": 200,
+  "viewer_evidence_status": 403,
+  "sequence_advanced": true,
+  "terminal_history_verified": true,
+  "pending_snapshot_rejected": [
+    "queued",
+    "running",
+    "cancelling"
+  ],
+  "pending_restore_rolled_back": [
+    "queued",
+    "running",
+    "cancelling"
+  ],
+  "failures_rejected": [
+    "changed source",
+    "damaged archive with transaction rollback",
+    "populated destination"
+  ]
+}

@@ -64,5 +64,8 @@ P6,Concurrent workload harness,FULLY_IMPLEMENTED,scripts/benchmark_pro.py,docs/P
 R01,Saved background imports,FULLY_IMPLEMENTED,backend/jobs.py; backend/main.py,tests/test_import_jobs.py,Single local worker; atomic full-file replay; no byte-offset checkpoints
 R02,Import monitor recovery,FULLY_IMPLEMENTED,frontend/src/importer.ts; frontend/src/forms.tsx,frontend/src/importer.test.ts,History follow; explicit network uncertainty; independent cancellation
 R03,Late evidence enrichment,FULLY_IMPLEMENTED,backend/pipeline.py,tests/test_late_events.py,Cumulative support for same alert identity; preserves existing decisions and reports
-R04,Durable import outcomes,FULLY_IMPLEMENTED,backend/jobs.py,tests/test_import_commit_failures.py,SQLite transaction fault injection; normal PostgreSQL flow checked separately in CI
+R04,Durable import outcomes,FULLY_IMPLEMENTED,backend/jobs.py,tests/test_import_commit_failures.py,SQLite transaction fault injection; real PostgreSQL cancellation checked locally and in CI
 R05,Pending job backup consistency,FULLY_IMPLEMENTED,backend/backup.py; backend/pg_backup.py,tests/test_pending_backup.py,Rejects pending background jobs; preserves legacy snapshot compatibility
+R06,Process-loss replay,FULLY_IMPLEMENTED,backend/jobs.py,tests/test_import_process.py,SQLite child exit and two reopens
+R07,PostgreSQL queue invariants,FULLY_IMPLEMENTED,scripts/postgres_recovery.py,benchmarks/rc3/recovery.json,Real PostgreSQL 17.12
+R08,Browser reattachment,FULLY_IMPLEMENTED,frontend/src/importer.ts,benchmarks/rc3/lifecycle.txt,Chromium real service with timing barrier

@@ -1,0 +1,61 @@
+
+> cyber-sentinel-console@1.0.0-rc.3 e2e
+> playwright test --project chromium --project webkit
+
+
+Running 10 tests using 1 worker
+
+(node:14565) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Browser start to populated dashboard (ms) 109664
+  ✓   1 [chromium] › e2e/console.spec.ts:50:1 › Dashboard, drill-down, command search and RTL (1.8m)
+Browser start to populated dashboard (ms) 196
+overview axe findings: none
+events axe findings: none
+alerts axe findings: none
+incidents axe findings: none
+hunts axe findings: none
+network axe findings: none
+indicators axe findings: none
+evidence axe findings: none
+files axe findings: none
+rules axe findings: none
+assets axe findings: none
+reports axe findings: none
+lab axe findings: none
+settings axe findings: none
+  ✓   2 [chromium] › e2e/console.spec.ts:86:1 › Workspace views, dialogs and accessibility (4.7s)
+Browser start to populated dashboard (ms) 193
+  ✓   3 [chromium] › e2e/console.spec.ts:126:1 › Synthetic log → alert → case → evidence → report (1.6s)
+Browser start to populated dashboard (ms) 181
+  ✓   4 [chromium] › e2e/console.spec.ts:216:1 › Teaching, import recovery, custody export and reviewed hunt results (2.2s)
+Browser start to populated dashboard (ms) 200
+  ✓   5 [chromium] › e2e/console.spec.ts:326:1 › Mocked API · import monitor survives page reload, explains outages and requests cancellation (3.2s)
+(node:15100) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Browser start to populated dashboard (ms) 206
+  ✓   6 [webkit] › e2e/console.spec.ts:50:1 › Dashboard, drill-down, command search and RTL (3.4s)
+Browser start to populated dashboard (ms) 153
+overview axe findings: none
+events axe findings: none
+alerts axe findings: none
+incidents axe findings: none
+hunts axe findings: none
+network axe findings: none
+indicators axe findings: none
+evidence axe findings: none
+files axe findings: none
+rules axe findings: none
+assets axe findings: none
+reports axe findings: none
+lab axe findings: none
+settings axe findings: none
+  ✓   7 [webkit] › e2e/console.spec.ts:86:1 › Workspace views, dialogs and accessibility (5.7s)
+Browser start to populated dashboard (ms) 163
+  ✓   8 [webkit] › e2e/console.spec.ts:126:1 › Synthetic log → alert → case → evidence → report (2.0s)
+Browser start to populated dashboard (ms) 154
+  ✓   9 [webkit] › e2e/console.spec.ts:216:1 › Teaching, import recovery, custody export and reviewed hunt results (2.6s)
+Browser start to populated dashboard (ms) 155
+  ✓  10 [webkit] › e2e/console.spec.ts:326:1 › Mocked API · import monitor survives page reload, explains outages and requests cancellation (3.1s)
+
+  10 passed (2.5m)
