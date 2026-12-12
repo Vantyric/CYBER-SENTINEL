@@ -1,19 +1,19 @@
 section,requirement,status,implementation,evidence,scope
 1,Local investigation workspace,PARTIALLY_IMPLEMENTED,README.md,benchmarks/portfolio-check.txt,Candidate scope
-2,Runtime targets,PARTIALLY_IMPLEMENTED,pyproject.toml,benchmarks/clean-clone.txt,"Native arm64, no Windows run"
+2,Runtime targets,PARTIALLY_IMPLEMENTED,pyproject.toml,docs/TEST-RESULTS.md,"Native arm64, no Windows run"
 3,Coordinated internal review,FULLY_IMPLEMENTED,PROJECT-CHARTER.md,benchmarks/ui-review.md,Three specialist agents and primary coordinator
 4,Defensive boundaries,PARTIALLY_IMPLEMENTED,docs/THREAT-MODEL.md,benchmarks/backend.txt,Manual review still required
 5,18 references and name review,FULLY_IMPLEMENTED,docs/COMPETITIVE-ANALYSIS.md,docs/COMPETITIVE-ANALYSIS.md,Preliminary naming search
-6,Python and React stack,PARTIALLY_IMPLEMENTED,uv.lock,benchmarks/clean-clone.txt,Compose unverified
+6,Python and React stack,PARTIALLY_IMPLEMENTED,uv.lock,docs/TEST-RESULTS.md,Linux CI only for Compose
 7,Modular service and diagrams,FULLY_IMPLEMENTED,docs/ARCHITECTURE.md,docs/DATA-MODEL.md,Single worker
 8,Identity and color modes,FULLY_IMPLEMENTED,frontend/public/sentinel.svg,screenshots/arabic-light.png,Custom SVG and local fonts
 9,Navigation and localization,PARTIALLY_IMPLEMENTED,frontend/src/main.tsx,benchmarks/ui-e2e.txt,Some records and errors in English
 10,Database overview,FULLY_IMPLEMENTED,backend/search.py,screenshots/overview.png,See tests/test_api.py
 11,Asset inventory,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/backend.txt,"Hostname join, no live probe"
-12,Import formats,PARTIALLY_IMPLEMENTED,backend/parsers.py,benchmarks/backend.txt,"tests/test_parsers.py, no EVTX"
+12,Import formats,PARTIALLY_IMPLEMENTED,backend/parsers.py,benchmarks/backend.txt,Native synthetic EVTX and selected text formats
 13,Normalization,FULLY_IMPLEMENTED,backend/parsers.py,benchmarks/backend.txt,"tests/test_parsers.py, local schema"
 14,Event exploration,PARTIALLY_IMPLEMENTED,frontend/src/views.tsx,benchmarks/ui-e2e.txt,Saved searches share hunt storage
-15,Ten local rules,FULLY_IMPLEMENTED,backend/engine.py,benchmarks/backend.txt,tests/test_engine.py positive and negative
+15,Twelve local rules,FULLY_IMPLEMENTED,backend/engine.py,benchmarks/backend.txt,tests/test_engine.py positive and negative
 16,Sigma subset,PARTIALLY_IMPLEMENTED,backend/engine.py,benchmarks/backend.txt,"tests/test_engine.py, finite grammar"
 17,Correlation,PARTIALLY_IMPLEMENTED,backend/pipeline.py,benchmarks/portfolio-check.txt,Bounded replay
 18,Alert handling,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/backend.txt,Bulk status only
@@ -22,11 +22,11 @@ section,requirement,status,implementation,evidence,scope
 21,Investigation timeline,PARTIALLY_IMPLEMENTED,frontend/src/timeline.tsx,benchmarks/ui-e2e.txt,No automatic causal links
 22,File intake and verification,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/portfolio-check.txt,No forensic certification
 23,Custody,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/backend.txt,"test_chain_and_backup, no independent anchor"
-24,Network analysis,PARTIALLY_IMPLEMENTED,backend/analysis.py,benchmarks/postgres.txt,"Classic PCAP, limited headers"
+24,Network analysis,PARTIALLY_IMPLEMENTED,backend/analysis.py,tests/test_pro_analysis.py,Classic PCAP and bounded TCP intervals
 25,Intelligence,PARTIALLY_IMPLEMENTED,backend/intelligence.py,benchmarks/backend.txt,Unmarked simple STIX observables
-26,Hunts,PARTIALLY_IMPLEMENTED,frontend/src/views.tsx,benchmarks/ui-e2e.txt,Manual promotion to cases
+26,Hunts,PARTIALLY_IMPLEMENTED,frontend/src/views.tsx,benchmarks/ui-e2e.txt,Reviewed results rechecked on promotion
 27,Static analysis,PARTIALLY_IMPLEMENTED,backend/analysis.py,benchmarks/backend.txt,Safe strings and selected headers
-28,YARA,PARTIALLY_IMPLEMENTED,backend/yara_worker.py,benchmarks/backend.txt,Single literal syntax
+28,YARA,PARTIALLY_IMPLEMENTED,backend/yara_worker.py,benchmarks/backend.txt,One to eight literals with bounded conditions
 29,Configuration reviews,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/ui-e2e.txt,Six supplied fields
 30,Opt-in statistics,EXPERIMENTAL,backend/intelligence.py,benchmarks/backend.txt,No labeled evaluation
 31,Report snapshots,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/portfolio-check.txt,Browser print for PDF
@@ -34,14 +34,14 @@ section,requirement,status,implementation,evidence,scope
 33,Accounts and roles,FULLY_IMPLEMENTED,backend/auth.py,benchmarks/backend.txt,test_roles and test_boundary
 34,Administration,PARTIALLY_IMPLEMENTED,frontend/src/main.tsx,benchmarks/ui-e2e.txt,"Offline backup, manual retention"
 35,REST and OpenAPI,PARTIALLY_IMPLEMENTED,backend/main.py,docs/openapi.json,Shared dictionary contracts
-36,Operator commands,PARTIALLY_IMPLEMENTED,backend/cli.py,benchmarks/clean-clone.txt,Local OS trust
+36,Operator commands,PARTIALLY_IMPLEMENTED,backend/cli.py,docs/TEST-RESULTS.md,Local OS trust
 37,Privacy and security,PARTIALLY_IMPLEMENTED,docs/SECURITY-AUDIT.md,benchmarks/backend.txt,Internal review only
-38,Database,PARTIALLY_IMPLEMENTED,migrations/versions/001.py,benchmarks/postgres.txt,JSON subrecords and explicit FKs
-39,Measured workload,FULLY_IMPLEMENTED,scripts/benchmark.py,benchmarks/performance.json,Sequential SQLite
+38,Database,PARTIALLY_IMPLEMENTED,migrations/versions/001.py,benchmarks/postgres-recovery.json,JSON subrecords and explicit FKs
+39,Measured workload,FULLY_IMPLEMENTED,scripts/benchmark.py,docs/PERFORMANCE-BENCHMARK.md,Separate SQLite and PostgreSQL trials in release assets
 40,Automated tests,PARTIALLY_IMPLEMENTED,tests/test_api.py,benchmarks/backend.txt,See remaining platform gaps
-41,Visual checks,PARTIALLY_IMPLEMENTED,frontend/e2e/console.spec.ts,benchmarks/ui-review.md,Firefox unavailable
-42,Docker Compose,NOT_VERIFIED,docker-compose.yml,docs/KNOWN-LIMITATIONS.md,Docker daemon unavailable
-43,Repository structure,FULLY_IMPLEMENTED,README.md,benchmarks/clean-clone.txt,Clean runtime tree
+41,Visual checks,PARTIALLY_IMPLEMENTED,frontend/e2e/console.spec.ts,benchmarks/ui-review.md,Local Chromium and WebKit plus Linux CI scope
+42,Docker Compose,EXTERNAL_DEPENDENCY,docker-compose.yml,docs/TEST-RESULTS.md,Mac daemon unavailable. See remote CI receipt
+43,Repository structure,FULLY_IMPLEMENTED,README.md,docs/TEST-RESULTS.md,Clean runtime tree
 44,Bilingual readme,FULLY_IMPLEMENTED,README.ar.md,README.md,Manual link check
 45,Engineering documentation,FULLY_IMPLEMENTED,docs/ARCHITECTURE.md,docs/TEST-RESULTS.md,Implementation-linked guides
 46,Portfolio materials,FULLY_IMPLEMENTED,docs/portfolio/INTERVIEW-GUIDE.md,benchmarks/portfolio-check.txt,Eight study files
@@ -53,5 +53,11 @@ section,requirement,status,implementation,evidence,scope
 52,Quality assessment,FULLY_IMPLEMENTED,docs/QUALITY.md,docs/QUALITY.md,Internal rubric
 53,Public source release,EXTERNAL_DEPENDENCY,RELEASE-NOTES.md,PROGRESS.md,Verify refs using external receipt
 54,Repository presentation,PARTIALLY_IMPLEMENTED,README.md,screenshots/overview.png,External settings in receipt
-55,Recovery package,EXTERNAL_DEPENDENCY,docs/RESTORE-GUIDE.md,benchmarks/clean-clone.txt,Bundle verification in external receipt
+55,Recovery package,EXTERNAL_DEPENDENCY,docs/RESTORE-GUIDE.md,docs/TEST-RESULTS.md,Bundle verification in external receipt
 56,Final report,EXTERNAL_DEPENDENCY,docs/QUALITY.md,PROGRESS.md,Separate delivery file includes commit and CI
+P1,Import progress and digest-bound retry,FULLY_IMPLEMENTED,backend/imports.py,tests/test_professional.py,One process
+P2,Offline custody verifier,FULLY_IMPLEMENTED,scripts/verify_evidence.py,tests/test_professional.py,Unsigned local chain
+P3,PostgreSQL evidence restore,FULLY_IMPLEMENTED,backend/pg_backup.py,benchmarks/postgres-recovery.json,Offline empty target
+P4,Bilingual teaching mode,FULLY_IMPLEMENTED,frontend/src/learn.tsx,benchmarks/ui-e2e.txt,14 sections
+P5,Synthetic EVTX decode,FULLY_IMPLEMENTED,backend/evtx_worker.py,tests/test_evtx.py,Inline BinXML fixtures
+P6,Concurrent workload harness,FULLY_IMPLEMENTED,scripts/benchmark_pro.py,docs/PERFORMANCE-BENCHMARK.md,Four tasks per round

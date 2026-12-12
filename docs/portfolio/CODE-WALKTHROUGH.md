@@ -41,3 +41,7 @@ An evidence attachment follows `upload` → `custody` → `verify`. The payload 
 | [portfolio_check.py](../../scripts/portfolio_check.py) | Fresh workspace → authenticated requests → receipt comparison | Which assertion would detect a broken event link? |
 
 Run `uv run python -m scripts.portfolio_check` to repeat the path without writing to the configured analyst database.
+
+## Trace a retry and a case
+
+Read [importer.ts](../../frontend/src/importer.ts), then [imports.run](../../backend/imports.py). Find the commit before parsing, the commit with audit and the rollback. Pause at the callback in a test to see why a second request can observe progress. Follow [operations.promote](../../backend/operations.py) to the selected-ID query in [search.py](../../backend/search.py). Compare the copy of saved criteria to the mutable time window. Finish by tracing [the manifest verifier](../../scripts/verify_evidence.py) without starting the API.

@@ -6,3 +6,11 @@ B04,Empty custody prefix could pass verification,Require receipt and verify boun
 B05,Rule report missing Alert import,Restore ORM model reference,tests/test_api.py test_rules_and_lab
 B06,Accessible control name mismatch,Align visible label and accessible name,Playwright and axe
 B07,Postgres JSONB group keys compiled to distinct bindings,Reuse SQLAlchemy group expressions,benchmarks/postgres.txt
+P01,Interrupted imports could leave no actionable outcome,Commit attempt metadata before processing and reconcile at startup,tests/test_professional.py test_rollback_and_crash_recovery
+P02,Earlier databases could miss new detection IDs,Install missing rules and preserve disabled choices,tests/test_professional.py test_rule_upgrade_preserves_disabled
+P03,Mapped IPv4 representations could miss a hunt,Normalize exact address queries,tests/test_professional.py test_mapped_ip_hunt_and_ioc
+P04,Completed tasks could outlive their definitions,Validate unique tasks and completed subset,tests/test_professional.py test_observed_assets_and_tasks
+P05,Stale hunt selections could misstate the saved criteria,Recheck chosen event IDs before creating a case,tests/test_professional.py test_hunt_to_case
+P06,Ambiguous TCP overlaps can mislead metadata inference,Flag conflicts and withhold inferred metadata,tests/test_pro_analysis.py test_overlap_conflict_withholds_inference
+P07,Singular count and repetitive breakdown labels,Render singular count and hide uninformative breakdowns,benchmarks/ui-review.md
+P08,Case report text needs HTML isolation,Escape values and render without scripts,tests/test_professional.py test_local_report_export_is_escaped

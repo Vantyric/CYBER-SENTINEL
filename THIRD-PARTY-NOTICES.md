@@ -6,6 +6,7 @@ The MIT grant covers the project's original source and original synthetic exampl
 
 | Component | Origin and terms | Use |
 |---|---|---|
+| evtx 0.17.0 | [MIT](https://pypi.org/project/evtx/0.17.0/) | Separately installed Rust-backed Python reader. Our six-record BinXML fixture is generated locally |
 | Scapy | [GPL-2.0-only](https://github.com/secdev/scapy/blob/master/LICENSE) | Installed independently for packet parsing. A combined redistribution needs GPL review |
 | Psycopg and binary wheel | [LGPL-3.0](https://www.psycopg.org/psycopg3/docs/) | Optional PostgreSQL connection |
 | YARA Python | [Apache-2.0](https://github.com/VirusTotal/yara-python) | Isolated literal matcher |

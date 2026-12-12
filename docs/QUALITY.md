@@ -1,17 +1,17 @@
 # Internal candidate assessment
 
-This is a self-review of tested behavior. It is neither an independent certification nor an incident detection accuracy score.
+The baseline scored 77/100. This rubric evaluates a local learning project, with scores assigned by the implementers. It cannot establish detection accuracy, employment experience, admissibility or production readiness.
 
-| Area | Score | Reason for deductions |
-|---|---:|---|
-| Functions | 16/20 | The operational path is exercised. Import progress, retention and source management are limited |
-| Design | 12/15 | Two engines, seven widths and tested RTL. Remaining technical English and no verified Firefox or screen reader |
-| Security | 10/15 | Negative access and tamper tests passed. Workspace-wide trust, no signed anchor, native parser risks |
-| Architecture | 8/10 | Two database paths and migrations. Serialized writes and small JSON aggregates limit scaling |
-| Detection | 7/10 | Ten tested rules with explicit evidence. Context caps, restricted grammars and no field calibration |
-| Tests | 8/10 | Backend, browser and PostgreSQL results recorded. Docker and Firefox gaps remain |
-| Performance | 7/10 | One million measured, single process and narrow event mix. Text scans grow with data |
-| Documentation | 9/10 | Study materials and repeatable exercise. Some API payloads require consulting source |
-| **Total** | **77/100** | Release candidate only |
+| Area | RC1 | RC2 | Evidence and remaining deduction |
+|---|---:|---:|---|
+| Functions | 16 | 19/20 | [Import recovery, guided exhibits and hunt promotion](../tests/test_professional.py). No background resume or managed retention |
+| Design | 12 | 14/15 | [Three passes and axe](../benchmarks/ui-review.md). Some English remains and screen readers need manual review |
+| Security | 10 | 12/15 | [Role, receipt and restore checks](../benchmarks/postgres-recovery.json). One trust domain, unsigned anchors and native reader exposure |
+| Architecture | 8 | 9/10 | [Schema and two database paths](DATA-MODEL.md). Writes still serialize |
+| Detection | 7 | 8/10 | [Twelve signals and tested dialects](DETECTION-ENGINE.md). Bounded context, synthetic fixtures, no field calibration |
+| Tests | 8 | 9/10 | [Regression and integration evidence](TEST-RESULTS.md). Native Mac Docker and Windows remain untested |
+| Performance | 7 | 8/10 | [Reproducible multi-engine workload](PERFORMANCE-BENCHMARK.md). Single session and narrow mix, substring scans scale with data |
+| Documentation | 9 | 9/10 | [Practical demonstration](portfolio/DEMO-WALKTHROUGH.md). Domain payload details still require reading source |
+| **Total** | **77** | **88/100** | **Release candidate** |
 
-See [evidence](TEST-RESULTS.md), [limitations](KNOWN-LIMITATIONS.md), [feature status](../FEATURE-MATRIX.csv) and [checks](../ACCEPTANCE-MATRIX.csv).
+The score assumes completion of the published measurement matrix. Check the release report against the raw data. The 90-point target remains open. [Remaining scope](KNOWN-LIMITATIONS.md) and [gates](../ACCEPTANCE-MATRIX.csv) are tracked separately.

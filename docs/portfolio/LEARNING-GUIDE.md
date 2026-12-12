@@ -49,3 +49,10 @@ npm run build
 Read [the benchmark protocol](../PERFORMANCE-BENCHMARK.md). Run the 1,000-row version with `uv run python -m scripts.benchmark --http --sizes 1000`. Compare the indexed host query, broad text scan and in-process HTTP timings. Change one workload factor at a time.
 
 **Acceptance.** Give the [seven-minute demo](DEMO-WALKTHROUGH.md) without reading the reference answers. Describe one change you personally tested, its limitations and one unanswered question. Only then adapt [the CV wording](CV-DESCRIPTION.md) to reflect your own work.
+
+## Modification lab
+
+1. On a practice branch change only the synthetic generator to emit four failed Windows sign-ins and a success. Predict which of CS-001 and CS-002 will still fire. Add an assertion to a copy of the EVTX test and run `uv run pytest tests/test_evtx.py`. Explain the evidence IDs and the role of the threshold.
+2. In a private temporary lab import the SSH fixture under the wrong format, retry it as SSH, then compare the attempt digest, counts and links. In a test change a byte and assert the retry gets 409. Consult [the regression suite](../../tests/test_professional.py).
+3. Export an exercise receipt and preserve its checksum separately. Modify a copy of the receipt's owner and run the standalone verifier against that copy. Explain why an independent checksum matters if someone can rewrite both a record and its hash.
+4. Extend a teaching hint in both languages in [learn.tsx](../../frontend/src/learn.tsx). Test narrow RTL and wide LTR navigation, then run the frontend lint, unit and build commands. Keep a before and after screenshot without credentials.

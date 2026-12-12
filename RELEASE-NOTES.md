@@ -1,9 +1,7 @@
-# Cyber Sentinel v1.0.0-rc.1
+# Cyber Sentinel Professional Edition · v1.0.0-rc.2
 
-Follow a six-record sign-in sequence through detection, investigation, evidence verification and reporting. The local training workspace includes ten exercises and a bilingual React console. Developed with Codex assistance.
+Import a generated binary Windows event log, follow processing, retry failed inputs and promote selected search results to a case. Twelve built-in signals, expanded local Sigma, YARA and STIX subsets, bounded offline TCP reconstruction and portable custody verification support the investigation. The bilingual console adds teaching guidance, guided exhibits and case tasks.
 
-Start with the README, then open docs/portfolio/DEMO-WALKTHROUGH.md. Use Python 3.13, uv and Node 24. Initialize a fresh database. Never put operator data in Git.
+Start with the [README](README.md) and [seven-minute exercise](docs/portfolio/DEMO-WALKTHROUGH.md). Use a dedicated fresh training directory. Before upgrading an existing workspace, stop the service and retain a verified offline backup using its original version. Startup applies migration 003. Old cards are retained. Never mix a real workspace with demo data.
 
-The candidate includes 150 passing backend checks, three Vitest checks and six browser tests on Chromium and WebKit. Native PostgreSQL and SQLite were exercised. On the Mac, Firefox failed before navigation and Compose was unavailable. The separate Linux CI run is linked in the release receipt. Review docs/KNOWN-LIMITATIONS.md before use.
-
-Source only. No hosted service, live sensor, automatic containment or commercial feed. MIT covers original work. Dependencies have separate licenses.
+Review [test evidence](docs/TEST-RESULTS.md), [limitations](docs/KNOWN-LIMITATIONS.md) and [recovery instructions](docs/RESTORE-GUIDE.md). The GitHub release carries the commit-specific report and benchmark data. This is a local educational candidate. No hosted application, live sensor or forensic certification. MIT applies to original work. Dependencies have separate licenses.

@@ -1,10 +1,10 @@
 feature,status,evidence
 Local investigation workspace,PARTIALLY_IMPLEMENTED,benchmarks/portfolio-check.txt
-Runtime targets,PARTIALLY_IMPLEMENTED,benchmarks/clean-clone.txt
+Runtime targets,PARTIALLY_IMPLEMENTED,docs/TEST-RESULTS.md
 Coordinated internal review,FULLY_IMPLEMENTED,benchmarks/ui-review.md
 Defensive boundaries,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
 18 references and name review,FULLY_IMPLEMENTED,docs/COMPETITIVE-ANALYSIS.md
-Python and React stack,PARTIALLY_IMPLEMENTED,benchmarks/clean-clone.txt
+Python and React stack,PARTIALLY_IMPLEMENTED,docs/TEST-RESULTS.md
 Modular service and diagrams,FULLY_IMPLEMENTED,docs/DATA-MODEL.md
 Identity and color modes,FULLY_IMPLEMENTED,screenshots/arabic-light.png
 Navigation and localization,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
@@ -13,7 +13,7 @@ Asset inventory,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
 Import formats,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
 Normalization,FULLY_IMPLEMENTED,benchmarks/backend.txt
 Event exploration,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
-Ten local rules,FULLY_IMPLEMENTED,benchmarks/backend.txt
+Twelve local rules,FULLY_IMPLEMENTED,benchmarks/backend.txt
 Sigma subset,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
 Correlation,PARTIALLY_IMPLEMENTED,benchmarks/portfolio-check.txt
 Alert handling,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
@@ -22,7 +22,7 @@ Incident response,PARTIALLY_IMPLEMENTED,benchmarks/portfolio-check.txt
 Investigation timeline,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
 File intake and verification,PARTIALLY_IMPLEMENTED,benchmarks/portfolio-check.txt
 Custody,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
-Network analysis,PARTIALLY_IMPLEMENTED,benchmarks/postgres.txt
+Network analysis,PARTIALLY_IMPLEMENTED,tests/test_pro_analysis.py
 Intelligence,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
 Hunts,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
 Static analysis,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
@@ -34,14 +34,14 @@ Ten training exercises,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt
 Accounts and roles,FULLY_IMPLEMENTED,benchmarks/backend.txt
 Administration,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
 REST and OpenAPI,PARTIALLY_IMPLEMENTED,docs/openapi.json
-Operator commands,PARTIALLY_IMPLEMENTED,benchmarks/clean-clone.txt
+Operator commands,PARTIALLY_IMPLEMENTED,docs/TEST-RESULTS.md
 Privacy and security,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
-Database,PARTIALLY_IMPLEMENTED,benchmarks/postgres.txt
-Measured workload,FULLY_IMPLEMENTED,benchmarks/performance.json
+Database,PARTIALLY_IMPLEMENTED,benchmarks/postgres-recovery.json
+Measured workload,FULLY_IMPLEMENTED,docs/PERFORMANCE-BENCHMARK.md
 Automated tests,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
 Visual checks,PARTIALLY_IMPLEMENTED,benchmarks/ui-review.md
-Docker Compose,NOT_VERIFIED,docs/KNOWN-LIMITATIONS.md
-Repository structure,FULLY_IMPLEMENTED,benchmarks/clean-clone.txt
+Docker Compose,EXTERNAL_DEPENDENCY,docs/TEST-RESULTS.md
+Repository structure,FULLY_IMPLEMENTED,docs/TEST-RESULTS.md
 Bilingual readme,FULLY_IMPLEMENTED,README.md
 Engineering documentation,FULLY_IMPLEMENTED,docs/TEST-RESULTS.md
 Portfolio materials,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt
@@ -53,8 +53,14 @@ Acceptance review,PARTIALLY_IMPLEMENTED,docs/TEST-RESULTS.md
 Quality assessment,FULLY_IMPLEMENTED,docs/QUALITY.md
 Public source release,EXTERNAL_DEPENDENCY,PROGRESS.md
 Repository presentation,PARTIALLY_IMPLEMENTED,screenshots/overview.png
-Recovery package,EXTERNAL_DEPENDENCY,benchmarks/clean-clone.txt
+Recovery package,EXTERNAL_DEPENDENCY,docs/TEST-RESULTS.md
 Final report,EXTERNAL_DEPENDENCY,PROGRESS.md
-Native EVTX,NOT_IMPLEMENTED,docs/SUPPORTED-LOG-FORMATS.md
+Native EVTX,PARTIALLY_IMPLEMENTED,docs/SUPPORTED-LOG-FORMATS.md
 Learned classifier,NOT_IMPLEMENTED,docs/KNOWN-LIMITATIONS.md
-Firefox,NOT_VERIFIED,benchmarks/ui-firefox.txt
+Firefox,EXTERNAL_DEPENDENCY,docs/TEST-RESULTS.md
+Import progress and digest-bound retry,FULLY_IMPLEMENTED,tests/test_professional.py
+Offline custody verifier,FULLY_IMPLEMENTED,tests/test_professional.py
+PostgreSQL evidence restore,FULLY_IMPLEMENTED,benchmarks/postgres-recovery.json
+Bilingual teaching mode,FULLY_IMPLEMENTED,benchmarks/ui-e2e.txt
+Synthetic EVTX decode,FULLY_IMPLEMENTED,tests/test_evtx.py
+Concurrent workload harness,FULLY_IMPLEMENTED,docs/PERFORMANCE-BENCHMARK.md

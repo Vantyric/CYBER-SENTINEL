@@ -1,6 +1,7 @@
-........................................................................ [ 48%]
-........................................................................ [ 96%]
-......                                                                   [100%]
+........................................................................ [ 29%]
+........................................................................ [ 58%]
+........................................................................ [ 88%]
+.............................                                            [100%]
 =============================== warnings summary ===============================
 tests/test_api.py::test_boundary
   .venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
@@ -13,20 +14,26 @@ ______________ coverage: platform darwin, python 3.13.14-final-0 _______________
 Name                      Stmts   Miss  Cover   Missing
 -------------------------------------------------------
 backend/__init__.py           0      0   100%
-backend/analysis.py         181      5    97%   60, 111, 113, 182, 194
-backend/auth.py              42      1    98%   37
-backend/backup.py            49      5    90%   21, 23, 37, 50, 53
-backend/cli.py               80      9    89%   25, 36, 78, 117, 123, 129, 135-137, 141
-backend/db.py               139      0   100%
-backend/engine.py           258      1    99%   200
-backend/intelligence.py      34      7    79%   15, 24-27, 36, 53
-backend/lab.py               57      0   100%
-backend/main.py             245      8    97%   84, 134, 280, 290, 293, 295, 315, 383
-backend/operations.py       249     28    89%   75, 82, 84, 88, 90, 96, 98, 100, 110, 114-116, 120, 133, 148, 192, 209, 258-259, 268, 314, 322, 326-329, 341, 346, 432, 490
-backend/parsers.py          227      4    98%   140, 340, 348, 352
-backend/pipeline.py          72      2    97%   66, 71
-backend/search.py           118      9    92%   34-37, 47, 49, 78, 91, 198
-backend/yara_worker.py       34     34     0%   3-55
+backend/analysis.py         215      5    98%   62, 113, 117, 225, 237
+backend/auth.py              44      2    95%   40, 49
+backend/backup.py            77      3    96%   62, 70, 94
+backend/cli.py               96     21    78%   25, 36, 78, 117-119, 125-136, 142, 148, 154, 160-162, 166
+backend/db.py               143      0   100%
+backend/engine.py           341      2    99%   219, 357
+backend/evtx.py              15      2    87%   28-29
+backend/evtx_worker.py       44     44     0%   3-76
+backend/imports.py           65      1    98%   100
+backend/intelligence.py     116      4    97%   83, 106, 171, 194
+backend/lab.py               78      0   100%
+backend/main.py             265      8    97%   87, 137, 296, 306, 309, 311, 331, 423
+backend/operations.py       344     39    89%   76, 83, 89, 91, 97, 99, 101, 103, 105, 115, 120-122, 126, 138-140, 155, 199, 216, 220, 222, 262, 266, 270, 308, 315, 347-348, 358, 405, 413, 418-421, 437, 442, 587, 592, 610, 668
+backend/parsers.py          246      6    98%   141, 324-325, 356, 366, 373
+backend/pg_backup.py         94     68    28%   20-30, 47-56, 60, 64, 75-91, 98-146
+backend/pipeline.py         100      2    98%   92, 97
+backend/reporting.py         15      0   100%
+backend/search.py           131      7    95%   35, 46, 49, 54, 99, 110, 221
+backend/tcp.py               92      0   100%
+backend/yara_worker.py       55     55     0%   3-79
 -------------------------------------------------------
-TOTAL                      1785    113    94%
-150 passed, 1 warning in 3.76s
+TOTAL                      2576    269    90%
+245 passed, 1 warning in 7.54s

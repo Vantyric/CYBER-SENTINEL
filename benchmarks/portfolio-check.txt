@@ -1,15 +1,15 @@
 {
-  "utc": "2026-12-12T12:52:27.351745+00:00",
+  "utc": "2026-12-12T13:23:54.249790+00:00",
   "environment": "Synthetic | FastAPI TestClient | temporary SQLite",
   "training": {
-    "accepted": 2619,
+    "accepted": 2625,
     "duplicates": 0,
     "rejected": 0,
     "errors": [],
-    "alerts": 82,
-    "parse_ms": 47.27,
-    "insert_ms": 34.58,
-    "detect_ms": 59.82,
+    "alerts": 86,
+    "parse_ms": 46.57,
+    "insert_ms": 33.07,
+    "detect_ms": 50.55,
     "scenarios": 10
   },
   "first_batch": {
@@ -18,9 +18,12 @@
     "rejected": 0,
     "errors": [],
     "alerts": 2,
-    "parse_ms": 0.23,
-    "insert_ms": 0.58,
-    "detect_ms": 2.02
+    "parse_ms": 0.22,
+    "insert_ms": 0.55,
+    "detect_ms": 1.12,
+    "attempt_id": 1,
+    "status": "completed",
+    "elapsed_ms": 2.58
   },
   "replay": {
     "accepted": 0,
@@ -28,32 +31,35 @@
     "rejected": 0,
     "errors": [],
     "alerts": 0,
-    "parse_ms": 0.16,
-    "insert_ms": 0.17,
-    "detect_ms": 0.0
+    "parse_ms": 0.2,
+    "insert_ms": 0.22,
+    "detect_ms": 0.0,
+    "attempt_id": 2,
+    "status": "completed",
+    "elapsed_ms": 0.61
   },
   "supporting_events": {
     "CS-002": [
-      2622,
-      2623,
-      2624,
-      2625
+      2628,
+      2629,
+      2630,
+      2631
     ],
     "CS-001": [
-      2620,
-      2621,
-      2622,
-      2623,
-      2624
+      2626,
+      2627,
+      2628,
+      2629,
+      2630
     ]
   },
   "case_event_ids": [
-    2620,
-    2621,
-    2622,
-    2623,
-    2624,
-    2625
+    2626,
+    2627,
+    2628,
+    2629,
+    2630,
+    2631
   ],
   "verified": true,
   "source_and_report_sha256": "e1ea81929d53a1a0b075dee299f1f82463fdf93b04ab9989ad66f4e6adb5e236",

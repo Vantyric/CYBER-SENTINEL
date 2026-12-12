@@ -6,7 +6,10 @@ One ASGI process hosts a built React console and a versioned HTTP API. Synchrono
 flowchart LR
   UI[React console] -->|same origin| API[FastAPI v1]
   API --> Auth[Session and role checks]
-  Auth --> P[Parse and correlate]
+  Auth --> R[Actor-bound import attempt]
+  R --> P[Parse and correlate]
+  R --> DB
+  P -->|EVTX only| W[One-shot EVTX worker]
   Auth --> C[Cases and custody]
   Auth --> N[Offline analysis]
   N -->|bounded stdin| Y[One-shot YARA worker]
@@ -15,6 +18,8 @@ flowchart LR
   C --> V[Private evidence directory]
   N --> DB
   CLI[Operator CLI] --> DB
+  CLI --> V
+  CLI --> S[Offline snapshot with digests]
 ```
 
 ## Data flow
@@ -23,6 +28,7 @@ flowchart LR
 flowchart TD
  A[Authorized bytes] --> B[Size and syntax limits]
  B --> C[Decode and redact]
+ B --> T[Durable attempt and transient progress]
  C --> D[UTC fields and fingerprint]
  C --> E[Rejected row count]
  D --> F[Batch and event rows]
@@ -31,6 +37,7 @@ flowchart TD
  H --> I[Analyst review]
  I --> J[Case timeline]
  K[Evidence copy and digest] --> J
+ K --> O[Portable manifest and standalone verification]
  J --> L[Report snapshot]
  L --> M[Bounded filtered export]
 ```

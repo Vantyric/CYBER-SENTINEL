@@ -46,3 +46,9 @@ PY
 The seed calls the regular parser and detector. Training alerts use the event's time for the synthetic history. Normal imports record alert creation at analysis time. The Overview time window moves, so older examples may leave it. Clear time filters when following historical records.
 
 Run `uv run python -m scripts.portfolio_check` to exercise the seed followed by a new SSH case in temporary SQLite. The [recorded run](../benchmarks/portfolio-check.txt) shows the observed seed, batch, duplicate, linkage, integrity and report results. For the interactive version follow the [interview demonstration](portfolio/DEMO-WALKTHROUGH.md).
+
+## Guided investigation
+
+Enable the teaching control to display the purpose and interpretation limits of each of the 14 sections. Each new card provides a mission, linked event and evidence IDs, questions, expected findings and a model report. Open the referenced exhibit and write down an observation separately from your interpretation. Compare it with the model only after answering. Explain why the multi-account pattern CS-011 and the subsequent account modification CS-012 need review. Try the same task in Arabic and English.
+
+The recorded fresh trial held 2,625 events, 86 alerts, seven cases and eleven evidence records. An existing RC1 workspace keeps its exercises. Start with a new private data directory to reproduce this dataset.

@@ -7,6 +7,12 @@ Five failed sign-ins precede a successful one. Which records triggered each aler
 
 ![English dashboard with synthetic data](screenshots/overview.png)
 
+## Professional Edition
+
+[Release and measurements](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.2) · [Three visual reviews](benchmarks/ui-review.md) · [Practice exercises](docs/portfolio/LEARNING-GUIDE.md)
+
+Import a [synthetic EVTX log](docs/SUPPORTED-LOG-FORMATS.md), track processing and retry failed imports. Review a saved hunt, turn selected observations into a case, then export a [portable custody receipt](docs/DIGITAL-FORENSICS.md). A fresh demo contains 2,625 observations, 86 alerts, seven cases and eleven evidence copies. Upgrading preserves existing lab cards. Use a fresh training directory to see the new exhibits.
+
 ## Quick start
 
 Use Python 3.13, [uv](https://docs.astral.sh/uv/), Node.js 24 and npm. The first installation needs registry access. Subsequent analysis runs locally. The tested native path uses SQLite on Apple Silicon.
@@ -35,12 +41,12 @@ See the [browser walkthrough](docs/portfolio/DEMO-WALKTHROUGH.md), [code guide](
 | Area | What to inspect |
 |---|---|
 | Operations | Database-backed activity buckets, open alerts, source distribution, incident states and registered assets |
-| Detection | [Ten built-in rules](docs/DETECTION-ENGINE.md), a restricted Sigma dialect, event-time windows, supporting event IDs and educational ATT&CK mappings |
+| Detection | [Twelve built-in rules](docs/DETECTION-ENGINE.md), a restricted Sigma dialect, event-time windows, supporting event IDs and educational ATT&CK mappings |
 | Investigation | Saved field searches, analyst decisions, timeline filters, case tasks, evidence digests and chained custody entries |
-| Network and files | [Classic PCAP](docs/NETWORK-ANALYSIS.md) flow metadata, file headers, entropy and a literal-only YARA subprocess |
+| Network and files | [Classic PCAP](docs/NETWORK-ANALYSIS.md) flow metadata and TCP interval reconstruction, file headers, entropy and a bounded multi-string YARA subprocess |
 | Intelligence | Local indicator matching, CSV/JSON imports and [limited STIX 2.1 observables](docs/THREAT-INTELLIGENCE.md) |
 | Learning | [Ten synthetic scenarios](docs/TRAINING-LAB.md), English and Arabic layouts, dark and light themes, on-demand descriptive statistics |
-| Administration | Six server-enforced roles, local accounts, import history, audit verification, configuration reviews and offline SQLite backups |
+| Administration | Six server-enforced roles, local accounts, import history, audit verification, configuration reviews and offline SQLite and PostgreSQL backups |
 
 <p><img src="screenshots/network-detail.png" width="49%" alt="Synthetic flows and packet timeline"> <img src="screenshots/arabic-light.png" width="49%" alt="Right-to-left Arabic dashboard"></p>
 
@@ -49,7 +55,9 @@ See the [browser walkthrough](docs/portfolio/DEMO-WALKTHROUGH.md), [code guide](
 ```mermaid
 flowchart LR
   A[React and TypeScript] --> B[FastAPI and role checks]
-  B --> C[Normalization and correlation]
+  B --> H[Import attempts and progress]
+  H --> C[Normalization and correlation]
+  C --> I[Isolated EVTX reader]
   C --> D[(SQLite or PostgreSQL)]
   B --> E[Casework and reports]
   E --> D
@@ -72,16 +80,16 @@ docker compose exec app cyber-sentinel init --username analyst --demo
 ## Verification
 
 ```sh
-uv run ruff check backend tests migrations
+uv run ruff check backend tests migrations scripts
 uv run pytest -q --cov=backend
 (cd frontend && npm run lint && npm test && npm run build)
 uv run cyber-sentinel --help
 ```
 
-The [recorded run](docs/TEST-RESULTS.md) includes 150 backend tests, 94% statement coverage and six passing browser tests across Chromium and WebKit. See [how to repeat browser checks](benchmarks/ui-review.md). The [SQLite measurements](docs/PERFORMANCE-BENCHMARK.md) show 100,000 records ingested in 5.537 s and one million in 77.422 s. At 100,000 rows an indexed host lookup took 1.915 ms at p95 in the authenticated in-process API client. A single substring scan took 77.29 ms. These timings exclude browser rendering and network latency.
+The [local run](docs/TEST-RESULTS.md) includes 245 Python tests with 90% statement coverage, six Vitest tests and eight Playwright tests across Chromium and WebKit. Read the [workload method](docs/PERFORMANCE-BENCHMARK.md) before comparing database timings. The release carries the measured commit, raw samples and CI links.
 
 ## Boundaries and next work
 
-Release candidate **v1.0.0-rc.1** targets an authorized local training workspace. There is no live interception, remote scanning, hosted service or automatic containment. Never upload private logs or credentials to this repository. Keep originals separately. A match needs analyst review. See the [threat model](docs/THREAT-MODEL.md), [security policy](SECURITY.md), [roadmap](docs/DEVELOPMENT-ROADMAP.md) and [contribution guide](CONTRIBUTING.md).
+Release candidate **v1.0.0-rc.2** targets an authorized local training workspace. There is no live interception, remote scanning, hosted service or automatic containment. Never upload private logs or credentials to this repository. Keep originals separately. A match needs analyst review. See the [threat model](docs/THREAT-MODEL.md), [security policy](SECURITY.md), [roadmap](docs/DEVELOPMENT-ROADMAP.md) and [contribution guide](CONTRIBUTING.md).
 
 Original source is under [MIT](LICENSE). Dependencies retain [their own licenses](THIRD-PARTY-NOTICES.md). This Vantyric portfolio project is independent of similarly named products. Read the [reference review](docs/COMPETITIVE-ANALYSIS.md).

@@ -10,7 +10,8 @@ Use only authorized, sanitized snapshots. Run `uv run pytest tests/test_parsers.
 | syslog, linux | Yearless English month/day/time or ISO timestamp, host and message | Accept optional PRI and version 1 prefix. Only basic header extraction is implemented. |
 | ssh | Syslog-formatted OpenSSH failed or accepted password, publickey or keyboard-interactive records | Requires username, IP and port. Other Linux system messages belong in linux/syslog. |
 | apache, nginx | Common/combined access log shape | Retains client, time, method and status. Drops request target, user agent and referrer. |
-| windows | Flat JSON with TimeCreated or SystemTime and EventID | 4624/4625 → success/failure, 4720/4724/4738 → account change, 4719 → security change. Native EVTX and XML are unsupported. |
+| windows | Flat JSON with TimeCreated or SystemTime and EventID | 4624/4625 → success/failure, 4720/4724/4738 → account change, 4719 → security change. Standalone XML is unsupported. |
+| evtx | Native Windows event log, also detected under auto | Isolated conversion to selected fields. The same Windows event code mapping applies. |
 | firewall | Syslog with SRC, DST and optional SPT, DPT, PROTO | Extracts numeric ports and validated addresses. No vendor policy interpretation. |
 | zeek | Tab-separated header beginning with #fields, or JSON | Unix ts, id.orig_h, id.resp_h, ports, orig_bytes, uid and selected metadata. |
 | suricata | EVE JSON alerts | Signature, signature_id, addresses and ports. Priorities 1/2/3/4 map to high/medium/low/informational. |
@@ -27,3 +28,11 @@ The local database allocates a row ID. An external event_id, RecordId, EventReco
 The decoder accepts up to 10 MiB and 20,000 records per batch. A 64 KiB limit applies to each line for line-oriented formats and to canonical record JSON. A maximum of 20,100 physical lines also bounds blank lines and comments for line-oriented input. Reject invalid addresses, out-of-range ports, malformed hash lengths, unrecognized severities and missing timestamps. Batch processing is in memory. Split large files before ingestion.
 
 The raw_event field contains a decoded, partially redacted representation. Keys indicating common secrets are masked recursively. Recognized inline assignments are truncated. Common HTTP(S) URLs lose queries, fragments and embedded credentials. This is best effort. Free text, paths, usernames, unusual field names and IPs may still carry sensitive information. Keep local data protected and minimize sensitive input before importing. The representation cannot reconstruct the original file. Preserve an authorized original separately when chain of custody matters.
+
+## Reproduce an EVTX import
+
+Generate a new file outside the checkout with `uv run python -m scripts.synthetic_evtx ../lab.evtx`. In a fresh workspace choose Events → Import logs → evtx and select it. The generated BinXML contains five 4625 records followed by a 4624 record. Run `uv run pytest tests/test_evtx.py` for decoding and corruption cases. No vendor event corpus is distributed.
+
+The [reader](../backend/evtx_worker.py) uses the evtx Python binding, checksum validation and a 12-second parent timeout. It limits converted output to 16 MiB and 20,000 records. System time, computer, channel, IDs, level and a short allowlist of account, address, port and process fields are candidates for normalization. Missing or unsupported fields may be lost. We tested an inline synthetic template, without exhaustive coverage of provider-specific templates, localization, multi-chunk logs or damaged-file recovery. No provider DLL loading, carved records or reconstruction of deleted activity. Use the full source as the authoritative exhibit.
+
+See the [Microsoft event schema](https://learn.microsoft.com/en-us/windows/win32/wes/eventschema-schema) and [libevtx file layout notes](https://github.com/libyal/libevtx/blob/main/documentation/Windows%20XML%20Event%20Log%20%28EVTX%29.asciidoc).

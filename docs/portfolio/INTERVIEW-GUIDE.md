@@ -25,7 +25,7 @@ Line-oriented parsing counts individual errors and returns a bounded sample. Inv
 CS-001 groups five failures within five minutes by account, source IP and host. CS-002 requires a later successful sign-in and at least three earlier failures within ten minutes. The first is a burst, the second a sequence. Confirm account ownership and expected client behavior independently. Late records can change the available context and replay is bounded.
 
 **How do Sigma and YARA differ here?**  
-Sigma selections operate on normalized event fields. Named selections combine through a restricted Boolean grammar. YARA inspects supplied bytes in a resource-limited subprocess using one literal per rule. A literal match is a review signal. Explain one rejected operation for each using the [detection guide](../DETECTION-ENGINE.md) and [file guide](../DIGITAL-FORENSICS.md).
+Sigma selections operate on normalized event fields. Named selections combine through a restricted Boolean grammar. YARA inspects supplied bytes in a resource-limited subprocess using one to eight bounded ASCII literals per rule. A literal match is a review signal. Explain one rejected operation for each using the [detection guide](../DETECTION-ENGINE.md) and [file guide](../DIGITAL-FORENSICS.md).
 
 **What does ATT&CK coverage measure?**  
 The dashboard gathers distinct technique identifiers annotated on enabled rules. A label connects a condition to a possible behavior. Measuring detection efficacy would require held-out positive and negative cases, observed false positives, a known population and a declared evaluation protocol.
@@ -66,3 +66,11 @@ Distinguish a Git source bundle from the runtime database and evidence. The offl
 
 **Where would machine learning help?**  
 Start by measuring whether manual prioritization misses relevant findings. Build independently labeled development and test sets, prevent near-duplicate leakage and compare false positives and review time against existing rules. No model performance should be inferred from the training generator or one synthetic benchmark.
+
+## Questions to practice on the candidate
+
+**Can a retry create duplicates?** Compare the two attempt IDs, shared file digest and event fingerprints. Within-file ordinals preserve repeated identical lines. Across files without stable IDs identical records can collapse. Explain why this is weaker than source offsets.
+
+**How do you know a restored case is usable?** Open [the PostgreSQL drill](../../benchmarks/postgres-recovery.json). Trace the link rows, two role checks, eleven evidence digests and invalidated session. Rehearse the damaged archive path in a disposable environment. A matching local digest alone cannot prove who acquired a file.
+
+**Which database is faster?** Name the workload, size and percentile first. Contrast the indexed host filter and one substring scan. Four clients overlap but writes serialize. Show the raw release measurements and explain what a 100-sample p99 leaves uncertain. Do not present a production capacity estimate.

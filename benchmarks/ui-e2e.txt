@@ -5,11 +5,11 @@
 
 Running 8 tests using 1 worker
 
-(node:10978) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:11676) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-Browser start to populated dashboard (ms) 177
-  ✓  1 [chromium] › e2e/console.spec.ts:33:1 › Dashboard, drill-down, command search and RTL (883ms)
-Browser start to populated dashboard (ms) 187
+Browser start to populated dashboard (ms) 180
+  ✓  1 [chromium] › e2e/console.spec.ts:33:1 › Dashboard, drill-down, command search and RTL (917ms)
+Browser start to populated dashboard (ms) 174
 overview axe findings: none
 events axe findings: none
 alerts axe findings: none
@@ -24,16 +24,16 @@ assets axe findings: none
 reports axe findings: none
 lab axe findings: none
 settings axe findings: none
-  ✓  2 [chromium] › e2e/console.spec.ts:69:1 › Workspace views, dialogs and accessibility (4.5s)
+  ✓  2 [chromium] › e2e/console.spec.ts:69:1 › Workspace views, dialogs and accessibility (4.6s)
 Browser start to populated dashboard (ms) 172
   ✓  3 [chromium] › e2e/console.spec.ts:109:1 › Synthetic log → alert → case → evidence → report (1.5s)
-Browser start to populated dashboard (ms) 187
+Browser start to populated dashboard (ms) 173
   ✓  4 [chromium] › e2e/console.spec.ts:199:1 › Teaching, import recovery, custody export and reviewed hunt results (1.6s)
-(node:11032) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:11766) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-Browser start to populated dashboard (ms) 193
-  ✓  5 [webkit] › e2e/console.spec.ts:33:1 › Dashboard, drill-down, command search and RTL (923ms)
-Browser start to populated dashboard (ms) 164
+Browser start to populated dashboard (ms) 194
+  ✓  5 [webkit] › e2e/console.spec.ts:33:1 › Dashboard, drill-down, command search and RTL (906ms)
+Browser start to populated dashboard (ms) 157
 overview axe findings: none
 events axe findings: none
 alerts axe findings: none
@@ -48,10 +48,10 @@ assets axe findings: none
 reports axe findings: none
 lab axe findings: none
 settings axe findings: none
-  ✓  6 [webkit] › e2e/console.spec.ts:69:1 › Workspace views, dialogs and accessibility (5.3s)
-Browser start to populated dashboard (ms) 159
+  ✓  6 [webkit] › e2e/console.spec.ts:69:1 › Workspace views, dialogs and accessibility (5.2s)
+Browser start to populated dashboard (ms) 155
   ✓  7 [webkit] › e2e/console.spec.ts:109:1 › Synthetic log → alert → case → evidence → report (1.4s)
-Browser start to populated dashboard (ms) 159
+Browser start to populated dashboard (ms) 154
   ✓  8 [webkit] › e2e/console.spec.ts:199:1 › Teaching, import recovery, custody export and reviewed hunt results (1.4s)
 
-  8 passed (18.5s)
+  8 passed (18.4s)

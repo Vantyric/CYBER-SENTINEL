@@ -9,3 +9,9 @@ The integration suite verifies role restrictions, cross-origin refusal, failed c
 A Gitleaks history scan flagged four identical source checksums in performance.json. Each value matched the SHA-256 of backend/auth.py at a31f2ae. The four exact commit, path, rule and line fingerprints are recorded in .gitleaksignore. No generic scanner rule was disabled. Dependency scans report only known advisories at the time of the run. Re-run scans after every dependency update.
 
 Residual controls belong to the operator. There is no key management, automatic retention, MFA, signed external audit anchor, persistent rate-limit store or per-record tenancy. Database and evidence are unencrypted at the application layer. Keep backups outside the checkout. A failed transaction removes the new copy on handled exceptions. A process crash can leave an orphaned file.
+
+## Candidate regression review
+
+The EVTX reader accepts bytes through stdin with time and output limits. The YARA subprocess restricts rule grammar. Both use native code and the worker account's OS privileges. A subprocess alone provides no complete sandbox. The synthetic PCAP tests check that reconstructed payloads and credential-like fields are absent from metadata. Progress requires an actor-bound token. The shared attempts resource exposes filenames only where recorded and should still be treated as sensitive. Test the [role boundaries](PERMISSION-MATRIX.md) after any change to the shared workspace model.
+
+The [recovery drill](../benchmarks/postgres-recovery.json) checks integrity against local SHA-256 values, rejects tampering and omits sessions. The [portable receipt](DIGITAL-FORENSICS.md) supports verification against an independently stored checksum. It carries no digital signature. Keep protected records off the workstation.
