@@ -88,3 +88,45 @@ test('Case access, receipt status and manual hold using English and Arabic', asy
   await expect(button('وضع حجز').first()).toBeVisible()
   await expect(button('رفع الحجز')).toHaveCount(0)
 })
+
+test('Light theme contrast, RTL export placement and clearing an alert assignment', async ({
+  page,
+}) => {
+  const cred = JSON.parse(readFileSync(account!, 'utf8'))
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.goto('/')
+  await page.getByLabel('Username').fill(cred.username)
+  await page.getByLabel('Password').fill(cred.password)
+  await button('Sign in').click()
+  await page.locator('nav a[href="#alerts"]').click()
+  await page.locator('tbody button').first().click()
+  const drawer = page.locator('dialog.drawer')
+  for (const value of ['Lab assignment', '']) {
+    await button('Update').click()
+    await page.locator('.editor [name=owner]').fill(value)
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().includes('/alerts/')),
+      button('Confirm').click(),
+    ])
+    expect(response.ok()).toBeTruthy()
+    expect((await response.json()).owner).toBe(value)
+    await expect(drawer.locator('.save-notice')).toHaveText('Changes saved.')
+    await expect(drawer.locator('dl').first()).toBeVisible()
+  }
+  await button('Update').click()
+  await expect(page.locator('.editor [name=owner]')).toHaveValue('')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.editor')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.locator('nav a[href="#incidents"]').click()
+  await button('العربية').click()
+  await button('الوضع الفاتح').click()
+  await expect(page.locator('tbody button').first()).toBeVisible()
+  await accessible(page)
+  await page.setViewportSize({ width: 360, height: 800 })
+  await page.locator('.export summary').press('Enter')
+  const box = await page.locator('.export div').boundingBox()
+  expect(box).not.toBeNull()
+  expect(box!.x).toBeGreaterThanOrEqual(0)
+  expect(box!.x + box!.width).toBeLessThanOrEqual(360)
+})

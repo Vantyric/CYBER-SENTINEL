@@ -14,7 +14,7 @@
   font-variant-numeric: tabular-nums;
 }
 :root[data-theme='light'] {
-  --violet: #7051be;
+  --violet: #6242ae;
   --muted: #50617a;
   --bg: #eff4fa;
   --line: #d7e1ef;
@@ -828,6 +828,11 @@ h2 {
   color: var(--muted);
   font-size: 12px;
   text-align: center;
+}
+.export div {
+  /* Allow room for the label without crossing the toolbar's inline padding. */
+  max-inline-size: calc(100% + 16px);
+  grid-template-columns: minmax(0, 1fr);
 }
 [dir='rtl'] .drawer .dialog-body > h3:first-of-type {
   letter-spacing: 0;
