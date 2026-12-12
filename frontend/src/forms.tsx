@@ -1,6 +1,13 @@
-import { ImportError, sendLog, type Progress } from './importer'
+import {
+  cancelImport,
+  importFinished,
+  ImportError,
+  sendLog,
+  watchImport,
+  type Progress,
+} from './importer'
 import { localValue } from './learn'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, LoaderCircle, Upload } from 'lucide-react'
 import { fmt, query, request, severities, severityName, useT, type Row } from './lib'
 import { Dialog, label } from './shared'
@@ -129,15 +136,126 @@ export function Editor({
   const t = useT()
   const [progress, update] = useState<Progress>()
   const [retry, again] = useState<number | undefined>(a.defaults?.retry_of as number | undefined)
+  const followId = Number(a.defaults?.follow_id) || undefined
+  const [jobId, track] = useState<number | undefined>(followId)
+  const [trackingOnly, followOnly] = useState(Boolean(followId))
+  const [pendingJob, pending] = useState(Boolean(followId))
+  const [cancelling, cancellingNow] = useState(false)
+  const controller = useRef<AbortController | null>(null)
+  const confirmed = useRef(new Set<number>())
   const stages: Record<string, string> = {
     upload: t('Uploading', 'رفع الملف'),
+    confirming: t('Waiting for server acceptance', 'بانتظار تأكيد استلام الخادم'),
+    checking: t('Checking saved status', 'التحقق من الحالة المحفوظة'),
     queued: t('Queued', 'في الانتظار'),
+    running: t('Processing', 'قيد المعالجة'),
     parsing: t('Parsing', 'قراءة السجلات'),
     normalizing: t('Normalizing', 'توحيد الحقول'),
     storing: t('Saving', 'حفظ البيانات'),
     detecting: t('Detecting', 'فحص القواعد'),
     completed: t('Complete', 'اكتمل'),
+    partial: t('Completed with rejected records', 'اكتمل مع سجلات مرفوضة'),
     failed: t('Failed', 'فشل'),
+    cancelling: t('Cancellation requested', 'طُلب الإلغاء'),
+    cancelled: t('Cancelled', 'أُلغي'),
+  }
+
+  function importFailure(error: Error) {
+    if (!(error instanceof ImportError)) return error.message
+    if (error.kind === 'connection')
+      return t(
+        'Connection lost. The server may have accepted the file. Check Settings → Import history before sending it again.',
+        'انقطع الاتصال. قد يكون الخادم قد استلم الملف. راجع الإعدادات ← سجل الاستيراد قبل إرساله مجددًا.',
+      )
+    if (error.kind === 'aborted')
+      return t(
+        'Sending stopped. This does not confirm cancellation on the server. Check import history before retrying.',
+        'توقف الإرسال. هذا لا يؤكد إلغاء المهمة على الخادم. راجع سجل الاستيراد قبل إعادة المحاولة.',
+      )
+    if (error.kind === 'expired')
+      return t(
+        'Your session expired. Sign in to check the import.',
+        'انتهت جلستك. سجّل الدخول لمتابعة الاستيراد.',
+      )
+    if (error.kind === 'unavailable')
+      return t(
+        'This import is unavailable to your current account. Check import history; its result has not been confirmed.',
+        'هذه المهمة غير متاحة لحسابك الحالي. راجع سجل الاستيراد؛ لم تُؤكد نتيجتها.',
+      )
+    return error.message
+  }
+
+  function finishImport(out: Row) {
+    confirmed.current.add(Number(out.attempt_id ?? out.id))
+    pending(false)
+    fail('')
+    show(out)
+    done()
+    if (['failed', 'cancelled'].includes(String(out.status))) {
+      again(Number(out.attempt_id ?? out.id))
+      followOnly(false)
+      mark(false)
+      if (out.status === 'failed')
+        fail(
+          t(
+            'Import failed. Check the details and file format before retrying.',
+            'فشل الاستيراد. راجع التفاصيل وصيغة الملف قبل إعادة المحاولة.',
+          ),
+        )
+    } else mark(true)
+  }
+
+  function followJob(id: number) {
+    controller.current?.abort()
+    const active = new AbortController()
+    controller.current = active
+    track(id)
+    set(true)
+    pending(true)
+    fail('')
+    void watchImport(id, update, active.signal)
+      .then((out) => {
+        if (!active.signal.aborted) finishImport(out)
+      })
+      .catch((error: Error) => {
+        if (!active.signal.aborted) fail(importFailure(error))
+      })
+      .finally(() => {
+        if (!active.signal.aborted) set(false)
+      })
+  }
+
+  useEffect(() => {
+    if (k === 'events' && followId) followJob(followId)
+    return () => controller.current?.abort()
+    // This dialog owns one import. Parent refreshes must not restart the monitor.
+  }, [followId, k])
+
+  async function cancelJob() {
+    if (!jobId) return
+    cancellingNow(true)
+    fail('')
+    try {
+      const current = await cancelImport(jobId)
+      if (confirmed.current.has(jobId)) return
+      update({ ...current, connection: 'online' })
+      if (importFinished(current.status)) finishImport(current)
+    } catch (error) {
+      if (confirmed.current.has(jobId)) return
+      fail(
+        error instanceof ImportError && error.kind === 'conflict'
+          ? t(
+              'The import has already finished. Checking its final result…',
+              'انتهت المهمة بالفعل. جارٍ التحقق من النتيجة النهائية…',
+            )
+          : t(
+              'Cancellation was not confirmed. The import may still be running.',
+              'لم يُؤكد الإلغاء. قد تكون المهمة ما زالت قيد التنفيذ.',
+            ),
+      )
+    } finally {
+      cancellingNow(false)
+    }
   }
 
   const keys =
@@ -156,6 +274,11 @@ export function Editor({
     fail('')
     set(true)
     show(undefined)
+    if (k === 'events') {
+      update(undefined)
+      track(undefined)
+      controller.current = new AbortController()
+    }
     const f = e.currentTarget,
       preview = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'preview'
     try {
@@ -182,7 +305,7 @@ export function Editor({
                   : preview
                     ? 'rules/preview'
                     : upload
-                      ? (k === 'events' ? 'ingest' : k) +
+                      ? (k === 'events' ? 'ingest/jobs' : k) +
                         '?' +
                         query(data as Record<string, string>)
                       : k + (row ? '/' + encodeURIComponent(row.id) : '')
@@ -202,12 +325,17 @@ export function Editor({
           if (!(field in data) && row[field]) data[field] = field === 'hours' ? 0 : ''
       const out =
         k === 'events'
-          ? await sendLog(path, body, update, retry)
+          ? await sendLog(path, body, update, retry, {
+              signal: controller.current!.signal,
+              registered: (job) => {
+                track(job.attempt_id)
+                pending(true)
+                done()
+              },
+            })
           : await request(path, upload ? body : data, row && !custody ? 'PATCH' : 'POST')
-      if (k === 'events' && out.status === 'failed') {
-        again(Number(out.attempt_id))
-        done()
-        fail(String(out.error))
+      if (k === 'events') {
+        finishImport(out)
         return
       }
       if (!preview) {
@@ -218,16 +346,16 @@ export function Editor({
       else close()
     } catch (e) {
       if (e instanceof ImportError) {
-        if (e.attempt) again(e.attempt)
+        if (e.attempt && e.kind === 'response') again(e.attempt)
         done()
       }
-      fail((e as Error).message)
+      fail(k === 'events' ? importFailure(e as Error) : (e as Error).message)
     } finally {
       set(false)
     }
   }
   return (
-    <Dialog title={a.title} close={close} busy={busy}>
+    <Dialog title={a.title} close={close} busy={busy && !(k === 'events' && jobId)}>
       {k === 'promote' && (
         <p>
           {t(
@@ -277,7 +405,7 @@ export function Editor({
           )}
         </p>
       )}
-      {upload && (
+      {upload && !trackingOnly && (
         <p>
           {t(
             'Only import files you are authorized to analyze.',
@@ -286,7 +414,7 @@ export function Editor({
           · {k === 'events' ? 10 : k === 'ioc' ? 1 : 8} MiB
         </p>
       )}
-      {!saved && (
+      {!saved && !trackingOnly && (
         <form onSubmit={submit} className="editor">
           {keys
             .split(' ')
@@ -385,26 +513,13 @@ export function Editor({
                 </label>
               )
             })}
-          {busy &&
-            (progress ? (
-              <div className="wide progress" role="status">
-                <strong>{stages[progress.stage] ?? progress.stage}</strong>
-                <span>
-                  {progress.total > 0 ? progress.processed + ' / ' + progress.total + ' · ' : ''}
-                  {progress.percent}%
-                </span>
-                <progress max={100} value={progress.percent} aria-label={stages[progress.stage]} />
-              </div>
-            ) : (
-              <progress className="wide" aria-label={t('Processing', 'قيد المعالجة')} />
-            ))}
           <div className="wide actions">
             {k === 'rules' && !row && (
               <button disabled={busy} value="preview">
                 {t('Preview', 'معاينة')}
               </button>
             )}
-            <button className="primary" disabled={busy}>
+            <button className="primary" disabled={busy || pendingJob}>
               {busy ? <LoaderCircle className="spin" /> : upload ? <Upload /> : <Check />}
               {upload
                 ? retry
@@ -415,21 +530,130 @@ export function Editor({
           </div>
         </form>
       )}
+      {busy &&
+        (progress ? (
+          <div className="progress" role="status" aria-live="polite">
+            <strong>{stages[progress.stage] ?? progress.stage}</strong>
+            <span>
+              {progress.stage === 'upload'
+                ? progress.percent + '% ' + t('of file sent', 'من الملف أُرسل')
+                : progress.total > 0
+                  ? progress.processed +
+                    ' / ' +
+                    progress.total +
+                    ' · ' +
+                    t('records in this stage', 'سجل في هذه المرحلة')
+                  : ['checking', 'confirming'].includes(progress.stage)
+                    ? t('Waiting for a server response', 'بانتظار رد الخادم')
+                    : t('Server processing', 'معالجة على الخادم')}
+            </span>
+            <progress
+              max={100}
+              value={progress.stage === 'upload' ? progress.percent : undefined}
+              aria-label={stages[progress.stage] ?? t('Processing', 'قيد المعالجة')}
+            />
+          </div>
+        ) : (
+          <progress aria-label={t('Processing', 'قيد المعالجة')} />
+        ))}
+      {k === 'events' && progress?.connection === 'lost' && busy && (
+        <p role="alert">
+          {t(
+            'Connection lost. This is the last known state, not a confirmed failure. Reconnecting… The server may still be working.',
+            'انقطع الاتصال. هذه آخر حالة معروفة وليست تأكيدًا لفشل المهمة. جارٍ إعادة الاتصال… قد يستمر الخادم في المعالجة.',
+          )}
+        </p>
+      )}
+      {k === 'events' && jobId && (
+        <p>
+          {t('Import', 'الاستيراد')} #{jobId} ·{' '}
+          {t(
+            'Follow this import in Settings → Import history, including after reloading the page.',
+            'تابع هذه المهمة من الإعدادات ← سجل الاستيراد، حتى بعد إعادة تحميل الصفحة.',
+          )}
+        </p>
+      )}
+      {k === 'events' && busy && (
+        <div className="actions">
+          {jobId ? (
+            <>
+              <button
+                type="button"
+                disabled={cancelling || progress?.cancel_requested || progress?.stage === 'cancelling'}
+                onClick={() => void cancelJob()}
+              >
+                {cancelling
+                  ? t('Sending cancellation request…', 'جارٍ إرسال طلب الإلغاء…')
+                  : progress?.cancel_requested || progress?.stage === 'cancelling'
+                    ? t('Cancellation requested', 'طُلب الإلغاء')
+                    : t('Cancel import', 'إلغاء الاستيراد')}
+              </button>
+              <button type="button" onClick={close}>
+                {t('Continue in background', 'متابعة في الخلفية')}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => controller.current?.abort()}>
+              {t('Stop sending', 'إيقاف الإرسال')}
+            </button>
+          )}
+        </div>
+      )}
+      {k === 'events' && pendingJob && !busy && jobId && (
+        <button type="button" onClick={() => followJob(jobId)}>
+          {t('Check import status', 'التحقق من حالة الاستيراد')}
+        </button>
+      )}
       {err && <p role="alert">{err}</p>}
       {result && (
         <>
-          <h3>{saved ? t('Result', 'النتيجة') : t('Preview', 'معاينة')}</h3>
+          <h3>{saved || k === 'events' ? t('Result', 'النتيجة') : t('Preview', 'معاينة')}</h3>
+          {k === 'events' && result.status === 'partial' && (
+            <p role="status">
+              {t(
+                'Some records were rejected. Review the errors before retrying the same file.',
+                'رُفضت بعض السجلات. راجع الأخطاء قبل إعادة محاولة الملف نفسه.',
+              )}
+            </p>
+          )}
+          {k === 'events' && result.status === 'cancelled' && (
+            <p role="status">
+              {t(
+                'Import cancelled. No records from this attempt were committed.',
+                'أُلغي الاستيراد. لم تُحفظ سجلات هذه المحاولة.',
+              )}
+            </p>
+          )}
           {k === 'events' ? (
             <dl>
-              {Object.entries(result).map(([k, v]) => (
-                <div key={k}>
-                  <dt>{label(t, k)}</dt>
-                  <dd>{fmt(v)}</dd>
-                </div>
-              ))}
+              {Object.entries(result)
+                .filter(([key]) =>
+                  [
+                    'attempt_id', 'status', 'accepted', 'rejected', 'duplicates',
+                    'alerts', 'elapsed_ms', 'error', 'errors',
+                  ].includes(key),
+                )
+                .map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{label(t, k)}</dt>
+                    <dd>{localValue(t, k, fmt(v))}</dd>
+                  </div>
+                ))}
             </dl>
           ) : (
             <pre>{JSON.stringify(result, null, 2)}</pre>
+          )}
+          {k === 'events' && result.status === 'partial' && saved && (
+            <button
+              type="button"
+              onClick={() => {
+                again(Number(result.attempt_id ?? result.id))
+                followOnly(false)
+                mark(false)
+              }}
+            >
+              {t('Retry rejected import', 'إعادة محاولة الاستيراد الجزئي')}
+            </button>
           )}
         </>
       )}

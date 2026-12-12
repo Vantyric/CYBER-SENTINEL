@@ -543,8 +543,25 @@ export function Details({
           </h3>
           <div className="actions">
             {k === 'attempts' &&
+              r.background === true &&
               r.actor === user.username &&
-              ['failed', 'partial'].includes(String(r.status)) &&
+              can(user.role, 'events') && (
+                <button
+                  className="primary"
+                  onClick={() =>
+                    edit({
+                      key: 'events',
+                      title: t('Import status', 'حالة الاستيراد'),
+                      defaults: { follow_id: r.id, format: r.format },
+                    })
+                  }
+                >
+                  {t('Follow import', 'متابعة الاستيراد')}
+                </button>
+              )}
+            {k === 'attempts' &&
+              r.actor === user.username &&
+              ['failed', 'partial', 'cancelled'].includes(String(r.status)) &&
               can(user.role, 'events') && (
                 <button
                   className="primary"
