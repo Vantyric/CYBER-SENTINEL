@@ -1,0 +1,19 @@
+  ✘  7 [firefox] › e2e/console.spec.ts:26:1 › Dashboard, drill-down, command search and RTL (0ms)
+  ✘  8 [firefox] › e2e/console.spec.ts:58:1 › Workspace views, dialogs and accessibility (1ms)
+  ✘  9 [firefox] › e2e/console.spec.ts:82:1 › Synthetic log → alert → case → evidence → report (0ms)
+  1) [firefox] › e2e/console.spec.ts:26:1 › Dashboard, drill-down, command search and RTL ──────────
+    Error: browserType.launch: Failed to launch the browser process.
+    [pid=6947][err] Could not find profile folder.
+      - [pid=6947][err] Could not find profile folder.
+  2) [firefox] › e2e/console.spec.ts:58:1 › Workspace views, dialogs and accessibility ─────────────
+    Error: browserType.launch: Failed to launch the browser process.
+    [pid=6949][err] Could not find profile folder.
+      - [pid=6949][err] Could not find profile folder.
+  3) [firefox] › e2e/console.spec.ts:82:1 › Synthetic log → alert → case → evidence → report ───────
+    Error: browserType.launch: Failed to launch the browser process.
+    [pid=6951][err] Could not find profile folder.
+      - [pid=6951][err] Could not find profile folder.
+  3 failed
+    [firefox] › e2e/console.spec.ts:26:1 › Dashboard, drill-down, command search and RTL ───────────
+    [firefox] › e2e/console.spec.ts:58:1 › Workspace views, dialogs and accessibility ──────────────
+    [firefox] › e2e/console.spec.ts:82:1 › Synthetic log → alert → case → evidence → report ────────

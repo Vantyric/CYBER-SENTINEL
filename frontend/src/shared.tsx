@@ -1,0 +1,329 @@
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  CircleAlert,
+  Inbox,
+  LoaderCircle,
+  X,
+} from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { fmt, number, pretty, severityName, useT, type Row } from './lib'
+
+export function Dialog({
+  title,
+  children,
+  close,
+  drawer = false,
+}: {
+  title: string
+  children: ReactNode
+  close: () => void
+  drawer?: boolean
+}) {
+  const ref = useRef<HTMLDialogElement>(null),
+    t = useT()
+  useEffect(() => {
+    const el = ref.current!
+    el.showModal()
+    return () => el.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className={drawer ? 'drawer' : ''}
+      onCancel={close}
+      aria-label={title}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <div className="dialog-body">
+        <header>
+          <h2>{title}</h2>
+          <button className="icon" onClick={close} aria-label={t('Close', 'إغلاق')}>
+            <X />
+          </button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  )
+}
+export function State({ error, empty }: { error?: string; empty?: boolean }) {
+  const t = useT()
+  return (
+    <div role={error ? 'alert' : 'status'} className="state">
+      {error ? (
+        <>
+          <CircleAlert />
+          {error}
+        </>
+      ) : empty ? (
+        <>
+          <Inbox />
+          {t('No records in this view', 'لا توجد سجلات هنا')}
+        </>
+      ) : (
+        <>
+          <LoaderCircle className="spin" />
+          {t('Loading…', 'جارٍ التحميل…')}
+        </>
+      )}
+    </div>
+  )
+}
+export function Severity({ value }: { value: string }) {
+  const t = useT()
+  return (
+    <span className={'badge ' + value.toLowerCase()}>
+      <i />
+      {severityName(t, value)}
+    </span>
+  )
+}
+export function Table({
+  items,
+  fields,
+  open,
+}: {
+  items: Row[]
+  fields: string[]
+  open?: (r: Row) => void
+}) {
+  const t = useT()
+  if (!items.length) return <State empty />
+  return (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            {fields.map((k) => (
+              <th key={k}>{label(t, k)}</th>
+            ))}
+            {open && <th aria-label={t('Details', 'تفاصيل')} />}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((r, i) => (
+            <tr
+              key={r.id ?? i}
+              onClick={open ? () => open(r) : undefined}
+              className={open ? 'clickable' : ''}
+            >
+              {fields.map((k, j) => {
+                const v = fmt(r[k])
+                const cell =
+                  k === 'severity' || k === 'criticality' ? (
+                    <Severity value={v} />
+                  ) : k === 'status' ? (
+                    <span className="status">{v}</span>
+                  ) : k === 'enabled' || k === 'expected' ? (
+                    r[k] ? (
+                      t('Yes', 'نعم')
+                    ) : (
+                      t('No', 'لا')
+                    )
+                  ) : (
+                    v
+                  )
+                return (
+                  <td
+                    key={k}
+                    title={v}
+                    className={
+                      [
+                        'host',
+                        'address',
+                        'sha256',
+                        'source_ip',
+                        'destination_ip',
+                        'value',
+                      ].includes(k)
+                        ? 'mono'
+                        : ''
+                    }
+                  >
+                    {j === 0 && open ? (
+                      <button
+                        className="plain"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          open(r)
+                        }}
+                      >
+                        {cell}
+                      </button>
+                    ) : (
+                      cell
+                    )}
+                  </td>
+                )
+              })}
+              {open && (
+                <td>
+                  <ArrowRight className="dir" />
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+export function Pages({
+  page,
+  total,
+  set,
+  limit = 25,
+}: {
+  page: number
+  total: number
+  set: (p: number) => void
+  limit?: number
+}) {
+  const t = useT()
+  return (
+    <div className="pagination">
+      <span>
+        {total ? (page - 1) * limit + 1 : 0}–{Math.min(total, page * limit)} / {number(total)}
+      </span>
+      <button
+        className="icon"
+        aria-label={t('Previous', 'السابق')}
+        disabled={page === 1}
+        onClick={() => set(page - 1)}
+      >
+        <ChevronLeft className="dir" />
+      </button>
+      <button
+        className="icon"
+        aria-label={t('Next', 'التالي')}
+        disabled={page * limit >= total}
+        onClick={() => set(page + 1)}
+      >
+        <ChevronRight className="dir" />
+      </button>
+    </div>
+  )
+}
+const arabic: Record<string, string> = {
+  ids: 'أرقام التنبيهات',
+  actions: 'إجراءات مقترحة',
+  outcome: 'النتيجة',
+  firewall: 'جدار الحماية',
+  updates: 'التحديثات',
+  ssh_root: 'دخول الجذر عبر SSH',
+  mfa: 'التحقق المتعدد',
+  services_reviewed: 'مراجعة الخدمات',
+  public_write: 'الكتابة العامة',
+  accepted: 'مقبول',
+  rejected: 'مرفوض',
+  duplicates: 'مكرّر',
+  format: 'الصيغة',
+  since: 'من',
+  until: 'إلى',
+  timeline: 'التسلسل الزمني',
+  history: 'السجل',
+  custody: 'الحيازة',
+  valid: 'السلامة',
+  source_sha256: 'بصمة المصدر',
+  training: 'تدريب',
+  ingestion_timestamp: 'وقت الاستيراد',
+  id: 'الرقم',
+  title: 'العنوان',
+  description: 'الوصف',
+  created_at: 'وقت التسجيل',
+  timestamp: 'وقت الحدث',
+  source_type: 'نوع المصدر',
+  event_type: 'نوع الحدث',
+  host: 'الجهاز',
+  message: 'الرسالة',
+  severity: 'الخطورة',
+  status: 'الحالة',
+  owner: 'المسؤول',
+  source_ip: 'عنوان المصدر',
+  destination_ip: 'عنوان الوجهة',
+  source: 'المصدر',
+  criticality: 'الأهمية',
+  type: 'النوع',
+  os: 'نظام التشغيل',
+  address: 'العنوان',
+  environment: 'البيئة',
+  expected: 'متوقع',
+  sources: 'المصادر',
+  last_event: 'آخر حدث',
+  name: 'الاسم',
+  size: 'الحجم',
+  value: 'القيمة',
+  confidence: 'الثقة',
+  tags: 'الوسوم',
+  expires_at: 'تاريخ الانتهاء',
+  notes: 'ملاحظات',
+  note: 'ملاحظة',
+  reason: 'السبب',
+  event_ids: 'أرقام الأحداث',
+  alert_ids: 'أرقام التنبيهات',
+  incident_id: 'رقم الحادثة',
+  tasks: 'المهام',
+  decision: 'قرار',
+  lessons: 'الدروس',
+  q: 'الاستعلام',
+  hours: 'الساعات',
+  version: 'الإصدار',
+  enabled: 'مفعّل',
+  kind: 'الصنف',
+  definition: 'التعريف',
+  license: 'الترخيص',
+  technique: 'التقنية',
+  packet_count: 'عدد الحزم',
+  duration: 'المدة',
+  matches: 'التطابقات',
+  entropy: 'الإنتروبي',
+  role: 'الدور',
+  username: 'المستخدم',
+  password: 'كلمة المرور',
+  current: 'كلمة المرور الحالية',
+  resource: 'النطاق',
+  target_id: 'رقم السجل',
+  actor: 'المستخدم',
+  action: 'الإجراء',
+  target: 'الهدف',
+  rule_id: 'رقم القاعدة',
+  number: 'الرقم',
+  destination: 'الوجهة',
+  protocol: 'البروتوكول',
+  source_port: 'منفذ المصدر',
+  destination_port: 'منفذ الوجهة',
+  packets: 'الحزم',
+  bytes: 'بايت',
+  time: 'الوقت',
+  text: 'النص',
+  answer: 'الإجابة',
+  objective: 'الهدف',
+  task: 'المهمة',
+  steps: 'الخطوات',
+  question: 'السؤال',
+  report: 'التقرير',
+  query: 'استعلام',
+}
+export function label(t: (e: string, a: string) => string, k: string) {
+  const en: Record<string, string> = {
+    size: 'Size (bytes)',
+    duration: 'Duration (s)',
+    ids: 'Alert IDs',
+    sha256: 'SHA-256',
+    source_ip: 'Source IP',
+    destination_ip: 'Destination IP',
+    os: 'OS',
+    q: 'Query',
+    created_at: 'Created',
+    id: 'ID',
+    incident_id: 'Incident ID',
+    target_id: 'Record ID',
+    event_ids: 'Event IDs',
+    alert_ids: 'Alert IDs',
+  }
+  return t(en[k] || pretty(k), arabic[k] || en[k] || pretty(k))
+}
