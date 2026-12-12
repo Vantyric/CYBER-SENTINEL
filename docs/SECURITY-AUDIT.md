@@ -1,0 +1,11 @@
+# Internal defensive review
+
+Design references include OWASP guidance on [passwords](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [sessions](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) and [uploads](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html). The settings checklist is inspired by [CIS Controls](https://www.cisecurity.org/controls/cis-controls-list). It compares supplied strings to local expectations. It cannot check the actual host or certify compliance.
+
+The service uses Argon2id and random opaque sessions with hashed tokens in storage. Password changes revoke all sessions. The login cap is 30 requests per process per minute. A local user can temporarily exhaust the quota. Ordinary mutation bodies are limited to 64 KiB and multipart requests to 11 MiB including overhead. Application-specific file limits are smaller. Loopback startup disables access logging. Avoid shared reverse proxies and public hosting.
+
+The integration suite verifies role restrictions, cross-origin refusal, failed credential changes, replay, rollback, storage failure, receipt integrity, modified bytes, altered custody prefixes, mismatched backups, CSV guards and escaped HTML. See [test evidence](TEST-RESULTS.md) and [issue register](../BUG-REGISTER.csv). The isolated worker tests exercise safe inputs and deadlines. There is no external penetration test or third-party audit.
+
+A Gitleaks history scan flagged four identical source checksums in performance.json. Each value matched the SHA-256 of backend/auth.py at a31f2ae. The four exact commit, path, rule and line fingerprints are recorded in .gitleaksignore. No generic scanner rule was disabled. Dependency scans report only known advisories at the time of the run. Re-run scans after every dependency update.
+
+Residual controls belong to the operator. There is no key management, automatic retention, MFA, signed external audit anchor, persistent rate-limit store or per-record tenancy. Database and evidence are unencrypted at the application layer. Keep backups outside the checkout. A failed transaction removes the new copy on handled exceptions. A process crash can leave an orphaned file.
