@@ -10,9 +10,11 @@ from .db import Alert, Asset, Event, Indicator, Link, Rule, Source, digest, now
 
 
 def initialize(db):
-    if not db.scalar(sa.select(Rule.id).limit(1)):
-        for rule in engine.RULES:
+    known = set(db.scalars(sa.select(Rule.key)))
+    for rule in engine.RULES:
+        if rule["id"] not in known:
             db.add(Rule(key=rule["id"], data={**rule, "kind": "builtin", "license": "MIT"}))
+    if not known:
         lab = analysis.yara_rule(analysis.MARKER)
         db.add(
             Rule(
@@ -40,19 +42,20 @@ def correlate(db, batch=None, training=False):
     rules = [r for r in views(db, Rule) if r["kind"] != "yara" and r["enabled"]]
     expected = [a["host"] for a in views(db, Asset) if a.get("expected")]
     query = sa.select(Event).order_by(Event.id.desc())
-    if batch is not None:
-        query = query.where(
-            sa.or_(
-                Event.batch == batch,
-                Event.id.in_(
-                    sa.select(Event.id)
-                    .where(Event.event_type.in_(["login_failed", "login_success"]))
-                    .order_by(Event.id.desc())
-                    .limit(5000)
-                ),
-            )
-        )
-    events = {r.id: r.view() for r in db.scalars(query.limit(25000))}
+    if batch is None:
+        events = {r.id: r.view() for r in db.scalars(query.limit(25000))}
+    else:
+        # Separate the selective batch lookup from the descending history scan.
+        events = {
+            r.id: r.view()
+            for r in db.scalars(sa.select(Event).where(Event.batch == batch).limit(20000))
+        }
+        recent = query.where(
+            Event.event_type.in_(["login_failed", "login_success", "account_change"]),
+            Event.batch != batch,
+        ).limit(5000)
+        for r in db.scalars(recent):
+            events[r.id] = r.view()
     for host in expected[:200]:
         last = db.scalar(
             sa.select(Event)
@@ -97,9 +100,25 @@ def correlate(db, batch=None, training=False):
     return len(rows)
 
 
-def ingest(db, content, fmt, training=False):
+def ingest(db, content, fmt, training=False, progress=None):
     start = time.perf_counter()
-    records, errors = parsers.parse(content, fmt)
+    if progress:
+        progress("parsing", 5)
+
+    def tick(i, n):
+        progress("normalizing", 10 + int(40 * i / max(1, n)), i, n)
+
+    records, errors = parsers.parse(content, fmt, progress=tick if progress else None)
+    if progress:
+        progress("storing", 50, 0, len(records))
+    if not records:
+        return dict(
+            accepted=0,
+            rejected=len(errors) or 1,
+            duplicates=0,
+            errors=errors[:30] or ["No records"],
+            alerts=0,
+        )
     parsed = time.perf_counter()
     sha = digest(content)
     unique = {r["fingerprint"]: r for r in records}
@@ -128,6 +147,11 @@ def ingest(db, content, fmt, training=False):
             )
     for i in range(0, len(rows), 500):
         db.execute(sa.insert(Event), rows[i : i + 500])
+        done = min(i + 500, len(rows))
+        if progress:
+            progress("storing", 50 + int(30 * done / len(rows)), done, len(rows))
+    if progress:
+        progress("detecting", 85, len(rows), len(rows))
     inserted = time.perf_counter()
     alerts = correlate(db, batch.id, training) if rows else 0
     result = dict(

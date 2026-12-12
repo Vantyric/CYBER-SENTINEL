@@ -11,6 +11,7 @@ from collections import deque
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -23,7 +24,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from swagger_ui_bundle import swagger_ui_path
 
-from . import analysis, auth, engine, intelligence, lab, pipeline, search
+from . import analysis, auth, engine, imports, intelligence, lab, pipeline, search
 from . import db as store
 from . import operations as ops
 from .db import Asset, Session, Ticket, User, audit, digest
@@ -34,8 +35,10 @@ P = "/api/v1"
 @asynccontextmanager
 async def lifespan(app):
     store.migrate()
+    app.state.progress = {}
     with Session(store.engine) as db:
         pipeline.initialize(db)
+        imports.recover(db)
         db.commit()
     app.state.writer = asyncio.Lock()
     app.state.attempts = deque()
@@ -43,7 +46,7 @@ async def lifespan(app):
 
 
 app = FastAPI(
-    title="Cyber Sentinel", version="1.0.0-rc.1", docs_url=None, redoc_url=None, lifespan=lifespan
+    title="Cyber Sentinel", version="1.0.0-rc.2", docs_url=None, redoc_url=None, lifespan=lifespan
 )
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver", "[::1]"]
@@ -242,11 +245,24 @@ def seed(db: DB, u: Actor):
 
 
 @app.post(P + "/ingest")
-def ingest(file: UploadFile, db: DB, u: Actor, format: str = "auto"):
+def ingest(
+    file: UploadFile,
+    db: DB,
+    u: Actor,
+    format: str = Query("auto", max_length=24),
+    token: UUID | None = None,
+    retry_of: int | None = Query(None, ge=1),
+):
     auth.authorize(u, "ingest", True)
-    result = pipeline.ingest(db, file.file.read(10 * 1024**2 + 1), format)
-    audit(db, u.username, "ingest", result["accepted"])
-    return result
+    return imports.run(
+        db, u, file.file.read(10 * 1024**2 + 1), format, token, retry_of, app.state.progress
+    )
+
+
+@app.get(P + "/progress/{token}")
+def progress(token: UUID, db: DB, u: Actor):
+    auth.authorize(u, "ingest", True)
+    return imports.status(db, u, token, app.state.progress)
 
 
 @app.post(P + "/rescan")

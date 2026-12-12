@@ -12,7 +12,17 @@ ADMIN = "Administrator"
 RIGHTS = {
     ADMIN: {"*"},
     "SOC Analyst": set(
-        ["ingest", "alerts", "incidents", "hunts", "assets", "reports", "network", "files", "reviews"]
+        [
+            "ingest",
+            "alerts",
+            "incidents",
+            "hunts",
+            "assets",
+            "reports",
+            "network",
+            "files",
+            "reviews",
+        ]
     ),
     "Incident Responder": set(["incidents", "alerts", "hunts", "reports", "evidence", "reviews"]),
     "Digital Forensics Analyst": set(["evidence", "files", "network", "reports"]),
@@ -26,6 +36,8 @@ dummy = ph.hash(secrets.token_urlsafe(32))
 def authorize(user, scope, write=False):
     if user.role == ADMIN:
         return
+    if scope == "attempts" and user.role != "SOC Analyst":
+        raise HTTPException(403, "Import history restricted")
     if scope in ("users", "audit", "imports") or write and scope not in RIGHTS[user.role]:
         raise HTTPException(403, "Insufficient role")
     if scope in ("files", "evidence", "network", "reports") and user.role == "Viewer":

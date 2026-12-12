@@ -107,7 +107,7 @@ def main():
             db.migrate()
             with db.Session(db.engine) as session:
                 revision = session.scalar(text("SELECT version_num FROM alembic_version"))
-                require(revision == "002", "Unexpected migration head")
+                require(revision == "003", "Unexpected migration head")
                 dtype = session.scalar(
                     text("SELECT pg_typeof(data)::text FROM (SELECT (NULL::events).data) AS e")
                 )

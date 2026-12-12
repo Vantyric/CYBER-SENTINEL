@@ -90,6 +90,12 @@ class Source(Row, Base):
     fingerprint = C(S, unique=True, nullable=False)
 
 
+class Attempt(Row, Base):
+    __tablename__ = "attempts"
+    token = C(S, nullable=False, unique=True)
+    actor_id = C(FK("users.id"), nullable=False)
+
+
 class Event(Row, Base):
     __tablename__ = "events"
     fingerprint = C(S, unique=True, nullable=False)
@@ -177,6 +183,7 @@ TABLES = {
         Audit,
         Asset,
         Source,
+        Attempt,
         Event,
         Rule,
         Incident,
