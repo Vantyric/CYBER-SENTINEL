@@ -342,6 +342,24 @@ def upload(
     return obj.view()
 
 
+@app.get(P + "/evidence/{key}/manifest")
+def manifest(key: int, db: DB, u: Actor):
+    auth.authorize(u, "evidence")
+    receipt = ops.manifest(search.get(db, "evidence", key))
+    return JSONResponse(
+        receipt, headers={"Content-Disposition": f'attachment; filename="custody-{key}.json"'}
+    )
+
+
+@app.post(P + "/hunts/{key}/promote")
+def promote(key: int, b: dict, db: DB, u: Actor):
+    auth.authorize(u, "hunts", True)
+    auth.authorize(u, "incidents", True)
+    case = ops.promote(db, u, key, b)
+    audit(db, u.username, "hunt.promoted", case.id)
+    return case.view()
+
+
 @app.post(P + "/evidence/{key}/verify")
 def verify(key: int, db: DB, u: Actor):
     auth.authorize(u, "evidence", True)
@@ -365,6 +383,11 @@ def transfer(key: int, b: dict, db: DB, u: Actor):
 def export(name: str, req: Request, db: DB, u: Actor, format: str = "json"):
     auth.authorize(u, name)
     rows = search.search(db, name, req.query_params, limit=200)["items"]
+    if name == "indicators" and format == "stix":
+        return JSONResponse(
+            intelligence.stix_bundle(rows),
+            headers={"Content-Disposition": 'attachment; filename="observables.stix.json"'},
+        )
     body, mime = search.render(rows, format)
     return Response(
         body,
@@ -404,7 +427,7 @@ def listing(
 def detail(name: str, key: str, db: DB, u: Actor) -> dict:
     auth.authorize(u, name)
     obj = search.get(db, name, key)
-    result = ops.view(db, obj)
+    result = ops.detail(db, obj)
     if name == "indicators":
         value = obj.value
         cols = {

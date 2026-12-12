@@ -24,6 +24,7 @@ from .db import (
     Hunt,
     Incident,
     Indicator,
+    Link,
     Report,
     Rule,
     Ticket,
@@ -48,10 +49,10 @@ STATES = {
 }
 FIELDS = {
     "assets": "host os address environment owner criticality type expected sources",
-    "incidents": "title description severity status owner tasks lessons actions",
+    "incidents": "title description severity status owner tasks completed_tasks lessons actions",
     "alerts": "status owner severity",
     "indicators": "type value source confidence severity tags status expires_at notes",
-    "hunts": "title q notes host source event_type hours severity outcome",
+    "hunts": "title q notes host source event_type hours severity outcome since until",
     "users": "role enabled",
     "rules": "enabled",
     "reviews": "status",
@@ -73,14 +74,14 @@ def fields(name, b):
         if k in ("expected", "enabled"):
             if type(v) is not bool:
                 raise ValueError("Expected boolean")
-        elif k in ("tasks", "tags", "sources"):
+        elif k in ("tasks", "completed_tasks", "tags", "sources"):
             if (
                 not isinstance(v, list)
                 or len(v) > 100
                 or any(not isinstance(i, str) or len(i) > 512 for i in v)
             ):
                 raise ValueError("Expected list of short strings")
-        elif k == "expires_at":
+        elif k in ("expires_at", "since", "until"):
             v = stamp(v) if v else None
         elif k in ("hours", "confidence"):
             v = int(v or 0)
@@ -98,6 +99,10 @@ def fields(name, b):
             raise ValueError("Unknown role")
         if k == "status" and name in STATES and v not in STATES[name]:
             raise ValueError("Unknown state")
+        if k == "q" and (len(v) > 400 or len(v.split()) > 12):
+            raise ValueError("Search too long")
+        if k in ("title", "host") and not v.strip() and name != "hunts":
+            raise ValueError("Empty name")
         out[k] = v
     return out
 
@@ -209,6 +214,10 @@ def report(db, u, b):
         raise ValueError("Unsupported report")
     auth.authorize(u, scope)
     key = b.get("target_id")
+    if scope == "overview" and key:
+        raise ValueError("Overview does not use a target ID")
+    if key is not None and scope != "rules" and (type(key) is not int or key < 1):
+        raise ValueError("Invalid target ID")
     if scope == "overview":
         rows = overview(db, 24)
     elif key:
@@ -217,17 +226,50 @@ def report(db, u, b):
         rows = search(db, scope, {}, limit=50)
     if scope == "rules":
         rule_key = Alert.data["rule_id"].as_string()
+        counts = select(rule_key, func.count()).group_by(rule_key)
+        if key:
+            counts = counts.where(rule_key == str(key))
         rows = {
             "catalog": rows,
-            "alert_counts": dict(
-                db.execute(select(rule_key, func.count()).group_by(rule_key)).all()
-            ),
+            "alert_counts": dict(db.execute(counts).all()),
         }
     if scope == "incidents" and key:
         rows["evidence"] = [
-            {"id": r.id, "sha256": r.data["sha256"]}
+            {
+                "id": r.id,
+                "sha256": r.data["sha256"],
+                "last_verified": r.data.get("valid"),
+                "chain_head": r.data["custody"][-1]["signature"],
+            }
             for r in db.scalars(select(Evidence).where(Evidence.incident_id == int(key)))
         ]
+    if scope == "overview":
+        references = []
+        summary = f"{rows['period']} events in 24h, {rows['open']} open alerts and {rows['active']} active cases across the workspace."
+    elif key:
+        references = [f"{scope}/{key}"]
+        if scope in ("incidents", "alerts"):
+            references.extend(f"events/{i}" for i in rows["event_ids"])
+        if scope == "incidents":
+            references.extend(f"alerts/{i}" for i in rows["alert_ids"])
+            references.extend(f"evidence/{item['id']}" for item in rows["evidence"])
+            summary = f"{rows['title']} · {rows['status']} · {len(rows['event_ids'])} observations, {len(rows['alert_ids'])} alerts and {len(rows['evidence'])} evidence copies."
+        elif scope == "alerts":
+            summary = rows["reason"]
+        elif scope == "files":
+            summary = (
+                f"{rows['type']} · {rows['size']} bytes · {len(rows['matches'])} rule matches."
+            )
+        elif scope == "network":
+            summary = f"{rows['packet_count']} packets in {rows['duration']} seconds. {len(rows['flows'])} recorded flows."
+        elif scope == "rules":
+            summary = f"{rows['catalog']['title']} · {rows['alert_counts'].get(str(key), 0)} stored alerts."
+        else:
+            summary = f"{scope} #{key} · {rows['created_at']}"
+    else:
+        page = rows["catalog"] if scope == "rules" else rows
+        references = [f"{scope}/{item['id']}" for item in page["items"]]
+        summary = f"{len(references)} of {page['total']} recorded {scope} included."
     return Report(
         data=dict(
             title=require(b, "title"),
@@ -235,6 +277,8 @@ def report(db, u, b):
             target_id=key,
             training=training(db),
             data=clean(rows),
+            summary=summary,
+            references=references,
             confidence="Requires analyst review",
             scope="Single record"
             if key
@@ -246,6 +290,47 @@ def report(db, u, b):
             author=u.username,
         )
     )
+
+
+def validate_state(name, d):
+    if name == "hunts":
+        require(d, "title")
+        if d.get("since") and d.get("until") and d["until"] <= d["since"]:
+            raise ValueError("Invalid time window")
+    if name == "incidents":
+        if not set(d.get("completed_tasks", [])) <= set(d.get("tasks", [])):
+            raise ValueError("Unknown task")
+        if len(d.get("tasks", [])) != len(set(d.get("tasks", []))):
+            raise ValueError("Task names must be unique")
+
+
+def promote(db, u, key, b):
+    hunt = get(db, "hunts", key)
+    selected = ids(b.get("event_ids"))
+    if not selected:
+        raise ValueError("Select at least one result")
+    criteria = {
+        k: v
+        for k, v in hunt.data.items()
+        if k in {"q", "host", "event_type", "source", "severity", "hours", "since", "until"}
+    }
+    matches = search(db, "events", criteria, selected_ids=selected, limit=100)
+    if matches["total"] != len(selected):
+        raise HTTPException(409, "Selection no longer matches saved hunt")
+    case = create(
+        db,
+        u,
+        "incidents",
+        dict(
+            title=b.get("title") or hunt.data["title"],
+            event_ids=selected,
+            description=f"Reviewed results from hunt #{key}",
+        ),
+    )
+    case.data = {**case.data, "hunt_id": key, "criteria": criteria}
+    line(case, entry(u.username, "hunt", f"#{key} · {hunt.data['title']}"))
+    hunt.data = {**hunt.data, "incident_ids": [*hunt.data.get("incident_ids", []), case.id]}
+    return case
 
 
 def create(db, u, name, b):
@@ -262,6 +347,7 @@ def create(db, u, name, b):
         obj = review(b)
     elif name in FIELDS and name != "alerts":
         d = fields(name, b)
+        validate_state(name, d)
         if name == "users":
             username = require(b, "username")
             if not re.fullmatch("[A-Za-z0-9._-]{2,64}", username):
@@ -300,6 +386,7 @@ def create(db, u, name, b):
                     "owner": "",
                     "severity": "medium",
                     "tasks": [],
+                    "completed_tasks": [],
                     "lessons": "",
                     "event_ids": [],
                     "alert_ids": [],
@@ -322,6 +409,7 @@ def change(db, u, name, obj, b):
         raise HTTPException(405, "Read only")
     d = fields(name, b)
     actor = u.username
+    validate_state(name, {**obj.data, **d})
     if name == "rules" and d.get("enabled") and obj.data["kind"] == "yara":
         current = [
             r.data for r in db.scalars(select(Rule)) if r.data["kind"] == "yara" and r.id != obj.id
@@ -338,6 +426,10 @@ def change(db, u, name, obj, b):
         d = {**obj.data, **d}
         obj.value = indicator(d)
     if name == "assets" and "host" in d:
+        if obj.host != require(d, "host") and db.scalar(
+            select(Event.id).where(Event.host == obj.host).limit(1)
+        ):
+            raise HTTPException(409, "Cannot rename a host with recorded observations")
         obj.host = d["host"] = require(d, "host")
     if name == "alerts":
         if d.get("severity", obj.data["severity"]) != obj.data["severity"]:
@@ -387,6 +479,74 @@ def view(db, obj):
     return d
 
 
+def detail(db, obj):
+    result = view(db, obj)
+    if isinstance(obj, Asset):
+        result["event_count"] = db.scalar(
+            select(func.count()).select_from(Event).where(Event.host == obj.host)
+        )
+        result["open_alerts"] = db.scalar(
+            select(func.count())
+            .select_from(Alert)
+            .where(
+                Alert.data["host"].as_string() == obj.host,
+                Alert.data["status"].as_string().not_in(["Resolved", "False Positive"]),
+            )
+        )
+        result["incident_ids"] = list(
+            db.scalars(
+                select(CaseEvent.incident_id)
+                .join(Event)
+                .where(Event.host == obj.host)
+                .distinct()
+                .limit(100)
+            )
+        )
+        result["monitoring"] = "Last observation only" if result["last_event"] else "Never observed"
+    if isinstance(obj, Incident):
+        result["hosts"] = list(
+            db.scalars(
+                select(Event.host)
+                .join(CaseEvent)
+                .where(CaseEvent.incident_id == obj.id)
+                .distinct()
+                .order_by(Event.host)
+            )
+        )
+        result["evidence_ids"] = list(
+            db.scalars(select(Evidence.id).where(Evidence.incident_id == obj.id))
+        )
+    if isinstance(obj, Event):
+        result["alert_ids"] = list(db.scalars(select(Link.alert_id).where(Link.event_id == obj.id)))
+        result["related_ids"] = (
+            list(
+                db.scalars(
+                    select(Event.id)
+                    .where(
+                        Event.host == obj.host, Event.id != obj.id, Event.timestamp <= obj.timestamp
+                    )
+                    .order_by(Event.timestamp.desc(), Event.id.desc())
+                    .limit(8)
+                )
+            )
+            if obj.host != "unknown"
+            else []
+        )
+    return result
+
+
+def manifest(obj):
+    receipt = {k: obj.data[k] for k in ("size", "sha256", "sha512", "source", "owner", "custody")}
+    receipt.update(
+        schema="sentinel-custody-1",
+        incident_id=obj.incident_id,
+        evidence_id=obj.id,
+        chain_head=receipt["custody"][-1]["signature"],
+    )
+    receipt["checksum_sha256"] = signed("", receipt)
+    return receipt
+
+
 def custody(obj, action, actor, **extra):
     chain = obj.data["custody"]
     record = dict(
@@ -414,6 +574,18 @@ def verify(obj, actor):
             and item.get("incident_id") == obj.incident_id
             and item.get("evidence_id") == obj.id
         )
+    owner = chain[0].get("actor") if chain else None
+    for item in chain[1:]:
+        if item.get("action") == "transfer":
+            intact &= item.get("previous") == owner
+            owner = item.get("owner")
+        elif item.get("action") != "verify":
+            intact = False
+    intact &= (
+        owner == obj.data["owner"] and bool(chain) and chain[0].get("source") == obj.data["source"]
+    )
+    if not re.fullmatch("[0-9a-f]{48}", obj.blob):
+        intact = False
     path = DATA / obj.blob
     valid = bool(
         intact
@@ -422,6 +594,8 @@ def verify(obj, actor):
         and path.stat().st_size == obj.data["size"]
         and digest(path.read_bytes()) == obj.data["sha256"]
     )
+    if valid:
+        valid = analysis.hashes(path.read_bytes())["sha512"] == obj.data["sha512"]
     custody(obj, "verify", actor, valid=valid)
     obj.data = {**obj.data, "valid": valid}
     return obj.view()

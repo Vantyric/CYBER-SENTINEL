@@ -2,7 +2,6 @@ import csv
 import html
 import io
 import json
-import statistics
 from collections import Counter
 from datetime import UTC, datetime, timedelta
 
@@ -37,11 +36,17 @@ def stamp(value):
     return t.astimezone(UTC).isoformat(timespec="microseconds")
 
 
-def search(db, name, args, limit=None):
+def search(db, name, args, limit=None, *, selected_ids=None):
     cls = model(name)
     q = select(cls)
+    if selected_ids is not None:
+        q = q.where(cls.id.in_(selected_ids))
     column = cls.timestamp if cls == Event else cls.created_at
-    if args.get("hours"):
+    if args.get("since") and args.get("until") and stamp(args["since"]) >= stamp(args["until"]):
+        raise ValueError("Time window is reversed")
+    if args.get("hours") and int(args["hours"]) != 0:
+        if not 1 <= int(args["hours"]) <= 87600:
+            raise ValueError("Invalid hours")
         q = q.where(column >= period(args["hours"]))
     if args.get("since"):
         q = q.where(column >= stamp(args["since"]))
@@ -70,7 +75,10 @@ def search(db, name, args, limit=None):
         ]
     )
     filters = [(k, args[k]) for k in fields if args.get(k)]
-    for word in args.get("q", "")[:400].split()[:12]:
+    words = args.get("q", "").split()
+    if len(words) > 12:
+        raise ValueError("Use at most twelve search terms")
+    for word in words:
         k, sep, v = word.partition(":")
         if sep and k in fields:
             filters.append((k, v))
@@ -139,9 +147,7 @@ def overview(db, hours):
         if state not in ["Resolved", "False Positive"]:
             opened += n
     closed = count(db, Incident, Incident.data["status"].as_string() == "Closed")
-    times = [
-        float(v) for v in db.scalars(select(Alert.data["minutes"].as_float())) if v is not None
-    ]
+    mean = db.scalar(select(func.avg(Alert.data["minutes"].as_float())))
     techniques = sorted(
         {
             r.data["technique"]
@@ -157,7 +163,7 @@ def overview(db, hours):
         active=count(db, Incident) - closed,
         closed=closed,
         assets=count(db, Asset),
-        mean_minutes=round(statistics.mean(times), 1) if times else None,
+        mean_minutes=round(float(mean), 1) if mean is not None else None,
         sources=dict(sources.most_common()),
         severity=severity,
         top_rules=dict(titles.most_common(8)),
