@@ -105,6 +105,66 @@
     "sha256": "4b2bce6d00f1ec184cd91822c676556b9acd0d99ad3bf5c43a8d2b4a09426645"
   },
   {
+    "path": "benchmarks/stable/after.json",
+    "bytes": 1832,
+    "sha256": "dffb72da9937fdabd218a28d79c619cae8fd964c3ffebb731521b3e643b20bac"
+  },
+  {
+    "path": "benchmarks/stable/before.json",
+    "bytes": 1842,
+    "sha256": "6f104c131608e2b72ab63cb7f1eef188b7c90e6d77ee22522c95acf6832472d1"
+  },
+  {
+    "path": "benchmarks/stable/browser-after.json",
+    "bytes": 1470,
+    "sha256": "1698f84450f7b995593ef0c812fcabc0c15d82c8ad83803bf8a1678de776507f"
+  },
+  {
+    "path": "benchmarks/stable/browser-before.json",
+    "bytes": 1473,
+    "sha256": "57b665426a17fbc51694cae79f72de312536b958e3e70563f9257b9fea8f14f9"
+  },
+  {
+    "path": "benchmarks/stable/browser.txt",
+    "bytes": 2718,
+    "sha256": "6d9596ad7080b966a427eb0d1f8a0db5f2304a68db8b1a81e4a5708800d4d721"
+  },
+  {
+    "path": "benchmarks/stable/checks.txt",
+    "bytes": 3911,
+    "sha256": "614a2171392d8e96eb7b7b1e7783296f1822ceeb923e6c36e6f6ceae1eb11060"
+  },
+  {
+    "path": "benchmarks/stable/disconnect.json",
+    "bytes": 190,
+    "sha256": "a830f9785cd1bd85f89b9b8fc222061dbac618c8f5213dd9db1a654c143d99bb"
+  },
+  {
+    "path": "benchmarks/stable/lifecycle.json",
+    "bytes": 192,
+    "sha256": "62a089ba451139848d312ad8e202d814005eededc8cb4e9da8015564f0989905"
+  },
+  {
+    "path": "benchmarks/stable/portfolio.json",
+    "bytes": 1589,
+    "sha256": "a24992f56d5966f8105e1c51017b59495633ca681316a1f794ec0a8eb6ef4bfa"
+  },
+  {
+    "path": "benchmarks/stable/postgres.json",
+    "bytes": 727,
+    "sha256": "7506d67a0569fb4b913650d5e4c5b40b2650c3073d9adda02c30a299cd8d5be9"
+  },
+  {
+    "path": "benchmarks/stable/recovery.json",
+    "bytes": 994,
+    "sha256": "43328b0365b17e91a10cb89086fab3d3c2f901f8912b017a4fb7e576138c6981"
+  },
+  {
+    "path": "benchmarks/stable/rules.json",
+    "bytes": 6705,
+    "sha256": "3b5cbe8e6308750759412cfdbd66e654df9de59f1705b2d05271e9d3937e0a4d"
+  },
+  {
     "path": "benchmarks/ui-baseline.txt",
     "bytes": 2163,
     "sha256": "b29aaa60ecdfb58e36098b88b895738066a17ada615e3f5df710507d9ae5cd6b"
@@ -141,18 +201,18 @@
   },
   {
     "path": "docs/DEPENDENCIES.csv",
-    "bytes": 14605,
-    "sha256": "1bbf375021a351d0ed02d557e10cbb1e0937ebf27d5e5c83c7e85cdbc868c894"
+    "bytes": 14439,
+    "sha256": "b2bb72e56032d34fd66977afffc8fda68f4c185db1017de47625a842296b813e"
   },
   {
     "path": "docs/openapi.json",
-    "bytes": 37569,
-    "sha256": "a567c654e218ac2c4a43abfc433900ce694d26f7c433833730edfa8136ec7006"
+    "bytes": 47288,
+    "sha256": "1dcb52104f0b0c47ca2bf8b559157556f5c9b921814429746e2f5df25e77ac7f"
   },
   {
     "path": "docs/sbom.cdx.json",
-    "bytes": 61898,
-    "sha256": "a261bac28baece1c0c8ebf28dd611c3b059cb2c4824a61021616a56ae10dbde9"
+    "bytes": 62171,
+    "sha256": "5718e24f7c34819b367499d4d9fbf2672669815c328ab8f11f86146e4c5be275"
   },
   {
     "path": "screenshots/alerts.png",
@@ -161,8 +221,8 @@
   },
   {
     "path": "screenshots/arabic-light.png",
-    "bytes": 273222,
-    "sha256": "b86d553a9b1044fff282a08e9b17753dea2940d043b33c6c679e6ce32d688ab1"
+    "bytes": 273630,
+    "sha256": "8027d78aa24d318b3147157f4fec14036b44f1997a4b923e5058c9b1a32160b1"
   },
   {
     "path": "screenshots/assets.png",
@@ -255,6 +315,11 @@
     "sha256": "1479018412583be07069677de53f9afda16bc622f85674144a7fac46238bf5b2"
   },
   {
+    "path": "screenshots/lab-v1.png",
+    "bytes": 184904,
+    "sha256": "3a2d5b3ea378a4301a5f083bd62104ceb72750e832c6631d402c0bb028f9878a"
+  },
+  {
     "path": "screenshots/lab.png",
     "bytes": 75380,
     "sha256": "4d35b22b6a3996c49e522210b5a9662b9152f38189bc1b90da272b4b60d5ece8"
@@ -276,13 +341,18 @@
   },
   {
     "path": "screenshots/overview.png",
-    "bytes": 292457,
-    "sha256": "521fce148a60305b40f0dd2842432d4c96cfac59b0eff042d00a6e9c4504ca2c"
+    "bytes": 292580,
+    "sha256": "49e28ba13b425de3dfed8dc27cc206e6a7c9e8edd31552cb26f6c47a20fd3ee5"
   },
   {
     "path": "screenshots/reports.png",
     "bytes": 129726,
     "sha256": "94f8653ef55d066397183a2cd255ba109bb49bdf6129d9319cde613e3981dbf2"
+  },
+  {
+    "path": "screenshots/retention-v1.png",
+    "bytes": 80771,
+    "sha256": "f982d8440b799831f906ca1e3a107bad545f951c4dc45eaf19bb13406eaddf64"
   },
   {
     "path": "screenshots/rules.png",

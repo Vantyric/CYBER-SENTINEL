@@ -1,5 +1,7 @@
 # Internal candidate assessment
 
+Local 1.0 uses the [acceptance ledger](CLOSURE.md), testing on the release tree and external CI receipts. The following score and deductions belong to RC2 only. They are historical and have no role in the current release decision.
+
 The table below records RC2. The RC3 reliability work is described in [RELIABLE-IMPORTS.md](RELIABLE-IMPORTS.md) and [TEST-RESULTS.md](TEST-RESULTS.md). It has not been assigned a new numerical score. A test count or coverage percentage is not a percentage of project completion; the remaining release gates still apply.
 
 The baseline scored 77/100. This rubric evaluates a local learning project, with scores assigned by the implementers. It cannot establish detection accuracy, employment experience, admissibility or production readiness.

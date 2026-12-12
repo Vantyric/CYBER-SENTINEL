@@ -1,6 +1,6 @@
 # Reliable local imports and late evidence
 
-This document describes **v1.0.0-rc.3**. Consult [test results](TEST-RESULTS.md) and the release receipt for evidence tied to a particular commit.
+This contract covers **v1.0.0**, continuing the RC3 queue model. Consult [test results](TEST-RESULTS.md) and the release receipt for evidence tied to a particular commit.
 
 The implementation is in [jobs.py](../backend/jobs.py), [the HTTP routes](../backend/main.py), [the ingestion pipeline](../backend/pipeline.py) and [the browser import client](../frontend/src/importer.ts). The synchronous `/api/v1/ingest` route remains available for existing clients. The Events import dialog uses the background job route described here.
 
@@ -107,3 +107,9 @@ The relevant executable contracts are [job API tests](../tests/test_import_jobs.
 ### Recovery order and progress compatibility
 
 Startup commits the recovered attempt states and audit entries before removing terminal or orphaned inputs. If this commit fails, startup fails and the required files remain for the next run. Unknown outcomes retain their saved input. The legacy token progress endpoint reflects the owner's background stages, including queued and cancelled. Use the job endpoint for its complete terminal status. An invalid receipt, conflicting identifiers or a server-side failure during acceptance leaves the browser uncertain until history can be checked.
+
+## Connection loss and limited storage checks
+
+On a disposable PostgreSQL cluster, [the disconnection drill](../scripts/postgres_disconnect.py) closed the psycopg client connection with six uncommitted events. No partial rows remained, one retry committed six events and replay counted six duplicates. This exercises a real client disconnect before commit. Lost commit acknowledgements are separate injected SQLite tests. Synthetic operating-system errors reproduce out-of-space, denied and failed atomic queue writes, including a checkpoint failure after processing began. No host volume was filled. See [checks](TEST-RESULTS.md).
+
+Authorization of an accepted job belongs to its original account. Work on shared observations can enrich a case through system detection. It does not grant the submitter access to that case, its timeline, attachments or reports. Transfers and case report reads are synchronous and rechecked under the current grant policy.

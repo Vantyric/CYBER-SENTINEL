@@ -1,4 +1,10 @@
-# Cyber Sentinel reliability candidate · v1.0.0-rc.3
+# Cyber Sentinel v1.0.0 · local learning and investigation
+
+The release builds on 3a44299. See [case permissions](docs/PERMISSION-MATRIX.md), [evidence signatures](docs/SIGNING.md), [manual retention](docs/RETENTION.md), [training](docs/TRAINING-LAB.md) and the [Arabic Mac guide](docs/MAC.ar.md). The runtime keeps Alembic revision 003. Stop the old service, preserve a verified operational snapshot and restore beside the original. Managers must assign access to legacy cases. Older reports without a source ledger remain restricted to administrators. The ten-card lab upgrades explicitly.
+
+Review [checks](docs/TEST-RESULTS.md) and [limits](docs/KNOWN-LIMITATIONS.md). The external release receipt supplies the final commit, tree, CI and archive verification. Keep original evidence, operational backups, signing keys and independent trust records outside the source archives.
+
+## Previous candidate · v1.0.0-rc.3
 
 This candidate adds saved background imports and improves evidence handling when logs arrive late. Accepted jobs can be followed after a page reload, cancelled cooperatively, or replayed from a verified private input after service restart. Processing stages are distinct from upload progress. Uncertain transaction acknowledgements preserve either the committed outcome or the input needed for recovery.
 

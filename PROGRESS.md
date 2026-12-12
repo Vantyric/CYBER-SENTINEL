@@ -32,3 +32,7 @@ Fixed premature cleanup, inaccurate token progress, invalid queue metadata and a
 ## Checkpoint 8 · Published RC3 and separate follow-up
 
 [PR #1](https://github.com/Vantyric/CYBER-SENTINEL/pull/1) passed [its five jobs](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/48984637589) and merged at 2917308b356335d34691a107ace90fecd59e919a. The [main run](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/48985006095) passed all five jobs. Restored and rebuilt 189 tracked files at tree 6bebda20fa0fd1c371a761399b0fed3bb108ba77. All seven RC3 release assets matched their local digests. The branch development/rc3-follow-up starts from that release. It adds scoped localization, two synthetic profiles, replay boundary tests, a short-page search optimization and an executable capability report. See [priorities](docs/DEVELOPMENT-ROADMAP.md). The RC3 artifacts are unchanged.
+
+## 1.0 local delivery
+
+Started from 3a44299 on development/local-stable. Built in a separate clone. Preserved the prior working environment and published candidate history. [Closure ledger](docs/CLOSURE.md) and [test results](docs/TEST-RESULTS.md) distinguish measured scope from out-of-scope environments. Final Git and delivery checks are recorded in the matching release assets.

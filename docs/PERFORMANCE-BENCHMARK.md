@@ -1,5 +1,30 @@
 # Professional edition measurements
 
+## Matched local release workload
+
+[Baseline](../benchmarks/stable/before.json) at 3a44299 and [new implementation](../benchmarks/stable/after.json) on the same Apple M4 Pro, 24 GiB, macOS 27.2.1 arm64, Python 3.13.14, Node 24.22.3. Run `uv run --frozen python -m scripts.local_probe` from the project root. To repeat the baseline, launch that same script with an absolute path from a clean 3a44299 source directory. The script chooses its current directory as the import root. Synthetic on-disk SQLite with WAL, FastAPI TestClient, 2,625 starting events, three completed 5,000-row files and three cancelled jobs. Final count 17,625. One module-start through health sample excluding interpreter, lab creation and TestClient import. One first login, six warm logins, six submissions, three writer-contention, commit and cancellation samples, nine each for API reads and idle writes. Report writes overlap imports. They include lock wait, database work and client overhead. Polling samples completion at roughly 5 ms intervals. The first login follows health on a fresh app. These are small observations on one machine.
+
+| API operation, milliseconds | Follow-up | Local 1.0 |
+|---|---:|---:|
+| app import to health | 295.1 | 257.94 |
+| first login | 23.35 | 23.57 |
+| warm login | 21.09 | 20.93 |
+| submit | 3.21 | 3.32 |
+| busy report write | 176.7 | 221.48 |
+| submit to commit observed | 286.6 | 289.92 |
+| cancel to rollback observed | 21.82 | 21.4 |
+| search | 21.43 | 21.44 |
+| page | 1.96 | 1.88 |
+| case | 1.5 | 1.57 |
+| report | 1.33 | 1.51 |
+| idle report write | 2.01 | 2.0 |
+
+macOS high-water process memory including TestClient was 261.2 and 262.0 MiB. Largest sampled workspace sizes including journals were 38.7 and 38.9 MiB. Same-input baseline and current writer waits vary with how much processing remains on concurrent submission. The increase is visible in the samples. Cancellation and reads remain responsive on this workload. There is no demonstrated need for a second writer or a change to replay semantics.
+
+**Full browser timing.** [Before](../benchmarks/stable/browser-before.json) and [after](../benchmarks/stable/browser-after.json) use three independent Chromium 160 processes, loopback Uvicorn, and three visits per process. Measure navigation through filling the login form until the first dashboard table row becomes visible. Clear cookies before each repeat. The first visits took 998, 285 and 275 ms versus 282, 180 and 184 ms. Repeated visits ranged from 128 to 165 ms versus 130 to 146 ms. The longest observation did not consistently recur. The API login alone was about 21–24 ms. Machine and browser startup, rendering, local contention and observation scheduling are part of different measurements. The data cannot assign an earlier long delay to a specific cause or establish a general speedup.
+
+## Historical measurements
+
 ## Release evidence
 
 Use the measurement file delivered with the [release](https://github.com/Vantyric/CYBER-SENTINEL/releases) and the professional edition report for candidate results. Final measurements are external to the tagged source so the measured commit can be recorded without changing it. The earlier RC1 figures below are historical.

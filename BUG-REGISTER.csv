@@ -24,3 +24,9 @@ R07,Recovery removed queue files before its outcome was durable,Prune only confi
 R08,Token progress could report completion while queued or cancelled,Resolve owner-scoped job progress,tests/test_import_jobs.py
 R09,Malformed job state could escape snapshot checks,Require an explicit terminal status for background history,tests/test_pending_backup.py
 R10,Ambiguous job identifiers and server errors could mislead the monitor,Check both identifiers and retain uncertainty on server faults,frontend/src/importer.test.ts
+V01,Case membership absent on related records,Filter sources and grants before counts and serialization,tests/test_case_access.py
+V02,Uncertain commit could unlink a committed evidence file,Verify absence via a new session,tests/test_signatures.py
+V03,Stored analysis could gain an evidence link after review,Bind preview and repeat eligibility checks,tests/test_retention.py
+V04,Search shortcut label omitted visible content,Use visible and accessible label consistently,frontend/e2e/assurance.spec.ts
+V05,Receipt outcome stayed in old locale after switching,Render from language-neutral state,frontend/e2e/assurance.spec.ts
+V06,Provider and port variants could be misinterpreted,Check channel and provider and normalize ports,tests/test_input_profiles.py

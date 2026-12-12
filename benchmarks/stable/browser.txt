@@ -1,0 +1,52 @@
+Running 12 tests using 1 worker
+✓   1 [chromium] › e2e/assurance.spec.ts:24:1 › Case access, receipt status and manual hold using English and Arabic (1.8s)
+Browser start to populated dashboard (ms) 179
+✓   2 [chromium] › e2e/console.spec.ts:50:1 › Dashboard, drill-down, command search and RTL (867ms)
+Browser start to populated dashboard (ms) 173
+overview axe findings: none
+events axe findings: none
+alerts axe findings: none
+incidents axe findings: none
+hunts axe findings: none
+network axe findings: none
+indicators axe findings: none
+evidence axe findings: none
+files axe findings: none
+rules axe findings: none
+assets axe findings: none
+reports axe findings: none
+lab axe findings: none
+settings axe findings: none
+✓   3 [chromium] › e2e/console.spec.ts:86:1 › Workspace views, dialogs and accessibility (4.6s)
+Browser start to populated dashboard (ms) 175
+✓   4 [chromium] › e2e/console.spec.ts:126:1 › Synthetic log → alert → case → evidence → report (1.5s)
+Browser start to populated dashboard (ms) 175
+✓   5 [chromium] › e2e/console.spec.ts:216:1 › Teaching, import recovery, custody export and reviewed hunt results (2.3s)
+Browser start to populated dashboard (ms) 175
+✓   6 [chromium] › e2e/console.spec.ts:335:1 › Mocked API · import monitor survives page reload, explains outages and requests cancellation (3.2s)
+✓   7 [webkit] › e2e/assurance.spec.ts:24:1 › Case access, receipt status and manual hold using English and Arabic (2.4s)
+Browser start to populated dashboard (ms) 157
+✓   8 [webkit] › e2e/console.spec.ts:50:1 › Dashboard, drill-down, command search and RTL (801ms)
+Browser start to populated dashboard (ms) 160
+overview axe findings: none
+events axe findings: none
+alerts axe findings: none
+incidents axe findings: none
+hunts axe findings: none
+network axe findings: none
+indicators axe findings: none
+evidence axe findings: none
+files axe findings: none
+rules axe findings: none
+assets axe findings: none
+reports axe findings: none
+lab axe findings: none
+settings axe findings: none
+✓   9 [webkit] › e2e/console.spec.ts:86:1 › Workspace views, dialogs and accessibility (5.4s)
+Browser start to populated dashboard (ms) 156
+✓  10 [webkit] › e2e/console.spec.ts:126:1 › Synthetic log → alert → case → evidence → report (2.0s)
+Browser start to populated dashboard (ms) 153
+✓  11 [webkit] › e2e/console.spec.ts:216:1 › Teaching, import recovery, custody export and reviewed hunt results (2.7s)
+Browser start to populated dashboard (ms) 160
+✓  12 [webkit] › e2e/console.spec.ts:335:1 › Mocked API · import monitor survives page reload, explains outages and requests cancellation (3.2s)
+12 passed (31.5s)

@@ -1,0 +1,69 @@
+{
+  "engine": "Chromium 160",
+  "profile": "3 processes x fresh dashboard plus two repeated logins",
+  "measurements": [
+    {
+      "launch": 1,
+      "round": 1,
+      "launch_to_page_ms": 127,
+      "navigation_to_table_ms": 282,
+      "click_to_table_ms": 206
+    },
+    {
+      "launch": 1,
+      "round": 2,
+      "launch_to_page_ms": 127,
+      "navigation_to_table_ms": 130,
+      "click_to_table_ms": 102
+    },
+    {
+      "launch": 1,
+      "round": 3,
+      "launch_to_page_ms": 127,
+      "navigation_to_table_ms": 132,
+      "click_to_table_ms": 107
+    },
+    {
+      "launch": 2,
+      "round": 1,
+      "launch_to_page_ms": 92,
+      "navigation_to_table_ms": 180,
+      "click_to_table_ms": 110
+    },
+    {
+      "launch": 2,
+      "round": 2,
+      "launch_to_page_ms": 92,
+      "navigation_to_table_ms": 130,
+      "click_to_table_ms": 105
+    },
+    {
+      "launch": 2,
+      "round": 3,
+      "launch_to_page_ms": 92,
+      "navigation_to_table_ms": 134,
+      "click_to_table_ms": 110
+    },
+    {
+      "launch": 3,
+      "round": 1,
+      "launch_to_page_ms": 90,
+      "navigation_to_table_ms": 184,
+      "click_to_table_ms": 110
+    },
+    {
+      "launch": 3,
+      "round": 2,
+      "launch_to_page_ms": 90,
+      "navigation_to_table_ms": 146,
+      "click_to_table_ms": 109
+    },
+    {
+      "launch": 3,
+      "round": 3,
+      "launch_to_page_ms": 90,
+      "navigation_to_table_ms": 132,
+      "click_to_table_ms": 108
+    }
+  ]
+}

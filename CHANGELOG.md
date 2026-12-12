@@ -1,6 +1,13 @@
 # Changes
 
-## Unreleased · +followup.1
+## v1.0.0 · 2026-12-12
+
+- Case membership and source-aware snapshots. Manual protected retention with holds, paired recovery snapshots and audit receipts.
+- Independent encrypted-key signing and verification for custody receipts. Safer cleanup after lost evidence commit replies.
+- Thirty bilingual exercises, visible context limits and stale-report notices. Broader generated input and dialect validation.
+- Side-by-side Mac upgrade and tested PostgreSQL disconnection, queue storage errors and process interruption. Schema remains 003. See [limits](docs/KNOWN-LIMITATIONS.md).
+
+## Historical main build · +followup.1
 
 Adds import diagnostic localization, bounded EVTX variation, late arrival boundary checks, a rule coverage probe and a faster short-page path. [Practice guide](docs/AFTER-RC3.md).
 

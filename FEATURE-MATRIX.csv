@@ -1,5 +1,5 @@
 feature,status,evidence
-Local investigation workspace,PARTIALLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+Local investigation workspace,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt
 Runtime targets,PARTIALLY_IMPLEMENTED,docs/TEST-RESULTS.md
 Coordinated internal review,FULLY_IMPLEMENTED,benchmarks/ui-review.md
 Defensive boundaries,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
@@ -30,7 +30,7 @@ YARA,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
 Configuration reviews,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
 Opt-in statistics,EXPERIMENTAL,benchmarks/backend.txt
 Report snapshots,PARTIALLY_IMPLEMENTED,benchmarks/portfolio-check.txt
-Ten training exercises,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+Thirty training exercises,FULLY_IMPLEMENTED,tests/test_training.py
 Accounts and roles,FULLY_IMPLEMENTED,benchmarks/backend.txt
 Administration,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
 REST and OpenAPI,PARTIALLY_IMPLEMENTED,docs/openapi.json
@@ -73,3 +73,12 @@ Import byte-offset resume,NOT_IMPLEMENTED,docs/RELIABLE-IMPORTS.md
 Process-loss replay on SQLite,FULLY_IMPLEMENTED,tests/test_import_process.py
 Pending PostgreSQL snapshots and restores,FULLY_IMPLEMENTED,benchmarks/rc3/recovery.json
 Keyboard job reattachment,FULLY_IMPLEMENTED,benchmarks/rc3/ui1.txt
+Case grants and source rechecks,FULLY_IMPLEMENTED,tests/test_case_access.py
+Independent Ed25519 receipt,FULLY_IMPLEMENTED,tests/test_signatures.py
+Manual retention with holds,FULLY_IMPLEMENTED,tests/test_retention.py
+Cooperative rollback after disconnect,FULLY_IMPLEMENTED,benchmarks/stable/disconnect.json
+Replay limits and report freshness,FULLY_IMPLEMENTED,tests/test_replay_scope.py
+Reader profiles and dialects,FULLY_IMPLEMENTED,benchmarks/stable/rules.json
+Bilingual local workflow,FULLY_IMPLEMENTED,benchmarks/stable/browser.txt
+Local timing,FULLY_IMPLEMENTED,docs/PERFORMANCE-BENCHMARK.md
+Side-by-side Mac recovery,FULLY_IMPLEMENTED,benchmarks/stable/checks.txt
