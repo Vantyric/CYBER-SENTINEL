@@ -25,7 +25,30 @@ The fixture yields six frames, 408 captured bytes over five seconds, two DNS obs
 | protocols | One best-effort label per frame. DNS, HTTP and TLS labels replace transport labels when recognized. |
 | endpoints | Up to 100 IPs ranked by source and destination appearances combined. |
 | flows | Up to 2,048 entries ranked by captured bytes, grouped by direction, ports and displayed protocol. A reversed pair is a separate entry. |
-| truncated | At least one of the three output lists was limited. Totals use all accepted frames. |
+| tcp_streams | Up to 512 reconstructed directions, largest observed unique byte counts first. |
+| truncated | At least one output list was limited. Totals use all accepted frames. |
+
+## Bounded TCP reassembly
+
+[The TCP accumulator](../backend/tcp.py) works from TCP segments regardless of the application label assigned to individual frames. It groups each direction by addresses and ports. A new SYN with a different starting number or after closure begins a new group for that tuple. An identical opening SYN during an open group is treated as a duplicate. The opposite direction has its own group. The lab fixture contains three directions, with the two HTTP segments forming one contiguous 37-byte observed range.
+
+Sequence offsets follow the modular arithmetic described in [RFC 9293](https://www.rfc-editor.org/rfc/rfc9293.html#section-3.4). SYN occupies one position. Only captured data bytes contribute to the byte total. Offsets are measured relative to the opening segment in a signed half-space. The analyzer sorts segments by offset, joins contiguous ranges and counts gaps without allocating missing space. The earlier starting offset wins an overlap, with capture order breaking ties. A conflict counts a repeated byte position whose observed value differs from the retained byte. This local convention cannot reconstruct the exact receiving host's overlap policy.
+
+The report exposes metadata only. An in-memory prefix of up to 16 contiguous bytes can supply an allowlisted HTTP method or version, or a TLS record header hint, including a header split across segments. Missing bytes are never interpolated. Conflicts or ambiguous sequence ranges suppress stream inference. No reconstructed content, request targets, credential fields, cookies, raw sequence numbers or payload digests are returned. Evidence copies are handled separately.
+
+| Metric | How to read it |
+|---|---|
+| segments, unique_bytes | Observed TCP segments including control packets, and data bytes counted once per covered position |
+| overlap_bytes, conflicting_bytes | Repeated positions encountered, and the subset that differs |
+| gap_count, missing_bytes | Number and total size of observed holes between ranges, including a known initial gap after a SYN |
+| out_of_order | Payload segments starting before the largest earlier starting offset. Retransmission can contribute |
+| opening_seen, closing_seen | SYN and FIN or RST observed in that direction |
+| state | A warning for ambiguous offsets, conflict, gaps or clipped data, or a contiguous observed range or empty control traffic |
+| tcp_stream_count, tcp_streams_truncated | Count before the 512-row display cap and whether that cap was applied |
+
+A contiguous observation does not prove complete capture. Missing handshakes, mid-session starts, reordered connection setup, tuple reuse without an observed SYN, lost tails and spans beyond half the sequence space prevent reliable session reconstruction. IPv4 fragments, IPv6 extension chains and encrypted payloads are not reconstructed or decrypted. The implementation does not model ACKs, validate checksums or emulate a complete TCP endpoint.
+
+Run `uv run pytest tests/test_pro_analysis.py -k "tcp or reassembly or overlap or gap or syn"` for local synthetic split headers, retransmissions, conflicts, gaps, wraparound, connection reuse and privacy checks.
 
 ## Format and privacy limits
 

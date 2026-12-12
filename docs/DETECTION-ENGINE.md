@@ -16,14 +16,22 @@
 | CS-008 | Low | SHA-256 of the ASCII bytes `CYBER SENTINEL TEST` without newline | Harmless test string |
 | CS-009 | High | Suricata `alert` at high or critical severity | Sensor false positive |
 | CS-010 | Medium | `security_change` | Approved policy deployment |
+| CS-011 | Medium | Three distinct accounts with failures from one client to one host in 120 seconds inclusive | Shared terminal or gateway |
+| CS-012 | High | An account change within 900 seconds after a strictly earlier successful sign-in for the same host and username | Approved account maintenance |
 
 The authentication key combines host, source IP and username. All three are required. Events are ordered by UTC occurrence time and then local row ID. Each sign-in success clears that group's failure history. CS-001 reports the five triggering failures and suppresses another signal for the group through the next 300 seconds. CS-002 reports the three most recent qualifying failures plus the success. A tie with the success cannot prove temporal precedence.
 
 CS-005 only considers expected hosts with observed history through the evaluation time. No signal means nothing about live connectivity. No background timer is implied. CS-006 indexes canonical IP addresses, case-folded domains without a final period, case-folded hashes, and HTTP(S) URLs with lowercased authority but exact path. It compares both endpoint addresses and the corresponding explicit event fields. Multiple fields matching one event share a finding. The engine performs no lookups, DNS requests or URL visits. Omit credentials, fragments and query strings from URL indicators.
 
+CS-011 tracks the latest failure for each account. After a match it suppresses further findings for that host and client for 120 seconds inclusive. A repeat from one account updates its time without adding another account. The finding cites the three most recent distinct accounts. An unknown host, missing client address or empty username cannot qualify.
+
+CS-012 keeps the newest successful sign-in at each of the last two distinct times for a host and account, so an exact tie cannot hide a qualifying earlier record. It links a change to the closest qualifying sign-in. A username might describe a change target or a signed-in user, depending on the source. Analysts must inspect the original event context before attributing responsibility.
+
+New alerts store the rule version and occurrence bounds of the supporting records. Earlier alerts from RC1 keep their original history. Startup adds missing built-in rule IDs and preserves operator activation choices.
+
 ## Replay boundaries
 
-During batch correlation the database selects the current import plus up to 5,000 most recently inserted authentication events. A replay without a batch uses at most the latest 25,000 inserted records. The latest non-future record for each of up to 200 expected hosts supplements either selection. Large windows can miss older context, especially for late data. A snapshot sorts by event time before detection. Duplicate fingerprints within the snapshot are skipped. Alert identity is a hash of rule ID, version and triggering event fingerprint, with local row ID as a fallback. A changed trigger can produce a new alert. A later replay does not silently overwrite prior analyst history. Check the linked events before merging findings. The ingestion pipeline caps the event × rule product at 1,500,000 and rejects runs with over 10,000 matches.
+During batch correlation the database selects the current import plus up to 5,000 most recently inserted login failures, login successes and account changes outside that import. A replay without a batch uses at most the latest 25,000 inserted records. The latest non-future record for each of up to 200 expected hosts supplements either selection. Large windows can miss older context, especially for late data. A snapshot sorts by event time before detection. Duplicate fingerprints within the snapshot are skipped. Alert identity is a hash of rule ID, version and triggering event fingerprint, with local row ID as a fallback. A changed trigger can produce a new alert. A later replay does not silently overwrite prior analyst history. Check the linked events before merging findings. The ingestion pipeline caps the event × rule product at 1,500,000 and rejects runs with over 10,000 matches.
 
 ## Educational ATT&CK mapping
 
@@ -31,17 +39,38 @@ The labels below were reviewed against [MITRE ATT&CK® Enterprise v20.1, release
 
 | Rule | Technique | Tactic | Basis and limitation |
 |---|---|---|---|
-| CS-001 | [T1110 Brute Force](https://attack.mitre.org/techniques/T1110/) | Credential Access | Repeated failures could reflect guessing. A threshold cannot establish intent. |
+| CS-001, CS-011 | [T1110 Brute Force](https://attack.mitre.org/techniques/T1110/) | Credential Access | Repeated failures could reflect guessing. A threshold cannot establish intent. |
 | CS-002, CS-003 | [T1078 Valid Accounts](https://attack.mitre.org/techniques/T1078/) | Initial Access | Review suspicious successful access or an explicitly labeled lab example. Neither verifies account misuse. |
-| CS-004 | [T1098 Account Manipulation](https://attack.mitre.org/techniques/T1098/) | Persistence | Account modifications merit checking for persistent access. Routine changes also match. |
+| CS-004, CS-012 | [T1098 Account Manipulation](https://attack.mitre.org/techniques/T1098/) | Persistence | Account modifications merit checking for persistent access. Routine changes also match. |
 
 ## Local Sigma subset
 
-See the [Sigma 2.1.0 specification](https://sigmahq.io/sigma-specification/specification/sigma-rules-specification.html) and [modifier reference](https://sigmahq.io/sigma-specification/specification/sigma-appendix-modifiers.html). This application implements a restricted dialect. Start with [the sample rule](../sample-data/log-sigma.yml) and [six synthetic SSH records](../sample-data/log-ssh.txt). Expect five matches for the custom rule, one CS-001 and one CS-002. The preview endpoint tests the bundled 24-hour lab separately, where 40 failures match this sample. A single-rule probe cannot measure recall.
+See the [Sigma 2.1.0 specification](https://sigmahq.io/sigma-specification/specification/sigma-rules-specification.html) and [modifier reference](https://sigmahq.io/sigma-specification/specification/sigma-appendix-modifiers.html). This application implements a restricted dialect. Start with [the sample rule](../sample-data/log-sigma.yml) and [six synthetic SSH records](../sample-data/log-ssh.txt). Expect five matches for the custom rule, one CS-001 and one CS-002. The preview endpoint tests the bundled 24-hour lab separately. Its qualifying events differ from the six-line SSH exercise. A single-rule probe cannot measure recall.
 
-* Require a title, a logsource map and a detection map with 1–12 named selection maps plus a condition. Use `logsource: {}` for all events. Our exact case-insensitive bindings are product → source_type, category → event_type and service → process_name. Every supplied binding must match.
-* Within a selection, all field tests must match. Lists of up to 16 literal values use OR. String operations support equality, `contains`, `startswith` and `endswith` after Unicode case folding. Numeric `gt`, `gte`, `lt` and `lte` apply to ports and bytes_out. Missing fields fail that test. Combine selection names with parentheses, `not`, `and` and `or` in descending precedence.
-* Supported fields are host, source_type, event_type, severity, event_code, message, source_ip, destination_ip, username, process_name, file_hash, domain, url, source_port, destination_port and bytes_out. See `_ALIASES` for Windows-style aliases. Regexes, wildcards, chained modifiers, aggregation, keyword selections, placeholders, general Sigma correlations and external taxonomy translation are unsupported.
+* Require a title, a logsource map and a detection map with 1–12 named selections plus a condition. Each selection may be one field map or a list of 1–8 alternative maps. Each map allows 1–12 fields. Use `logsource: {}` for all events. Our exact case-insensitive bindings are product → source_type, category → event_type and service → process_name. Every supplied binding must match.
+* Within a selection, all field tests must match. Lists of up to 16 literal values use OR. String operations support equality, `contains`, `startswith` and `endswith` after Unicode case folding. Numeric `gt`, `gte`, `lt` and `lte` apply to ports and bytes_out. Missing fields fail that test. `exists` evaluates presence of a normalized key, including a key carrying null or an empty string. Normalization usually inserts optional keys even when absent from the original input.
+* `cidr` supports valid IPv4 and IPv6 network prefixes on source_ip or destination_ip with no host bits set. `cased` preserves case for equality or text tests. `all` requires at least two list entries and changes OR to AND. These two modifiers may accompany a single text operator, as in `message|contains|all|cased`. Numeric, existence and address operations must stand alone.
+* Combine selection names with parentheses, `not`, `and` and `or` in descending precedence. `1 of select_*` or `all of select_*` expand to OR or AND over matching names. A prefix must start with a letter, end in one star, and select at least one name. The parser limits input to 64 tokens and expanded programs to 120 instructions. The unrestricted `of them` form remains unsupported.
+* Supported fields are host, source_type, event_type, severity, event_code, message, source_ip, destination_ip, username, process_name, file_hash, domain, url, source_port, destination_port and bytes_out. See `_ALIASES` for Windows-style aliases. Regexes, value wildcards, arbitrary modifier chains, aggregation, keyword selections, placeholders, general Sigma correlations and external taxonomy translation are unsupported.
 * Only UTF-8 YAML up to 16 KiB is accepted. A token preflight rejects anchors, aliases, tags and directives. A string-only loader rejects duplicate keys. The condition parser emits a bounded postfix expression, interpreted without code execution. Imported rule IDs derive from the YAML bytes. A new document is a separate rule. Source defaults to author or local import. License defaults to unspecified. Review rights before sharing any rule.
 
-Run `uv run pytest tests/test_engine.py tests/test_parsers.py` to exercise positive, negative, boundary, reordering, replay and unsafe-input cases.
+### A bounded example
+
+This original training example uses only documentation addresses. Compare an event just inside the network to one outside it. Then change the username to the approved lab account.
+
+```yaml
+title: Synthetic sign-in review
+logsource: {}
+detection:
+  select_origin:
+    SourceIp|cidr: 192.0.2.0/24
+  select_signal:
+    - event_type: login_failed
+    - EventID: 4625
+  allow:
+    TargetUserName: approved-lab
+  condition: all of select_* and not allow
+level: medium
+```
+
+Run `uv run pytest tests/test_engine.py tests/test_parsers.py tests/test_pro_analysis.py` to exercise positive, negative, boundary, reordering, replay and unsafe-input cases.

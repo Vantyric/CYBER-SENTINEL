@@ -14,6 +14,8 @@ from pathlib import Path
 from scapy.layers.inet import IP, TCP, UDP
 from scapy.layers.inet6 import IPv6
 
+from .tcp import Streams
+
 MAX_BYTES = 8 * 1024**2
 MAX_PACKETS = 10_000
 MAX_FLOWS = 2_048
@@ -54,7 +56,7 @@ def _match(sources: list[str], data: bytes) -> list[str]:
         raise ValueError("YARA worker timed out") from exc
     if proc.returncode == 2:
         raise ValueError(
-            "Unsupported YARA. Use one unique rule with a single 4–128 byte ASCII literal, optional nocase and its variable as the condition"
+            "Unsupported YARA. Use one unique rule, 1–8 ASCII literals of 4–128 bytes, and a single variable or any/all/N of them"
         )
     if proc.returncode:
         raise ValueError("YARA worker unavailable or resource limit reached")
@@ -109,6 +111,8 @@ def _identify(data: bytes) -> tuple[str, dict]:
     ):
         if data.startswith(magic):
             return kind, {}
+    if data[:8] == b"ElfFile\x00" and len(data) >= 128:
+        return "Windows EVTX", {"chunks_declared": int.from_bytes(data[42:44], "little")}
     if data[:4] in PCAP_MAGIC:
         return "PCAP", {}
     if data.isascii() and not re.search(rb"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", data):
@@ -121,6 +125,39 @@ def static(data: bytes, rules: list[dict]) -> dict:
     matches = _match([r.get("definition") for r in rules if r.get("enabled", True)], data)
     entropy = -sum(p * math.log2(p) for n in Counter(data).values() if (p := n / len(data)))
     kind, metadata = _identify(data)
+    # Aggregated block entropy is evidence of local variability, not a verdict.
+    if len(data) >= 4096:
+        blocks = []
+        for offset in range(0, len(data) - 4095, 4096):
+            hist = Counter(data[offset : offset + 4096])
+            blocks.append(-sum((n / 4096) * math.log2(n / 4096) for n in hist.values()))
+        metadata.update(
+            block_size=4096,
+            full_blocks=len(blocks),
+            peak_block_entropy=round(abs(max(blocks)), 4),
+            high_entropy_blocks=sum(x >= 7.5 for x in blocks),
+        )
+    if kind == "PE":
+        table = int.from_bytes(data[60:64], "little")
+        optional = int.from_bytes(data[table + 20 : table + 22], "little")
+        start = table + 24 + optional
+        count = metadata["sections"]
+        metadata["section_table_in_bounds"] = 0 < count <= 96 and start + count * 40 <= len(data)
+        if metadata["section_table_in_bounds"]:
+            ranges = []
+            for pos in range(start, start + 40 * count, 40):
+                size, offset = struct.unpack_from("<II", data, pos + 16)
+                flags = struct.unpack_from("<I", data, pos + 36)[0]
+                ranges.append(
+                    dict(
+                        index=len(ranges) + 1,
+                        size=size,
+                        in_bounds=not size or offset + size <= len(data),
+                        executable=bool(flags & 0x20000000),
+                        writable=bool(flags & 0x80000000),
+                    )
+                )
+            metadata["section_ranges"] = ranges
     # Avoid displaying arbitrary printable content (credentials, personal data).
     words = re.findall(
         rb"(?<![\w.])(?:SENTINEL_TEST|CYBER_SENTINEL|Copyright|License|\.text|\.data|\.rodata|\.rdata|\.bss|\.rsrc|\.symtab|\.dynstr|\.strtab|\.debug_info|\.shstrtab)(?!\w)",
@@ -129,6 +166,12 @@ def static(data: bytes, rules: list[dict]) -> dict:
     findings = []
     if entropy >= 7.5 and len(data) >= 1024:
         findings.append("High byte diversity. Compressed data can also produce this result.")
+    if kind == "PE":
+        sections = metadata.get("section_ranges", [])
+        if not metadata["section_table_in_bounds"] or any(not x["in_bounds"] for x in sections):
+            findings.append("Check PE section boundaries against the original file.")
+        if any(x["executable"] and x["writable"] for x in sections):
+            findings.append("Review a PE section flagged for both writing and execution.")
     if matches:
         findings.append("Review matching literal rules. A match alone does not classify the file.")
     return {
@@ -167,7 +210,7 @@ def _metadata(body: bytes, packet: dict) -> None:
             packet.update(protocol="TLS", tls=f"record 3.{body[2]} type {body[0]}")
 
 
-def _frame(frame: bytes, link: int) -> dict:
+def _frame(frame: bytes, link: int, streams: Streams) -> dict:
     # Limit Scapy dissection to fixed headers so arbitrary protocols cannot
     # trigger recursive payload parsing. Never resolve names or replay traffic.
     packet = {
@@ -196,10 +239,12 @@ def _frame(frame: bytes, link: int) -> dict:
         packet.update(source=ipv4.src, destination=ipv4.dst, protocol="IPv4")
         if ipv4.frag or int(ipv4.flags) & 1:
             return packet
+        clipped = ipv4.len > len(frame)
         proto, segment = ipv4.proto, frame[hlen : ipv4.len]
     elif len(frame) >= 40 and frame[0] >> 4 == 6:
         ipv6 = IPv6(frame[:40])
         packet.update(source=ipv6.src, destination=ipv6.dst, protocol="IPv6")
+        clipped = 40 + ipv6.plen > len(frame)
         proto, segment = ipv6.nh, frame[40 : 40 + ipv6.plen]
     else:
         return packet
@@ -210,6 +255,7 @@ def _frame(frame: bytes, link: int) -> dict:
         if 20 <= offset <= len(segment):
             tcp = TCP(segment[:20])
             packet.update(protocol="TCP", source_port=tcp.sport, destination_port=tcp.dport)
+            streams.add(packet, tcp, segment[offset:], clipped)
             _metadata(segment[offset:], packet)
     elif proto == 17 and len(segment) >= 8:
         udp = UDP(segment[:8])
@@ -229,6 +275,7 @@ def pcap(data: bytes) -> dict:
         raise ValueError("Only classic PCAP 2.4 Ethernet and raw IP are supported")
     offset = 24
     packets, flows, endpoints, protocols = [], {}, Counter(), Counter()
+    streams = Streams()
     count = captured = 0
     first = last = None
     while offset < len(data):
@@ -240,7 +287,7 @@ def pcap(data: bytes) -> dict:
         offset += 16
         if subsec >= unit or not 0 < size <= min(snaplen, wire, len(data) - offset, 262144):
             raise ValueError("Invalid PCAP length or time")
-        packet = _frame(data[offset : offset + size], link)
+        packet = _frame(data[offset : offset + size], link, streams)
         offset += size
         count += 1
         captured += size
@@ -265,10 +312,12 @@ def pcap(data: bytes) -> dict:
             packets.append(
                 {**packet, "number": count, "timestamp": timestamp.isoformat(), "size": size}
             )
+    tcp_summary = streams.report()
     duration = (last - first) / unit if count else 0
     return {
         "size": len(data),
         "packet_count": count,
+        **tcp_summary,
         "duration": duration,
         "captured_bytes": captured,
         "bytes_per_second": round(captured / duration, 3) if duration else None,
@@ -277,7 +326,10 @@ def pcap(data: bytes) -> dict:
         "flows": sorted(flows.values(), key=lambda f: -f["bytes"])[:MAX_FLOWS],
         "flow_count": len(flows),
         "packets": packets,
-        "truncated": count > MAX_PREVIEW or len(flows) > MAX_FLOWS or len(endpoints) > 100,
+        "truncated": tcp_summary["tcp_streams_truncated"]
+        or count > MAX_PREVIEW
+        or len(flows) > MAX_FLOWS
+        or len(endpoints) > 100,
     }
 
 
@@ -298,9 +350,17 @@ def demo_pcap() -> bytes:
     ):
         src = f"192.0.2.{10 + i % 3}"
         ip = IP(src=src, dst=f"198.51.100.{port % 11 + 1}")
+        # The two HTTP messages occupy adjacent sequence ranges.
+        options = (
+            {}
+            if port == 53
+            else {"flags": "PA", "seq": 100 + (len(b"GET / HTTP/1.1\r\n\r\n") if i == 4 else 0)}
+        )
         transport = UDP if port == 53 else TCP
         frame = (
-            bytes(12) + b"\x08\x00" + bytes(ip / transport(sport=50000 + i % 3, dport=port) / body)
+            bytes(12)
+            + b"\x08\x00"
+            + bytes(ip / transport(sport=50000 + i % 3, dport=port, **options) / body)
         )
         records.append(struct.pack("<IIII", 1735689600 + i, 0, len(frame), len(frame)) + frame)
     return header + b"".join(records)

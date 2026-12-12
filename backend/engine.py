@@ -4,8 +4,9 @@ import hashlib
 import ipaddress
 import json
 import re
-from collections import defaultdict, deque
+from collections import OrderedDict, defaultdict, deque
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from urllib.parse import urlsplit
 
 import yaml
@@ -102,6 +103,20 @@ RULES = [
         "medium",
         "A policy or security setting change was recorded.",
     ),
+    _rule(
+        11,
+        "Failures across accounts",
+        "medium",
+        "Three distinct accounts recorded failed sign-ins on the same host from one client in two minutes.",
+        "T1110",
+    ),
+    _rule(
+        12,
+        "Account change after sign-in",
+        "high",
+        "An account change followed a sign-in for the same account and host within fifteen minutes.",
+        "T1098",
+    ),
 ]
 
 _FIELDS = {
@@ -196,9 +211,13 @@ def _load(text):
 
 def _condition(expr, names):
     """Parse OR, AND, NOT in increasing precedence to a tiny postfix program."""
-    if not isinstance(expr, str) or len(expr) > 512 or not re.fullmatch(r"[a-zA-Z_0-9()\s]+", expr):
+    if (
+        not isinstance(expr, str)
+        or len(expr) > 512
+        or not re.fullmatch(r"[a-zA-Z_0-9()*\s]+", expr)
+    ):
         raise ValueError("Only selection names, parentheses, and/or/not are supported")
-    tokens = re.findall(r"\w+|[()]", expr)
+    tokens = re.findall(r"\w+\*?|[()*]", expr)
     tokens.reverse()
     if len(tokens) > 64:
         raise ValueError("Condition exceeds 64 tokens")
@@ -218,6 +237,18 @@ def _condition(expr, names):
             expression()
             if not accept(")"):
                 raise ValueError("Unclosed parenthesis")
+        elif len(tokens) >= 3 and tokens[-1] in ("1", "all") and tokens[-2] == "of":
+            link = "and" if tokens.pop() == "all" else "or"
+            tokens.pop()
+            pattern = tokens.pop()
+            if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]*\*", pattern):
+                raise ValueError("Use 1 or all of a named prefix with a trailing star")
+            group = [name for name in names if name.startswith(pattern[:-1])]
+            if not group:
+                raise ValueError("No matching selection prefix")
+            program.append(group[0])
+            for name in group[1:]:
+                program.extend((name, link))
         elif tokens and tokens[-1] in names:
             program.append(tokens.pop())
         else:
@@ -238,13 +269,23 @@ def _condition(expr, names):
     expression()
     if tokens:
         raise ValueError("Unexpected condition operator")
+    if len(program) > 120:
+        raise ValueError("Expanded condition exceeds 120 instructions")
     return program
 
 
 def _predicate(key, value):
     field, _, mode = key.partition("|")
     field = _ALIASES.get(field, field)
-    if field not in _FIELDS or mode not in _COMPARISONS | _TEXT | {""} or key.endswith("|"):
+    mods = mode.split("|") if mode else []
+    if field not in _FIELDS or len(set(mods)) != len(mods) or "" in mods or key.endswith("|"):
+        raise ValueError("Unsupported Sigma field or modifier combination")
+    if mode == "exists":
+        if not isinstance(value, str) or value.lower() not in ("true", "false"):
+            raise ValueError("exists requires a boolean")
+        return [field, mode, [value.lower() == "true"]]
+    operations = set(mods) - {"all", "cased"}
+    if mode not in _COMPARISONS | {"cidr"} and (len(operations) > 1 or not operations <= _TEXT):
         raise ValueError(f"Unsupported Sigma field or modifier: {key[:64]}")
     values = value if isinstance(value, list) else [value]
     if not 1 <= len(values) <= 16 or not all(
@@ -252,13 +293,22 @@ def _predicate(key, value):
         for v in values
     ):
         raise ValueError("Expected 1–16 literals without wildcards, escapes or nulls")
+    if "all" in mods and len(values) < 2:
+        raise ValueError("all needs more than one value")
+    if mode == "cidr":
+        if field not in ("source_ip", "destination_ip") or not all("/" in v for v in values):
+            raise ValueError("cidr requires an IP field with a prefix length")
+        try:
+            return [field, mode, [str(ipaddress.ip_network(v)) for v in values]]
+        except ValueError as err:
+            raise ValueError("Invalid IPv4 or IPv6 network") from err
     if mode in _COMPARISONS:
         if field not in {"source_port", "destination_port", "bytes_out"} or not all(
             re.fullmatch(r"\d{1,19}", v) for v in values
         ):
             raise ValueError("Numeric comparisons require port or byte count and unsigned integers")
         return [field, mode, [int(v) for v in values]]
-    return [field, mode, [v.casefold() for v in values]]
+    return [field, mode, values if "cased" in mods else [v.casefold() for v in values]]
 
 
 def sigma(text: str) -> dict:
@@ -303,14 +353,15 @@ def sigma(text: str) -> dict:
     expr = detection.pop("condition", None)
     selections = {}
     for name, selection in detection.items():
-        if (
-            name in ("and", "or", "not")
-            or not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]{0,63}", name)
-            or not isinstance(selection, dict)
-            or not 1 <= len(selection) <= 12
-        ):
+        if name in ("and", "or", "not") or not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]{0,63}", name):
             raise ValueError("Expected named selection maps with 1–12 fields")
-        selections[name] = [_predicate(k, v) for k, v in selection.items()]
+        choices = selection if isinstance(selection, list) else [selection]
+        if not 1 <= len(choices) <= 8 or any(
+            not isinstance(item, dict) or not 1 <= len(item) <= 12 for item in choices
+        ):
+            raise ValueError("Use a selection map or 1–8 maps")
+        cases = [[_predicate(k, v) for k, v in item.items()] for item in choices]
+        selections[name] = cases[0] if len(cases) == 1 else {"any": cases}
     program = _condition(expr, selections)
     return {
         "id": "SIG-" + hashlib.sha256(text.encode()).hexdigest()[:24],
@@ -329,20 +380,35 @@ def sigma(text: str) -> dict:
     }
 
 
+@lru_cache(maxsize=512)
+def _network(value):
+    return ipaddress.ip_network(value)
+
+
 def _match(event, field, mode, values):
+    if mode == "exists":
+        return (field in event) == values[0]
     x = event.get(field)
     if x is None:
         return False
     if mode in _COMPARISONS:
         return any({"gt": x > v, "gte": x >= v, "lt": x < v, "lte": x <= v}[mode] for v in values)
-    x = str(x).casefold()
-    if mode == "contains":
-        return any(v in x for v in values)
-    if mode == "startswith":
-        return x.startswith(tuple(values))
-    if mode == "endswith":
-        return x.endswith(tuple(values))
-    return x in values
+    if mode == "cidr":
+        try:
+            address = ipaddress.ip_address(x)
+        except ValueError:
+            return False
+        return any(address in _network(network) for network in values)
+    mods = mode.split("|")
+    x = str(x) if "cased" in mods else str(x).casefold()
+    combine = all if "all" in mods else any
+    if "contains" in mods:
+        return combine(v in x for v in values)
+    if "startswith" in mods:
+        return combine(x.startswith(v) for v in values)
+    if "endswith" in mods:
+        return combine(x.endswith(v) for v in values)
+    return combine(x == v for v in values)
 
 
 def _sigma_match(event, rule):
@@ -351,6 +417,7 @@ def _sigma_match(event, rule):
         if str(event.get(field) or "").casefold() != v.casefold():
             return False
     stack = []
+    results = {}
     for token in rule["program"]:
         if token == "not":
             stack[-1] = not stack[-1]
@@ -358,7 +425,13 @@ def _sigma_match(event, rule):
             right = stack.pop()
             stack[-1] = stack[-1] and right if token == "and" else stack[-1] or right
         else:
-            stack.append(all(_match(event, *test) for test in rule["selections"][token]))
+            if token not in results:
+                sel = rule["selections"][token]
+                cases = sel["any"] if isinstance(sel, dict) else [sel]
+                results[token] = any(
+                    all(_match(event, *test) for test in candidate) for candidate in cases
+                )
+            stack.append(results[token])
     return stack[0]
 
 
@@ -440,6 +513,11 @@ def detect(
     last = {}
     failures = defaultdict(deque)
     cooldown = {}
+    distinct = defaultdict(OrderedDict)
+    reported = {}
+    logins = defaultdict(lambda: deque(maxlen=2))
+    pair_window = timedelta(minutes=15)
+    distinct_window = timedelta(minutes=2)
 
     def emit(rule_id, records, context=""):
         if rule_id not in active:
@@ -450,6 +528,9 @@ def detect(
         alerts.append(
             {
                 "rule_id": rule_id,
+                "rule_version": rule["version"],
+                "first_observed": records[0]["timestamp"],
+                "last_observed": event["timestamp"],
                 "title": rule["title"],
                 "severity": rule["severity"],
                 "reason": (rule["description"] + " " + context).strip(),
@@ -503,6 +584,41 @@ def detect(
                 queue.clear()
             else:
                 queue.clear()
+        username = e.get("username")
+        client = e.get("source_ip")
+        if username and host and host != "unknown":
+            if kind == "login_failed" and client and "CS-011" in active:
+                origin = (host, client)
+                accounts = distinct[origin]
+                while accounts and ts - accounts[next(iter(accounts))][0] > distinct_window:
+                    accounts.popitem(last=False)
+                accounts[username] = (ts, e)
+                accounts.move_to_end(username)
+                if len(accounts) >= 3 and (
+                    origin not in reported or ts - reported[origin] > distinct_window
+                ):
+                    latest = list(accounts.values())[-3:]
+                    emit(
+                        "CS-011",
+                        [row for _, row in latest],
+                        "Grouped by host and source IP. Verify shared client use.",
+                    )
+                    reported[origin] = ts
+            if "CS-012" in active and kind in ("login_success", "account_change"):
+                records = logins[(host, username)]
+                if kind == "login_success":
+                    if records and records[-1][0] == ts:
+                        records.pop()
+                    records.append((ts, e))
+                else:
+                    for t, login in reversed(records):
+                        if t < ts and ts - t <= pair_window:
+                            emit(
+                                "CS-012",
+                                [login, e],
+                                "Review authorization independently. Time proximity does not identify the actor.",
+                            )
+                            break
         if kind == "unusual_auth" and "synthetic" in (e.get("tags") or []):
             emit("CS-003", [e])
         if kind == "account_change":
