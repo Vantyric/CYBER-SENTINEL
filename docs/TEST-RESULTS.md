@@ -14,3 +14,7 @@ Apple Silicon arm64, macOS 27.2.1, Python 3.13.14, Node 24.22.3. All application
 | Dependency review | [Python](../benchmarks/pip-audit.txt) and [npm](../benchmarks/npm-audit.txt) reported no known advisories in the evaluated sets. See [audit scope](SECURITY-AUDIT.md) |
 
 Reproduce using the README commands, the [browser instructions](../benchmarks/ui-review.md) and [PostgreSQL smoke test](../scripts/postgres_smoke.py). Follow [the CI workflow](../.github/workflows/ci.yml) for exact Linux commands. Docker Compose was not exercised locally. Remote runs have independent status on GitHub.
+
+## Linux CI
+
+The [first remote run](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/48977335852) passed Python, console, PostgreSQL and secret checks. The subsequent compose-browser job builds the actual application image, initializes a disposable PostgreSQL lab, checks the local service and exercises Firefox. Its result applies to the Linux runner only. See the release receipt for the run attached to the final commit.

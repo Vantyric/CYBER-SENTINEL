@@ -98,3 +98,28 @@ jobs:
           export SENTINEL_TEST_PORT="${endpoint##*:}"
           export SENTINEL_TEST_PASSWORD="$POSTGRES_PASSWORD"
           uv run --frozen python -m scripts.postgres_smoke
+  compose-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Exercise the disposable Compose stack on loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          export SENTINEL_TEST_ACCOUNT="$RUNNER_TEMP/synthetic-account.json"
+          trap 'docker compose down --volumes' EXIT
+          docker compose up --build --wait --wait-timeout 150
+          docker compose exec -T app cyber-sentinel init --username analyst --demo > "$SENTINEL_TEST_ACCOUNT"
+          echo "::add-mask::$(jq -r .password "$SENTINEL_TEST_ACCOUNT")"
+          docker compose exec -T app cyber-sentinel status
+          (cd frontend && npm ci && npx playwright install --with-deps firefox && SENTINEL_WRITE_LAB=1 npm run e2e -- --project firefox)
