@@ -18,6 +18,10 @@ Local browser execution was unavailable: downloading Playwright Chromium returne
 
 The existing Starlette TestClient deprecation warning remains. Coverage does not trace the isolated EVTX/YARA subprocesses or the separate PostgreSQL drill. RC2 performance results and its 88/100 internal score are historical and were not remeasured or reassigned.
 
+### Remote validation status
+
+Publishing this development branch was blocked: the GitHub integration returned HTTP 403, `Resource not accessible by integration`, on creation of its Git tree. The command-line remote also had no GitHub write credential. Consequently no RC3 pull request, CI run, merge, tag or release was created. The prepared source and tests remain local pending a connection with repository write access. Do not treat the successful RC2 workflow runs as RC3 evidence. The five-job GitHub workflow must pass on the new branch before release approval.
+
 ## Historical RC2 verification · 12 December 2026
 
 Apple Silicon arm64, macOS 27.2.1, Python 3.13.14, Node 24.22.3. Synthetic inputs only.
