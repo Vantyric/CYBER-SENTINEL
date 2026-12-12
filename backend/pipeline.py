@@ -11,6 +11,7 @@ from .db import (
     Asset,
     CaseEvent,
     Event,
+    Evidence,
     Incident,
     Indicator,
     Link,
@@ -20,6 +21,10 @@ from .db import (
     digest,
     now,
 )
+
+HISTORY_LIMIT = 5_000
+RESCAN_LIMIT = 25_000
+EXPECTED_LIMIT = 200
 
 
 def initialize(db):
@@ -51,6 +56,44 @@ def existing(db, model, keys):
     return found
 
 
+def newer_evidence(db, report):
+    """Compare an already authorized snapshot with its sources, without editing it."""
+    model = {"incidents": Incident, "alerts": Alert, "evidence": Evidence}.get(
+        report.get("resource")
+    )
+    if model is None:
+        return False
+    data = report["data"]
+    items = [data] if report.get("target_id") else data.get("items", [])
+    saved = {item["id"]: item for item in items}
+    for row in db.scalars(sa.select(model).where(model.id.in_(list(saved)))):
+        before = saved[row.id]
+        current = row.data
+        if model is Evidence:
+            if len(current["custody"]) > len(before["custody"]):
+                return True
+            continue
+        if set(current["event_ids"]).difference(before["event_ids"]):
+            return True
+        if model is Incident:
+            if set(current["alert_ids"]).difference(before["alert_ids"]):
+                return True
+            # New evidence can enrich an alert with an event already linked to its case.
+            added = current["timeline"][len(before["timeline"]) :]
+            if any(entry.get("kind") == "evidence" for entry in added):
+                return True
+            # Only a single-case snapshot includes evidence chain heads.
+            if "evidence" in before:
+                heads = {e["id"]: e.get("chain_head") for e in before["evidence"]}
+                for copy in db.scalars(sa.select(Evidence).where(Evidence.incident_id == row.id)):
+                    # RC1 recorded evidence IDs and hashes without custody heads.
+                    if copy.id not in heads or (
+                        heads[copy.id] and heads[copy.id] != copy.data["custody"][-1]["signature"]
+                    ):
+                        return True
+    return False
+
+
 def _enrich(db, alert, hit, events):
     """Keep cumulative support and an explicit replay receipt; retain analyst decisions.
 
@@ -64,6 +107,12 @@ def _enrich(db, alert, hit, events):
     if not added:
         return
     stamp = now()
+    support = dict(
+        replay=hit["replay"],
+        matched_event_ids=list(hit["event_ids"]),
+        matched_first_observed=hit["first_observed"],
+        matched_last_observed=hit["last_observed"],
+    )
     update = dict(
         actor="service",
         kind="evidence",
@@ -74,12 +123,12 @@ def _enrich(db, alert, hit, events):
         ),
         added_event_ids=added,
         previous_event_ids=list(previous),
-        matched_event_ids=list(hit["event_ids"]),
-        matched_first_observed=hit["first_observed"],
-        matched_last_observed=hit["last_observed"],
+        matched_reason=hit["reason"],
+        **support,
     )
     alert.data = {
         **alert.data,
+        **support,
         "event_ids": [*previous, *added],
         "evidence_policy": "cumulative",
         "first_observed": min(
@@ -121,12 +170,40 @@ def _enrich(db, alert, hit, events):
     audit(db, "service", "alert.evidence_enriched", alert.id)
 
 
-def correlate(db, batch=None, training=False):
+def correlate(db, batch=None, training=False, *, replay=None):
     rules = [r for r in views(db, Rule) if r["kind"] != "yara" and r["enabled"]]
-    expected = [a["host"] for a in views(db, Asset) if a.get("expected")]
+    expected = list(
+        db.scalars(
+            sa.select(Asset.host)
+            .where(Asset.data["expected"].as_boolean().is_(True))
+            .order_by(Asset.id)
+            .limit(EXPECTED_LIMIT + 1)
+        )
+    )
+    limit = RESCAN_LIMIT if batch is None else HISTORY_LIMIT
+    receipt = dict(
+        mode="rescan" if batch is None else "batch",
+        limit=limit,
+        selected=0,
+        truncated=False,
+        expected_hosts_truncated=len(expected) > EXPECTED_LIMIT,
+    )
+    expected = expected[:EXPECTED_LIMIT]
+    evaluated = datetime.now(UTC)
     query = sa.select(Event).order_by(Event.id.desc())
+    events = {}
+
+    def history(selection):
+        # The extra row distinguishes a full window from one that lost context.
+        for row in db.scalars(selection.limit(limit + 1)):
+            if receipt["selected"] == limit:
+                receipt["truncated"] = True
+                break
+            events[row.id] = row.view()
+            receipt["selected"] += 1
+
     if batch is None:
-        events = {r.id: r.view() for r in db.scalars(query.limit(25000))}
+        history(query)
     else:
         # Separate the selective batch lookup from the descending history scan.
         events = {
@@ -140,16 +217,10 @@ def correlate(db, batch=None, training=False):
         if context:
             stamps = [r["timestamp"] for r in context]
             pad = timedelta(minutes=15)
-            low = (
-                datetime.fromisoformat(min(stamps)) - pad
-                if min(stamps)[:4] != "0001"
-                else datetime.min.replace(tzinfo=UTC)
-            )
-            high = (
-                datetime.fromisoformat(max(stamps)) + pad
-                if max(stamps)[:4] != "9999"
-                else datetime.max.replace(tzinfo=UTC)
-            )
+            first = datetime.fromisoformat(min(stamps))
+            last = datetime.fromisoformat(max(stamps))
+            low = max(first, datetime.min.replace(tzinfo=UTC) + pad) - pad
+            high = min(last, datetime.max.replace(tzinfo=UTC) - pad) + pad
             recent = query.where(
                 Event.event_type.in_(kinds),
                 Event.batch != batch,
@@ -160,22 +231,23 @@ def correlate(db, batch=None, training=False):
             hosts = {r["host"] for r in context}
             if len(hosts) <= 100:
                 recent = recent.where(Event.host.in_(hosts))
-            for r in db.scalars(recent.limit(5000)):
-                events[r.id] = r.view()
-    for host in expected[:200]:
+            history(recent)
+    if replay is not None:
+        replay.update(receipt)
+    for host in expected:
         last = db.scalar(
             sa.select(Event)
-            .where(Event.host == host, Event.timestamp <= now())
-            .order_by(Event.timestamp.desc())
+            .where(
+                Event.host == host, Event.timestamp <= evaluated.isoformat(timespec="microseconds")
+            )
+            .order_by(Event.timestamp.desc(), Event.id.desc())
             .limit(1)
         )
         if last:
             events[last.id] = last.view()
     if len(events) * len(rules) > 1_500_000:
         raise ValueError("Reduce active rule count or import size")
-    hits = engine.detect(
-        list(events.values()), views(db, Indicator), rules, datetime.now(UTC), expected
-    )
+    hits = engine.detect(list(events.values()), views(db, Indicator), rules, evaluated, expected)
     if len(hits) > 10000:
         raise ValueError("Too many matches. Narrow rules or input")
     fingerprints = [h["fingerprint"] for h in hits]
@@ -190,6 +262,7 @@ def correlate(db, batch=None, training=False):
     seen = set(stored)
     rows = []
     for h in hits:
+        h["replay"] = receipt
         if h["fingerprint"] in stored:
             _enrich(db, stored[h["fingerprint"]], h, events)
             continue
@@ -226,7 +299,12 @@ def ingest(db, content, fmt, training=False, progress=None):
     def tick(i, n):
         progress("normalizing", 10 + int(40 * i / max(1, n)), i, n)
 
-    records, errors = parsers.parse(content, fmt, progress=tick if progress else None)
+    sha = digest(content)
+    batch = db.scalar(sa.select(Source).where(Source.fingerprint == sha))
+    legacy_evtx = batch is not None and "parser_version" not in batch.data
+    records, errors = parsers.parse(
+        content, fmt, progress=tick if progress else None, legacy_evtx=legacy_evtx
+    )
     if progress:
         progress("storing", 50, 0, len(records))
     if not records:
@@ -238,13 +316,18 @@ def ingest(db, content, fmt, training=False, progress=None):
             alerts=0,
         )
     parsed = time.perf_counter()
-    sha = digest(content)
     unique = {r["fingerprint"]: r for r in records}
     seen = existing(db, Event, list(unique))
-    batch = db.scalar(sa.select(Source).where(Source.fingerprint == sha))
     if not batch:
         batch = Source(
-            fingerprint=sha, data=dict(sha256=sha, format=fmt, size=len(content), training=training)
+            fingerprint=sha,
+            data=dict(
+                sha256=sha,
+                format=fmt,
+                size=len(content),
+                training=training,
+                parser_version=parsers.VERSION,
+            ),
         )
         db.add(batch)
         db.flush()
@@ -271,7 +354,8 @@ def ingest(db, content, fmt, training=False, progress=None):
     if progress:
         progress("detecting", 85, len(rows), len(rows))
     inserted = time.perf_counter()
-    alerts = correlate(db, batch.id, training) if rows else 0
+    replay = {}
+    alerts = correlate(db, batch.id, training, replay=replay) if rows else 0
     result = dict(
         accepted=len(rows),
         duplicates=len(records) - len(rows),
@@ -282,6 +366,8 @@ def ingest(db, content, fmt, training=False, progress=None):
         insert_ms=round((inserted - parsed) * 1000, 2),
         detect_ms=round((time.perf_counter() - inserted) * 1000, 2),
     )
+    if replay:
+        result["replay"] = replay
     if rows or "accepted" not in batch.data:
         batch.data = {**batch.data, **result}
     return result

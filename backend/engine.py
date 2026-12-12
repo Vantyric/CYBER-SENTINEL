@@ -286,7 +286,7 @@ def _predicate(key, value):
         return [field, mode, [value.lower() == "true"]]
     operations = set(mods) - {"all", "cased"}
     if mode not in _COMPARISONS | {"cidr"} and (len(operations) > 1 or not operations <= _TEXT):
-        raise ValueError(f"Unsupported Sigma field or modifier: {key[:64]}")
+        raise ValueError("Unsupported Sigma field or modifier combination")
     values = value if isinstance(value, list) else [value]
     if not 1 <= len(values) <= 16 or not all(
         isinstance(v, str) and 1 <= len(v) <= 256 and not any(c in v for c in "*?\\\x00")
@@ -443,7 +443,8 @@ def _instant(value):
 def _indicator(kind, value):
     if kind == "ip":
         try:
-            return str(ipaddress.ip_address(value))
+            address = ipaddress.ip_address(value)
+            return str(getattr(address, "ipv4_mapped", None) or address)
         except ValueError:
             return None
     if kind == "url":

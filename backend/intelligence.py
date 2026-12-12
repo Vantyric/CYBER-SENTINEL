@@ -73,6 +73,8 @@ def _values(obj):
                 raise ValueError("File hash does not match its declared algorithm")
             yield "hash", value.lower()
         return
+    if kind not in ("ipv4-addr", "ipv6-addr", "domain-name", "url"):
+        raise ValueError("Unsupported STIX observable")
     value = obj.get("value")
     if (
         not isinstance(value, str)
@@ -82,7 +84,10 @@ def _values(obj):
     ):
         raise ValueError("Expected a simple observable value")
     if kind in ("ipv4-addr", "ipv6-addr"):
-        addr = ipaddress.ip_address(value)
+        try:
+            addr = ipaddress.ip_address(value)
+        except ValueError as exc:
+            raise ValueError("Invalid STIX IP address") from exc
         if "%" in value or kind != f"ipv{addr.version}-addr":
             raise ValueError("Unexpected IP family or zone")
         yield "ip", str(addr)
@@ -102,8 +107,6 @@ def _values(obj):
         ):
             raise ValueError("Unsupported URL or private URL components")
         yield "url", value
-    else:
-        raise ValueError("Unsupported STIX observable")
 
 
 def stix_observables(bundle):
@@ -135,7 +138,9 @@ def stix_observables(bundle):
             or not isinstance(id_, str)
             or not id_.startswith(kind + "--")
             or len(id_) > 90
-            or str(UUID(id_[len(kind) + 2 :])) != id_[len(kind) + 2 :]
+            or not re.fullmatch(
+                r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", id_[len(kind) + 2 :]
+            )
         ):
             raise ValueError("Invalid typed STIX identifier")
         observable, extra = _pattern(obj) if kind == "indicator" else (obj, {})

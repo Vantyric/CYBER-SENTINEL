@@ -7,6 +7,10 @@ import sys
 
 from evtx import PyEvtxParser
 
+MAX_INPUT = 10 * 1024**2
+MAX_OUTPUT = 16 * 1024**2
+MAX_ROWS = 20_000
+
 
 def scalar(x):
     if isinstance(x, dict):
@@ -22,6 +26,9 @@ def convert(r):
     when = meta.get("TimeCreated") or {}
     stamp = (when.get("#attributes") or {}).get("SystemTime") or r["timestamp"].removesuffix(" UTC")
     fields = event.get("EventData") or {}
+    provider = meta.get("Provider")
+    if isinstance(provider, dict):
+        provider = (provider.get("#attributes") or {}).get("Name")
     record = {
         "timestamp": stamp,
         "Computer": scalar(meta.get("Computer")),
@@ -33,6 +40,10 @@ def convert(r):
         ),
         "tags": ["evtx"],
     }
+    if provider is not None:
+        if not scalar(provider):
+            raise ValueError
+        record["Provider"] = scalar(provider)
     for k in (
         "TargetUserName",
         "SubjectUserName",
@@ -50,16 +61,21 @@ def convert(r):
     return record
 
 
-def run():
+def limits():
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_CPU, (8, 8))
     if sys.platform.startswith("linux"):
-        resource.setrlimit(resource.RLIMIT_AS, (512 * 1024**2,) * 2)
-    stream = io.BytesIO(sys.stdin.buffer.read(10 * 1024**2 + 1))
-    parser = PyEvtxParser(stream, number_of_threads=1, validate_checksums=True)
+        _, hard = resource.getrlimit(resource.RLIMIT_AS)
+        bound = 512 * 1024**2
+        if hard != resource.RLIM_INFINITY:
+            bound = min(bound, hard)
+        resource.setrlimit(resource.RLIMIT_AS, (bound, bound))
+
+
+def encode(items):
     used = 0
-    for i, item in enumerate(parser.records_json(), 1):
-        if i > 20000:
+    for i, item in enumerate(items, 1):
+        if i > MAX_ROWS:
             raise ValueError
         try:
             record = convert(item)
@@ -67,8 +83,18 @@ def run():
             record = None
         line = json.dumps(record, ensure_ascii=True)
         used += len(line) + 1
-        if used > 16 * 1024**2:
+        if used > MAX_OUTPUT:
             raise ValueError
+        yield line
+
+
+def run():
+    limits()
+    content = sys.stdin.buffer.read(MAX_INPUT + 1)
+    if len(content) > MAX_INPUT:
+        raise ValueError
+    parser = PyEvtxParser(io.BytesIO(content), number_of_threads=1, validate_checksums=True)
+    for line in encode(parser.records_json()):
         print(line)
 
 
