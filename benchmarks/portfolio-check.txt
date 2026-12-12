@@ -1,0 +1,62 @@
+{
+  "utc": "2026-12-12T12:52:27.351745+00:00",
+  "environment": "Synthetic | FastAPI TestClient | temporary SQLite",
+  "training": {
+    "accepted": 2619,
+    "duplicates": 0,
+    "rejected": 0,
+    "errors": [],
+    "alerts": 82,
+    "parse_ms": 47.27,
+    "insert_ms": 34.58,
+    "detect_ms": 59.82,
+    "scenarios": 10
+  },
+  "first_batch": {
+    "accepted": 6,
+    "duplicates": 0,
+    "rejected": 0,
+    "errors": [],
+    "alerts": 2,
+    "parse_ms": 0.23,
+    "insert_ms": 0.58,
+    "detect_ms": 2.02
+  },
+  "replay": {
+    "accepted": 0,
+    "duplicates": 6,
+    "rejected": 0,
+    "errors": [],
+    "alerts": 0,
+    "parse_ms": 0.16,
+    "insert_ms": 0.17,
+    "detect_ms": 0.0
+  },
+  "supporting_events": {
+    "CS-002": [
+      2622,
+      2623,
+      2624,
+      2625
+    ],
+    "CS-001": [
+      2620,
+      2621,
+      2622,
+      2623,
+      2624
+    ]
+  },
+  "case_event_ids": [
+    2620,
+    2621,
+    2622,
+    2623,
+    2624,
+    2625
+  ],
+  "verified": true,
+  "source_and_report_sha256": "e1ea81929d53a1a0b075dee299f1f82463fdf93b04ab9989ad66f4e6adb5e236",
+  "report_scope": "Single record",
+  "report_training": true
+}
