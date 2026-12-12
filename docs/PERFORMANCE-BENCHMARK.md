@@ -48,3 +48,5 @@ uv run python -m scripts.benchmark --http --sizes 1000 10000 100000 1000000
 ```
 
 Omit the final size for a smaller run. Each process closes and removes only its temporary benchmark database after printing the JSON result.
+
+The benchmark records its exact module digests. This measurement predates the Viewer report restriction, local statistics endpoint and PostgreSQL aggregate fix. The indexed search and event insert logic are unchanged. Re-run the benchmark for new revisions instead of treating the table as an SLA.

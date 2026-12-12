@@ -216,14 +216,11 @@ def report(db, u, b):
     else:
         rows = search(db, scope, {}, limit=50)
     if scope == "rules":
+        rule_key = Alert.data["rule_id"].as_string()
         rows = {
             "catalog": rows,
             "alert_counts": dict(
-                db.execute(
-                    select(Alert.data["rule_id"].as_string(), func.count()).group_by(
-                        Alert.data["rule_id"].as_string()
-                    )
-                ).all()
+                db.execute(select(rule_key, func.count()).group_by(rule_key)).all()
             ),
         }
     if scope == "incidents" and key:

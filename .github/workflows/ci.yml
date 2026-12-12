@@ -66,3 +66,35 @@ jobs:
           tar -xzf gitleaks.tar.gz gitleaks
           cd "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/gitleaks" git --redact --log-opts="--all" .
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.33"
+          enable-cache: false
+      - run: uv python install 3.13 && uv sync --frozen --python 3.13
+      - name: PostgreSQL 17 migrations and API smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          container=$(docker run --detach --rm --publish 127.0.0.1::5432 \
+            --env POSTGRES_PASSWORD --env POSTGRES_DB=sentinel_ci postgres:17)
+          trap 'docker stop "$container" >/dev/null' EXIT
+          for attempt in {1..60}; do
+            if docker exec "$container" pg_isready -h 127.0.0.1 -U postgres -d sentinel_ci; then
+              break
+            fi
+            sleep 1
+          done
+          endpoint=$(docker port "$container" 5432/tcp)
+          [[ "$endpoint" == 127.0.0.1:* ]]
+          export SENTINEL_TEST_PORT="${endpoint##*:}"
+          export SENTINEL_TEST_PASSWORD="$POSTGRES_PASSWORD"
+          uv run --frozen python -m scripts.postgres_smoke

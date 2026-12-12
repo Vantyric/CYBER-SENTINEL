@@ -50,7 +50,24 @@ def search(db, name, args, limit=None):
     if cls == Event and args.get("alert_id"):
         q = q.join(Link).where(Link.alert_id == int(args["alert_id"]))
     fields = set(
-        ["host", "event_type", "source", "severity", "status", "rule_id", "username", "destination_ip", "source_ip", "file_hash", "domain", "url", "process_name", "owner", "type", "event_code"]
+        [
+            "host",
+            "event_type",
+            "source",
+            "severity",
+            "status",
+            "rule_id",
+            "username",
+            "destination_ip",
+            "source_ip",
+            "file_hash",
+            "domain",
+            "url",
+            "process_name",
+            "owner",
+            "type",
+            "event_code",
+        ]
     )
     filters = [(k, args[k]) for k in fields if args.get(k)]
     for word in args.get("q", "")[:400].split()[:12]:
@@ -111,10 +128,11 @@ def overview(db, hours):
             bucket["events"] += n
         bucket["alerts"] = count(db, Alert, Alert.created_at >= lo, Alert.created_at < hi)
     opened = 0
+    dimensions = [Alert.data[k].as_string() for k in ("severity", "title", "status")]
     for s, title, state, n in db.execute(
-        select(*[Alert.data[k].as_string() for k in ("severity", "title", "status")], func.count())
+        select(*dimensions, func.count())
         .where(Alert.created_at >= start.isoformat(), Alert.created_at < end.isoformat())
-        .group_by(*[Alert.data[k].as_string() for k in ("severity", "title", "status")])
+        .group_by(*dimensions)
     ):
         severity[s] += n
         titles[title] += n

@@ -5,3 +5,4 @@ B03,Hash calculated before SQLite WAL checkpoint,Use DELETE journal for offline 
 B04,Empty custody prefix could pass verification,Require receipt and verify bound evidence and case IDs,tests/test_api.py test_chain_and_backup
 B05,Rule report missing Alert import,Restore ORM model reference,tests/test_api.py test_rules_and_lab
 B06,Accessible control name mismatch,Align visible label and accessible name,Playwright and axe
+B07,Postgres JSONB group keys compiled to distinct bindings,Reuse SQLAlchemy group expressions,benchmarks/postgres.txt

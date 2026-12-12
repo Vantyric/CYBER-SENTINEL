@@ -1,0 +1,5 @@
+# Four SHA-256 digests of backend/auth.py at a31f2ae. Checked against git show.
+14510f6fb98f641291c5a2d4a790dda7b8915ff6:benchmarks/performance.json:generic-api-key:13
+14510f6fb98f641291c5a2d4a790dda7b8915ff6:benchmarks/performance.json:generic-api-key:279
+14510f6fb98f641291c5a2d4a790dda7b8915ff6:benchmarks/performance.json:generic-api-key:545
+14510f6fb98f641291c5a2d4a790dda7b8915ff6:benchmarks/performance.json:generic-api-key:928
