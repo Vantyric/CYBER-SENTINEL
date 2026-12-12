@@ -1,6 +1,6 @@
 [project]
 name = "cyber-sentinel"
-version = "1.0.0rc3"
+version = "1.0.0rc3+followup.1"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi",

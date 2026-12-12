@@ -60,3 +60,9 @@ Apple Silicon arm64, macOS 27.2.1, Python 3.13.14, Node 24.22.3. Synthetic input
 Follow the [README](../README.md), [drill](RESTORE-GUIDE.md) and [CI workflow](../.github/workflows/ci.yml) to reproduce the checks. Docker was unavailable on the Mac. Firefox runs separately on Linux CI. See the release for actual job conclusions. Browser coverage exercises representative paths and does not prove every possible button, role and state combination. No independent accessibility or security certification.
 
 Historical files in benchmarks include clean-clone.txt, performance.json, postgres.txt and ui-firefox.txt. They are retained for RC1 comparison only. The release bundle check uses the tagged commit.
+
+## After RC3 · separate development build
+
+[RC3 PR](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/48984637589) and [main](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/48985006095) each passed all five jobs. RC3 still refers to merge 2917308.
+
+The subsequent +followup.1 local suite has 322 Python tests, 34 Vitest tests, lint, build, the portfolio demo and 10 Chromium/WebKit scenarios. The fourth scenario checks the Arabic diagnostic and the unaltered English JSON response in a real failed attempt. The fifth still mocks API results. See [local checks](../benchmarks/follow-up/checks.txt), [browsers](../benchmarks/follow-up/browser.txt), [examples](AFTER-RC3.md) and [search measurements](PERFORMANCE-BENCHMARK.md). These results do not change the RC3 release counts.
