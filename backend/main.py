@@ -1,0 +1,396 @@
+"""One loopback application, one writer and one investigation workspace."""
+
+import asyncio
+import csv
+import io
+import json
+import os
+import secrets
+import time
+from collections import deque
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from sqlalchemy import delete, select
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from swagger_ui_bundle import swagger_ui_path
+
+from . import analysis, auth, engine, lab, pipeline, search
+from . import db as store
+from . import operations as ops
+from .db import Asset, Session, Ticket, User, audit, digest
+
+P = "/api/v1"
+
+
+@asynccontextmanager
+async def lifespan(app):
+    store.migrate()
+    with Session(store.engine) as db:
+        pipeline.initialize(db)
+        db.commit()
+    app.state.writer = asyncio.Lock()
+    app.state.attempts = deque()
+    yield
+
+
+app = FastAPI(
+    title="Cyber Sentinel", version="1.0.0-rc.1", docs_url=None, redoc_url=None, lifespan=lifespan
+)
+app.add_middleware(
+    TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver", "[::1]"]
+)
+
+
+def error(status, detail):
+    return JSONResponse({"detail": detail, "code": status}, status_code=status)
+
+
+@app.middleware("http")
+async def perimeter(req, call):
+    write = req.method not in ("GET", "HEAD", "OPTIONS")
+    if write:
+        origin = req.headers.get("origin")
+        if (
+            origin
+            and origin != f"{req.url.scheme}://{req.headers.get('host')}"
+            or req.headers.get("sec-fetch-site") == "cross-site"
+        ):
+            return error(403, "Origin denied")
+        length = req.headers.get("content-length", "")
+        upload = req.headers.get("content-type", "").startswith("multipart/form-data")
+        if (
+            not length.isdigit()
+            or len(length) > 10
+            or int(length) > (11 * 1024**2 if upload else 65536)
+            or "transfer-encoding" in req.headers
+        ):
+            return error(413, "Invalid request length")
+        if req.url.path == P + "/login":
+            queue = app.state.attempts
+            while queue and queue[0] < time.monotonic() - 60:
+                queue.popleft()
+            if len(queue) >= 30:
+                return error(429, "Try again in one minute")
+            queue.append(time.monotonic())
+        async with app.state.writer:
+            resp = await call(req)
+    else:
+        resp = await call(req)
+    resp.headers.update(
+        {
+            "X-Request-ID": secrets.token_hex(12),
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+            "X-Frame-Options": "DENY",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+            + ("; script-src 'self' 'unsafe-inline'" if req.url.path == "/docs" else ""),
+        }
+    )
+    return resp
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(req, err):
+    return error(422, "Check request fields")
+
+
+@app.exception_handler(ValueError)
+async def bad(req, err):
+    return error(
+        422,
+        str(err)[:240]
+        if type(err) is ValueError
+        and len(err.args) == 1
+        and isinstance(err.args[0], str)
+        and "literal" not in str(err)
+        else "Invalid input",
+    )
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error(req, err):
+    return (
+        error(409, "Conflicting record")
+        if isinstance(err, IntegrityError)
+        else error(503, "Storage unavailable")
+    )
+
+
+async def malformed(req, err):
+    return error(422, "Missing or malformed field")
+
+
+for exc in [KeyError, TypeError, OverflowError, AttributeError, RecursionError]:
+    app.add_exception_handler(exc, malformed)
+
+DB = Annotated[Session, Depends(store.session, scope="function")]
+
+
+def principal(req: Request, db: DB):
+    return auth.current(db, req.cookies.get("session"))
+
+
+Actor = Annotated[User, Depends(principal, scope="function")]
+
+
+class Login(BaseModel):
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=128)
+
+
+class Password(BaseModel):
+    current: str = Field(max_length=128)
+    password: str = Field(min_length=12, max_length=128)
+
+
+class Page(BaseModel):
+    total: int
+    items: list[dict]
+
+
+@app.get("/docs", include_in_schema=False)
+def docs():
+    return get_swagger_ui_html(
+        openapi_url="/openapi.json",
+        title="Cyber Sentinel API",
+        swagger_js_url="/swagger/swagger-ui-bundle.js",
+        swagger_css_url="/swagger/swagger-ui.css",
+        swagger_favicon_url="/sentinel.svg",
+        swagger_ui_parameters={"validatorUrl": None},
+    )
+
+
+app.mount("/swagger", StaticFiles(directory=swagger_ui_path), name="swagger")
+
+
+@app.get(P + "/health")
+def health(db: DB):
+    return {"status": "ok", "database": db.scalar(select(1)) == 1}
+
+
+@app.post(P + "/login")
+def login(payload: Login, resp: Response, db: DB):
+    result = auth.login(db, payload.username, payload.password)
+    if not result:
+        return error(401, "Invalid credentials")
+    key, user = result
+    resp.set_cookie(
+        "session",
+        key,
+        max_age=28800,
+        httponly=True,
+        samesite="strict",
+        secure=os.getenv("SECURE_COOKIE") == "1",
+    )
+    return me(db, user)
+
+
+@app.get(P + "/me")
+def me(db: DB, u: Actor):
+    return {**u.view(), "training": search.training(db)}
+
+
+@app.post(P + "/logout")
+def logout(req: Request, resp: Response, db: DB, u: Actor):
+    db.execute(delete(Ticket).where(Ticket.key == digest(req.cookies["session"].encode())))
+    resp.delete_cookie("session")
+    audit(db, u.username, "logout", u.id)
+    return {"ok": True}
+
+
+@app.post(P + "/password")
+def password(payload: Password, db: DB, u: Actor):
+    if not auth.matches(u, payload.current):
+        raise HTTPException(403, "Check current password")
+    u.password_hash = auth.password(payload.password)
+    db.execute(delete(Ticket).where(Ticket.user_id == u.id))
+    audit(db, u.username, "password.changed", u.id)
+    return {"ok": True}
+
+
+@app.get(P + "/overview")
+def overview(db: DB, u: Actor, hours: int = Query(24, ge=1, le=87600)):
+    return search.overview(db, hours)
+
+
+@app.post(P + "/lab/seed")
+def seed(db: DB, u: Actor):
+    auth.authorize(u, "lab", True)
+    result = lab.seed(db, u)
+    audit(db, u.username, "lab.seed", result["scenarios"])
+    return result
+
+
+@app.post(P + "/ingest")
+def ingest(file: UploadFile, db: DB, u: Actor, format: str = "auto"):
+    auth.authorize(u, "ingest", True)
+    result = pipeline.ingest(db, file.file.read(10 * 1024**2 + 1), format)
+    audit(db, u.username, "ingest", result["accepted"])
+    return result
+
+
+@app.post(P + "/rescan")
+def rescan(db: DB, u: Actor):
+    auth.authorize(u, "alerts", True)
+    total = pipeline.correlate(db)
+    audit(db, u.username, "rescan", total)
+    return {"alerts": total}
+
+
+@app.post(P + "/rules/preview")
+def preview(b: dict, db: DB, u: Actor):
+    auth.authorize(u, "rules", True)
+    rule = ops.rule(b)
+    if rule["kind"] == "yara":
+        hits = analysis.static(b"SENTINEL_TEST", [rule])["matches"]
+    else:
+        _, content = lab.generate(datetime.now(UTC))
+        rows, _ = pipeline.parsers.parse(content, "jsonl")
+        hits = engine.detect(
+            [{**e, "id": i} for i, e in enumerate(rows, 1)], [], [rule], datetime.now(UTC), []
+        )
+    return {**rule, "synthetic_matches": len(hits), "examples": hits[:3]}
+
+
+@app.post(P + "/indicators/import")
+def indicators(file: UploadFile, db: DB, u: Actor):
+    auth.authorize(u, "indicators", True)
+    raw = file.file.read(1048577)
+    if len(raw) > 1048576:
+        raise ValueError("Indicator file exceeds 1 MiB")
+    txt = raw.decode("utf-8-sig")
+    rows = (
+        json.loads(txt) if txt.lstrip().startswith("[") else list(csv.DictReader(io.StringIO(txt)))
+    )
+    if not 1 <= len(rows) <= 1000:
+        raise ValueError("Use 1–1000 records")
+    for r in rows:
+        if isinstance(r.get("tags"), str):
+            r["tags"] = json.loads(r["tags"]) if r["tags"].startswith("[") else r["tags"].split(",")
+        if r.get("expires_at") == "null":
+            r["expires_at"] = None
+        ops.create(db, u, "indicators", r)
+    audit(db, u.username, "indicator.import", len(rows))
+    return {"accepted": len(rows)}
+
+
+@app.post(P + "/files")
+@app.post(P + "/network")
+@app.post(P + "/evidence")
+def upload(
+    req: Request,
+    file: UploadFile,
+    db: DB,
+    u: Actor,
+    incident_id: int | None = None,
+    source: str = Query("", max_length=256),
+):
+    name = req.url.path.split("/")[-1]
+    auth.authorize(u, name, True)
+    if name == "evidence" and (not incident_id or not source.strip()):
+        raise ValueError("Case and source required")
+    obj = ops.upload(
+        db,
+        u,
+        name,
+        (file.filename or "copy").replace(chr(92), "/").split("/")[-1],
+        file.file.read(analysis.MAX_BYTES + 1),
+        incident_id,
+        source,
+    )
+    audit(db, u.username, name + ".add", obj.id)
+    return obj.view()
+
+
+@app.post(P + "/evidence/{key}/verify")
+def verify(key: int, db: DB, u: Actor):
+    auth.authorize(u, "evidence", True)
+    result = ops.verify(search.get(db, "evidence", key), u.username)
+    audit(db, u.username, "verify." + str(result["valid"]), key)
+    return result
+
+
+@app.post(P + "/evidence/{key}/transfer")
+def transfer(key: int, b: dict, db: DB, u: Actor):
+    auth.authorize(u, "evidence", True)
+    obj = search.get(db, "evidence", key)
+    owner = ops.require(b, "owner")
+    ops.custody(obj, "transfer", u.username, owner=owner, previous=obj.data["owner"])
+    obj.data = {**obj.data, "owner": owner}
+    audit(db, u.username, "transfer", key)
+    return obj.view()
+
+
+@app.get(P + "/export/{name}")
+def export(name: str, req: Request, db: DB, u: Actor, format: str = "json"):
+    auth.authorize(u, name)
+    rows = search.search(db, name, req.query_params, limit=200)["items"]
+    body, mime = search.render(rows, format)
+    return Response(
+        body,
+        media_type=mime,
+        headers={"Content-Disposition": f'attachment; filename="sentinel-{name}.{format}"'},
+    )
+
+
+@app.post(P + "/alerts/batch")
+def batch(b: dict, db: DB, u: Actor):
+    auth.authorize(u, "alerts", True)
+    keys = ops.ids(b["ids"])
+    for key in keys:
+        ops.change(db, u, "alerts", search.get(db, "alerts", key), {"status": b["status"]})
+    audit(db, u.username, "alerts.batch", keys)
+    return {"updated": len(keys)}
+
+
+@app.get(P + "/{name}")
+def listing(
+    name: str,
+    req: Request,
+    db: DB,
+    u: Actor,
+    page: int = Query(1, ge=1),
+    limit: int = Query(25, ge=1, le=200),
+    q: str = Query("", max_length=400),
+) -> Page:
+    auth.authorize(u, name)
+    result = search.search(db, name, req.query_params)
+    if name == "assets":
+        result["items"] = [ops.view(db, db.get(Asset, r["id"])) for r in result["items"]]
+    return Page(**result)
+
+
+@app.get(P + "/{name}/{key}")
+def detail(name: str, key: str, db: DB, u: Actor) -> dict:
+    auth.authorize(u, name)
+    return ops.view(db, search.get(db, name, key))
+
+
+@app.post(P + "/{name}")
+def create(name: str, b: dict, db: DB, u: Actor) -> dict:
+    auth.authorize(u, name, True)
+    row = ops.create(db, u, name, b)
+    audit(db, u.username, name + ".create", row.id)
+    return ops.view(db, row)
+
+
+@app.patch(P + "/{name}/{key}")
+def change(name: str, key: str, b: dict, db: DB, u: Actor) -> dict:
+    auth.authorize(u, name, True)
+    obj = search.get(db, name, key)
+    ops.change(db, u, name, obj, b)
+    audit(db, u.username, name + ".update", key)
+    return ops.view(db, obj)
+
+
+app.mount("/", StaticFiles(directory=store.ROOT / "frontend" / "dist", html=True, check_dir=False))
