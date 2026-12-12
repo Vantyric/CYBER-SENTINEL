@@ -1,1 +1,2 @@
 id,issue,resolution,verification
+M01,Alembic JSONB type missing prefix,Qualify sa.Text,Fresh upgrade
