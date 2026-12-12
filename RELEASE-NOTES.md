@@ -1,4 +1,14 @@
-# Cyber Sentinel Professional Edition · v1.0.0-rc.2
+# Cyber Sentinel reliability candidate · v1.0.0-rc.3
+
+This candidate adds saved background imports and improves evidence handling when logs arrive late. Accepted jobs can be followed after a page reload, cancelled cooperatively, or replayed from a verified private input after service restart. Processing stages are distinct from upload progress. Uncertain transaction acknowledgements preserve either the committed outcome or the input needed for recovery.
+
+Existing alerts and linked cases gain newly supporting observations with a review history. Analyst decisions, case states and existing report snapshots remain intact. Repeated replay does not duplicate those additions. The rule engine's existing context limits remain.
+
+**Upgrade:** stop the RC2 service, make and verify its offline backup, update the checkout, run `uv sync --frozen`, and rebuild the frontend with `npm ci` and `npm run build`. No new schema migration is required; revision 003 is retained. Existing synchronous import clients remain supported. From RC3 onward, finish or cancel all pending background imports before making an offline backup. Its backup format does not include queued raw inputs.
+
+See [job behavior and limits](docs/RELIABLE-IMPORTS.md), [verification](docs/TEST-RESULTS.md), and [remaining scope](docs/KNOWN-LIMITATIONS.md). The RC2 internal score and performance measurements are historical, with no new score or throughput claim for this iteration. This remains a local educational release candidate.
+
+## Historical Professional Edition · v1.0.0-rc.2
 
 Import a generated binary Windows event log, follow processing, retry failed inputs and promote selected search results to a case. Twelve built-in signals, expanded local Sigma, YARA and STIX subsets, bounded offline TCP reconstruction and portable custody verification support the investigation. The bilingual console adds teaching guidance, guided exhibits and case tasks.
 

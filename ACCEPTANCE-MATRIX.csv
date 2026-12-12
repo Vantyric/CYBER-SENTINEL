@@ -25,3 +25,7 @@ id,gate,status,evidence
 24,Bilingual teaching mode,FULLY_IMPLEMENTED,benchmarks/ui-e2e.txt
 25,Synthetic EVTX decode,FULLY_IMPLEMENTED,tests/test_evtx.py
 26,Concurrent workload harness,FULLY_IMPLEMENTED,docs/PERFORMANCE-BENCHMARK.md
+27,Background job cancellation and restart,FULLY_IMPLEMENTED,tests/test_import_jobs.py
+28,Transaction acknowledgement faults,FULLY_IMPLEMENTED,tests/test_import_commit_failures.py
+29,Late evidence preserves review decisions,FULLY_IMPLEMENTED,tests/test_late_events.py
+30,Pending import backup consistency,FULLY_IMPLEMENTED,tests/test_pending_backup.py

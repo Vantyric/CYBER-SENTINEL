@@ -23,6 +23,14 @@ Set the two variables to the downloaded filenames before running the commands. C
 * Use a new destination. The operations create the destination directory themselves. They refuse a directory that already exists. The snapshot and restore paths require an existing parent directory. A handled failure removes the newly created partial directory. Preserve the original database and vault until all checks succeed.
 * Restore using the same release and schema revision first. Upgrade only after verifying the recovered data.
 
+### Finish pending background imports before a snapshot
+
+Development after RC2 adds [saved local import jobs](RELIABLE-IMPORTS.md), under verification. Both SQLite and PostgreSQL snapshot and restore paths reject background attempts in `queued`, `running` or `cancelling` states. The application snapshot does not include `SENTINEL_DATA/pending-imports`, whose original uploaded bytes are required for an interrupted job's full replay. Terminal attempt history remains part of the database snapshot.
+
+Before stopping the service, check **Settings → Import history**, let each pending job finish or request cancellation, and confirm a terminal result. Then stop the service and run the backup. Stopping during an active import can leave a recoverable queued job; a graceful stop alone does not make the workspace eligible for a snapshot. Reopen the original workspace, let that job finish or cancel it, confirm the result, and stop again.
+
+Do not remove saved inputs or edit attempt states to make the guard pass. Startup checks saved input SHA-256 and respects durable cancellation markers; a valid interrupted input is replayed from the beginning within the restart limit. Saved queue bytes are private but not encrypted by the application. Keep the original data directory and its configured database together while resolving an interrupted job. Follow the same-release rule above rather than using an older backup command to omit a newer release's pending data.
+
 ## SQLite and evidence
 
 Use the default SQLite file within the original SENTINEL_DATA directory. Leave DATABASE_URL unset. The offline operator commands copy the database through SQLite's backup interface, remove sessions, finalize the private journal, check foreign keys, and verify that the receipt inventory agrees with the actual evidence bytes. A missing blob, symlink or mismatched digest aborts the operation.

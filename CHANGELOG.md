@@ -1,5 +1,9 @@
 # Changes
 
+## v1.0.0-rc.3 · 2026-12-12
+
+Adds bounded background imports, progress recovery, cooperative cancellation and verified full-file replay after interruption. Preserves input when a transaction acknowledgement is uncertain. Late observations enrich existing alert/case evidence without replacing analyst decisions or report snapshots. Backups reject unfinished jobs whose input is not in the archive. Includes 42 new Python and 17 new frontend unit tests, a browser lifecycle scenario, and an extended PostgreSQL CI smoke check. [Behavior and limits](docs/RELIABLE-IMPORTS.md).
+
 ## v1.0.0-rc.2 · 2026-12-12
 
 Professional Edition adds EVTX, recovery and retry, two correlation rules, richer analysis, guided investigations, PostgreSQL snapshots, custody verification and a revised interface. [Upgrade notes](RELEASE-NOTES.md).

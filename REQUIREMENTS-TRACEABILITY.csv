@@ -61,3 +61,8 @@ P3,PostgreSQL evidence restore,FULLY_IMPLEMENTED,backend/pg_backup.py,benchmarks
 P4,Bilingual teaching mode,FULLY_IMPLEMENTED,frontend/src/learn.tsx,benchmarks/ui-e2e.txt,14 sections
 P5,Synthetic EVTX decode,FULLY_IMPLEMENTED,backend/evtx_worker.py,tests/test_evtx.py,Inline BinXML fixtures
 P6,Concurrent workload harness,FULLY_IMPLEMENTED,scripts/benchmark_pro.py,docs/PERFORMANCE-BENCHMARK.md,Four tasks per round
+R01,Saved background imports,FULLY_IMPLEMENTED,backend/jobs.py; backend/main.py,tests/test_import_jobs.py,Single local worker; atomic full-file replay; no byte-offset checkpoints
+R02,Import monitor recovery,FULLY_IMPLEMENTED,frontend/src/importer.ts; frontend/src/forms.tsx,frontend/src/importer.test.ts,History follow; explicit network uncertainty; independent cancellation
+R03,Late evidence enrichment,FULLY_IMPLEMENTED,backend/pipeline.py,tests/test_late_events.py,Cumulative support for same alert identity; preserves existing decisions and reports
+R04,Durable import outcomes,FULLY_IMPLEMENTED,backend/jobs.py,tests/test_import_commit_failures.py,SQLite transaction fault injection; normal PostgreSQL flow checked separately in CI
+R05,Pending job backup consistency,FULLY_IMPLEMENTED,backend/backup.py; backend/pg_backup.py,tests/test_pending_backup.py,Rejects pending background jobs; preserves legacy snapshot compatibility
