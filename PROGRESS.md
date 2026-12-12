@@ -6,3 +6,8 @@ Implemented versioned API, seed exercises, event-to-case links and evidence hist
 
 ## Checkpoint 3 · Tests and recovery
 Completed offline CLI, SQLite snapshot and clean restore. Failed the first restore comparison when the destination journal had pending changes. After journal correction the integrity and tamper tests passed. Ran one million synthetic events in sequential batches. Browser review and publication checks follow.
+
+## Checkpoint 4 · Candidate handoff
+PostgreSQL 17.12, 150 Python tests, 3 Vitest tests and 6 Chromium/WebKit tests passed. Clean checkout c97498f rebuilt the same runtime and exercised the ten scenarios. The performance benchmark is bound to the earlier module digests recorded in its JSON. This source targets v1.0.0-rc.1. No application hosting is configured.
+
+Use the external delivery receipt to check GitHub ownership, remote commit, tag, CI and bundle verification. These observations occur after committing this document. Resume from the verified tag, run the commands in README, then work through docs/DEVELOPMENT-ROADMAP.md. The first outstanding items are a full Compose run and Firefox startup. Do not present the local security review as independent certification.

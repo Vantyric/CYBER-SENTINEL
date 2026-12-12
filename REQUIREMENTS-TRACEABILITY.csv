@@ -1,1 +1,57 @@
-id,scope,status,implementation,verification
+section,requirement,status,implementation,evidence,scope
+1,Local investigation workspace,PARTIALLY_IMPLEMENTED,README.md,benchmarks/portfolio-check.txt,Candidate scope
+2,Runtime targets,PARTIALLY_IMPLEMENTED,pyproject.toml,benchmarks/clean-clone.txt,"Native arm64, no Windows run"
+3,Coordinated internal review,FULLY_IMPLEMENTED,PROJECT-CHARTER.md,benchmarks/ui-review.md,Three specialist agents and primary coordinator
+4,Defensive boundaries,PARTIALLY_IMPLEMENTED,docs/THREAT-MODEL.md,benchmarks/backend.txt,Manual review still required
+5,18 references and name review,FULLY_IMPLEMENTED,docs/COMPETITIVE-ANALYSIS.md,docs/COMPETITIVE-ANALYSIS.md,Preliminary naming search
+6,Python and React stack,PARTIALLY_IMPLEMENTED,uv.lock,benchmarks/clean-clone.txt,Compose unverified
+7,Modular service and diagrams,FULLY_IMPLEMENTED,docs/ARCHITECTURE.md,docs/DATA-MODEL.md,Single worker
+8,Identity and color modes,FULLY_IMPLEMENTED,frontend/public/sentinel.svg,screenshots/arabic-light.png,Custom SVG and local fonts
+9,Navigation and localization,PARTIALLY_IMPLEMENTED,frontend/src/main.tsx,benchmarks/ui-e2e.txt,Some records and errors in English
+10,Database overview,FULLY_IMPLEMENTED,backend/search.py,screenshots/overview.png,See tests/test_api.py
+11,Asset inventory,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/backend.txt,"Hostname join, no live probe"
+12,Import formats,PARTIALLY_IMPLEMENTED,backend/parsers.py,benchmarks/backend.txt,"tests/test_parsers.py, no EVTX"
+13,Normalization,FULLY_IMPLEMENTED,backend/parsers.py,benchmarks/backend.txt,"tests/test_parsers.py, local schema"
+14,Event exploration,PARTIALLY_IMPLEMENTED,frontend/src/views.tsx,benchmarks/ui-e2e.txt,Saved searches share hunt storage
+15,Ten local rules,FULLY_IMPLEMENTED,backend/engine.py,benchmarks/backend.txt,tests/test_engine.py positive and negative
+16,Sigma subset,PARTIALLY_IMPLEMENTED,backend/engine.py,benchmarks/backend.txt,"tests/test_engine.py, finite grammar"
+17,Correlation,PARTIALLY_IMPLEMENTED,backend/pipeline.py,benchmarks/portfolio-check.txt,Bounded replay
+18,Alert handling,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/backend.txt,Bulk status only
+19,Educational ATT&CK,PARTIALLY_IMPLEMENTED,docs/DETECTION-ENGINE.md,screenshots/overview.png,Three techniques
+20,Incident response,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/portfolio-check.txt,Checklist without enforced stages
+21,Investigation timeline,PARTIALLY_IMPLEMENTED,frontend/src/timeline.tsx,benchmarks/ui-e2e.txt,No automatic causal links
+22,File intake and verification,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/portfolio-check.txt,No forensic certification
+23,Custody,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/backend.txt,"test_chain_and_backup, no independent anchor"
+24,Network analysis,PARTIALLY_IMPLEMENTED,backend/analysis.py,benchmarks/postgres.txt,"Classic PCAP, limited headers"
+25,Intelligence,PARTIALLY_IMPLEMENTED,backend/intelligence.py,benchmarks/backend.txt,Unmarked simple STIX observables
+26,Hunts,PARTIALLY_IMPLEMENTED,frontend/src/views.tsx,benchmarks/ui-e2e.txt,Manual promotion to cases
+27,Static analysis,PARTIALLY_IMPLEMENTED,backend/analysis.py,benchmarks/backend.txt,Safe strings and selected headers
+28,YARA,PARTIALLY_IMPLEMENTED,backend/yara_worker.py,benchmarks/backend.txt,Single literal syntax
+29,Configuration reviews,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/ui-e2e.txt,Six supplied fields
+30,Opt-in statistics,EXPERIMENTAL,backend/intelligence.py,benchmarks/backend.txt,No labeled evaluation
+31,Report snapshots,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/portfolio-check.txt,Browser print for PDF
+32,Ten training exercises,FULLY_IMPLEMENTED,backend/lab.py,benchmarks/portfolio-check.txt,Manual assessment
+33,Accounts and roles,FULLY_IMPLEMENTED,backend/auth.py,benchmarks/backend.txt,test_roles and test_boundary
+34,Administration,PARTIALLY_IMPLEMENTED,frontend/src/main.tsx,benchmarks/ui-e2e.txt,"Offline backup, manual retention"
+35,REST and OpenAPI,PARTIALLY_IMPLEMENTED,backend/main.py,docs/openapi.json,Shared dictionary contracts
+36,Operator commands,PARTIALLY_IMPLEMENTED,backend/cli.py,benchmarks/clean-clone.txt,Local OS trust
+37,Privacy and security,PARTIALLY_IMPLEMENTED,docs/SECURITY-AUDIT.md,benchmarks/backend.txt,Internal review only
+38,Database,PARTIALLY_IMPLEMENTED,migrations/versions/001.py,benchmarks/postgres.txt,JSON subrecords and explicit FKs
+39,Measured workload,FULLY_IMPLEMENTED,scripts/benchmark.py,benchmarks/performance.json,Sequential SQLite
+40,Automated tests,PARTIALLY_IMPLEMENTED,tests/test_api.py,benchmarks/backend.txt,See remaining platform gaps
+41,Visual checks,PARTIALLY_IMPLEMENTED,frontend/e2e/console.spec.ts,benchmarks/ui-review.md,Firefox unavailable
+42,Docker Compose,NOT_VERIFIED,docker-compose.yml,docs/KNOWN-LIMITATIONS.md,Docker daemon unavailable
+43,Repository structure,FULLY_IMPLEMENTED,README.md,benchmarks/clean-clone.txt,Clean runtime tree
+44,Bilingual readme,FULLY_IMPLEMENTED,README.ar.md,README.md,Manual link check
+45,Engineering documentation,FULLY_IMPLEMENTED,docs/ARCHITECTURE.md,docs/TEST-RESULTS.md,Implementation-linked guides
+46,Portfolio materials,FULLY_IMPLEMENTED,docs/portfolio/INTERVIEW-GUIDE.md,benchmarks/portfolio-check.txt,Eight study files
+47,GitHub Actions,EXTERNAL_DEPENDENCY,.github/workflows/ci.yml,docs/TEST-RESULTS.md,Remote result in release receipt
+48,Software and data licenses,PARTIALLY_IMPLEMENTED,THIRD-PARTY-NOTICES.md,docs/sbom.cdx.json,"Declared package terms, no container inventory"
+49,Milestone commits,PARTIALLY_IMPLEMENTED,EXECUTION-PLAN.md,PROGRESS.md,Independent tasks overlapped
+50,Traceability,PARTIALLY_IMPLEMENTED,REQUIREMENTS-TRACEABILITY.csv,EVIDENCE-MANIFEST.json,Section-level ledger
+51,Acceptance review,PARTIALLY_IMPLEMENTED,ACCEPTANCE-MATRIX.csv,docs/TEST-RESULTS.md,Candidate
+52,Quality assessment,FULLY_IMPLEMENTED,docs/QUALITY.md,docs/QUALITY.md,Internal rubric
+53,Public source release,EXTERNAL_DEPENDENCY,RELEASE-NOTES.md,PROGRESS.md,Verify refs using external receipt
+54,Repository presentation,PARTIALLY_IMPLEMENTED,README.md,screenshots/overview.png,External settings in receipt
+55,Recovery package,EXTERNAL_DEPENDENCY,docs/RESTORE-GUIDE.md,benchmarks/clean-clone.txt,Bundle verification in external receipt
+56,Final report,EXTERNAL_DEPENDENCY,docs/QUALITY.md,PROGRESS.md,Separate delivery file includes commit and CI

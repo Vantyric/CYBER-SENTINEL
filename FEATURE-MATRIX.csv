@@ -1,1 +1,60 @@
 feature,status,evidence
+Local investigation workspace,PARTIALLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+Runtime targets,PARTIALLY_IMPLEMENTED,benchmarks/clean-clone.txt
+Coordinated internal review,FULLY_IMPLEMENTED,benchmarks/ui-review.md
+Defensive boundaries,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+18 references and name review,FULLY_IMPLEMENTED,docs/COMPETITIVE-ANALYSIS.md
+Python and React stack,PARTIALLY_IMPLEMENTED,benchmarks/clean-clone.txt
+Modular service and diagrams,FULLY_IMPLEMENTED,docs/DATA-MODEL.md
+Identity and color modes,FULLY_IMPLEMENTED,screenshots/arabic-light.png
+Navigation and localization,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
+Database overview,FULLY_IMPLEMENTED,screenshots/overview.png
+Asset inventory,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+Import formats,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+Normalization,FULLY_IMPLEMENTED,benchmarks/backend.txt
+Event exploration,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
+Ten local rules,FULLY_IMPLEMENTED,benchmarks/backend.txt
+Sigma subset,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+Correlation,PARTIALLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+Alert handling,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+Educational ATT&CK,PARTIALLY_IMPLEMENTED,screenshots/overview.png
+Incident response,PARTIALLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+Investigation timeline,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
+File intake and verification,PARTIALLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+Custody,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+Network analysis,PARTIALLY_IMPLEMENTED,benchmarks/postgres.txt
+Intelligence,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+Hunts,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
+Static analysis,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+YARA,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+Configuration reviews,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
+Opt-in statistics,EXPERIMENTAL,benchmarks/backend.txt
+Report snapshots,PARTIALLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+Ten training exercises,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+Accounts and roles,FULLY_IMPLEMENTED,benchmarks/backend.txt
+Administration,PARTIALLY_IMPLEMENTED,benchmarks/ui-e2e.txt
+REST and OpenAPI,PARTIALLY_IMPLEMENTED,docs/openapi.json
+Operator commands,PARTIALLY_IMPLEMENTED,benchmarks/clean-clone.txt
+Privacy and security,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+Database,PARTIALLY_IMPLEMENTED,benchmarks/postgres.txt
+Measured workload,FULLY_IMPLEMENTED,benchmarks/performance.json
+Automated tests,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+Visual checks,PARTIALLY_IMPLEMENTED,benchmarks/ui-review.md
+Docker Compose,NOT_VERIFIED,docs/KNOWN-LIMITATIONS.md
+Repository structure,FULLY_IMPLEMENTED,benchmarks/clean-clone.txt
+Bilingual readme,FULLY_IMPLEMENTED,README.md
+Engineering documentation,FULLY_IMPLEMENTED,docs/TEST-RESULTS.md
+Portfolio materials,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+GitHub Actions,EXTERNAL_DEPENDENCY,docs/TEST-RESULTS.md
+Software and data licenses,PARTIALLY_IMPLEMENTED,docs/sbom.cdx.json
+Milestone commits,PARTIALLY_IMPLEMENTED,PROGRESS.md
+Traceability,PARTIALLY_IMPLEMENTED,EVIDENCE-MANIFEST.json
+Acceptance review,PARTIALLY_IMPLEMENTED,docs/TEST-RESULTS.md
+Quality assessment,FULLY_IMPLEMENTED,docs/QUALITY.md
+Public source release,EXTERNAL_DEPENDENCY,PROGRESS.md
+Repository presentation,PARTIALLY_IMPLEMENTED,screenshots/overview.png
+Recovery package,EXTERNAL_DEPENDENCY,benchmarks/clean-clone.txt
+Final report,EXTERNAL_DEPENDENCY,PROGRESS.md
+Native EVTX,NOT_IMPLEMENTED,docs/SUPPORTED-LOG-FORMATS.md
+Learned classifier,NOT_IMPLEMENTED,docs/KNOWN-LIMITATIONS.md
+Firefox,NOT_VERIFIED,benchmarks/ui-firefox.txt

@@ -1,1 +1,21 @@
-gate,status,evidence
+id,gate,status,evidence
+1,Core workflow,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+2,Multiple formats,FULLY_IMPLEMENTED,benchmarks/backend.txt
+3,Alert generation,FULLY_IMPLEMENTED,benchmarks/backend.txt
+4,Case linking,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+5,Synthetic PCAP,FULLY_IMPLEMENTED,benchmarks/postgres.txt
+6,Evidence verification,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+7,IOC correlation,FULLY_IMPLEMENTED,benchmarks/backend.txt
+8,Static analysis,FULLY_IMPLEMENTED,benchmarks/backend.txt
+9,Hunt workflow,FULLY_IMPLEMENTED,benchmarks/ui-e2e.txt
+10,Report snapshot,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+11,Lab exercises,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt
+12,Role enforcement,FULLY_IMPLEMENTED,benchmarks/backend.txt
+13,Automated suites,PARTIALLY_IMPLEMENTED,benchmarks/backend.txt
+14,Production build,FULLY_IMPLEMENTED,benchmarks/ui-checks.txt
+15,Desktop and phone review,FULLY_IMPLEMENTED,benchmarks/ui-review.md
+16,Scope documentation,PARTIALLY_IMPLEMENTED,docs/TEST-RESULTS.md
+17,Known critical issues review,PARTIALLY_IMPLEMENTED,docs/SECURITY-AUDIT.md
+18,Secret and license review,PARTIALLY_IMPLEMENTED,THIRD-PARTY-NOTICES.md
+19,Fresh checkout,FULLY_IMPLEMENTED,benchmarks/clean-clone.txt
+20,Portfolio,FULLY_IMPLEMENTED,benchmarks/portfolio-check.txt

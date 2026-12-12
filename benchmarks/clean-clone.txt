@@ -1,0 +1,114 @@
+c97498ff9397c5bf4c81ab780c0a1252009cee7d
+{
+  "database": "sqlite",
+  "events": 2619,
+  "audit_valid": true,
+  "console": true
+}
+........................................................................ [ 48%]
+........................................................................ [ 96%]
+......                                                                   [100%]
+=============================== warnings summary ===============================
+tests/test_api.py::test_boundary
+  ./.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+150 passed, 1 warning in 2.90s
+./.venv/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+{
+  "utc": "2026-12-12T12:59:53.910032+00:00",
+  "environment": "Synthetic | FastAPI TestClient | temporary SQLite",
+  "training": {
+    "accepted": 2619,
+    "duplicates": 0,
+    "rejected": 0,
+    "errors": [],
+    "alerts": 82,
+    "parse_ms": 46.26,
+    "insert_ms": 34.17,
+    "detect_ms": 59.93,
+    "scenarios": 10
+  },
+  "first_batch": {
+    "accepted": 6,
+    "duplicates": 0,
+    "rejected": 0,
+    "errors": [],
+    "alerts": 2,
+    "parse_ms": 0.21,
+    "insert_ms": 0.54,
+    "detect_ms": 1.99
+  },
+  "replay": {
+    "accepted": 0,
+    "duplicates": 6,
+    "rejected": 0,
+    "errors": [],
+    "alerts": 0,
+    "parse_ms": 0.16,
+    "insert_ms": 0.15,
+    "detect_ms": 0.0
+  },
+  "supporting_events": {
+    "CS-002": [
+      2622,
+      2623,
+      2624,
+      2625
+    ],
+    "CS-001": [
+      2620,
+      2621,
+      2622,
+      2623,
+      2624
+    ]
+  },
+  "case_event_ids": [
+    2620,
+    2621,
+    2622,
+    2623,
+    2624,
+    2625
+  ],
+  "verified": true,
+  "source_and_report_sha256": "e1ea81929d53a1a0b075dee299f1f82463fdf93b04ab9989ad66f4e6adb5e236",
+  "report_scope": "Single record",
+  "report_training": true
+}
+
+> cyber-sentinel-console@1.0.0-rc.1 lint
+> eslint src
+
+
+> cyber-sentinel-console@1.0.0-rc.1 test
+> vitest run src
+
+
+ RUN  v5.1.2 ./frontend
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  15:59:54
+   Duration  62ms (import 44%, transform 28%, tests 14%, worker 13%)
+
+
+> cyber-sentinel-console@1.0.0-rc.1 build
+> tsc --noEmit && vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 2221 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                   0.49 kB │ gzip:  0.30 kB
+dist/assets/inter-latin-wght-normal-B-_oQOMI.woff2               48.36 kB
+dist/assets/noto-sans-arabic-arabic-wght-normal-BhzieyvS.woff2  165.96 kB
+dist/assets/index-C5PFSFYZ.css                                   19.55 kB │ gzip:  5.47 kB
+dist/assets/index-Dl1RaVYc.js                                   280.52 kB │ gzip: 88.88 kB
+
+✓ built in 96ms
