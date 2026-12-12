@@ -246,11 +246,12 @@ wheels = [
 
 [[package]]
 name = "cyber-sentinel"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "argon2-cffi" },
+    { name = "evtx" },
     { name = "fastapi" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
@@ -278,6 +279,7 @@ dev = [
 requires-dist = [
     { name = "alembic" },
     { name = "argon2-cffi" },
+    { name = "evtx", specifier = ">=0.17.0" },
     { name = "fastapi" },
     { name = "psycopg", extras = ["binary"] },
     { name = "pydantic", specifier = ">=2" },
@@ -336,6 +338,21 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/69/67/382a863fff94eae5a0cf05542179169a1c49a4c8784a9480621e2066ca7d/detect_secrets-1.5.0.tar.gz", hash = "sha256:6bb46dcc553c10df51475641bb30fd69d25645cc12339e46c824c1e0c388898a", size = 97351, upload-time = "2024-05-06T17:46:19.721Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4e/5e/4f5fe4b89fde1dc3ed0eb51bd4ce4c0bca406246673d370ea2ad0c58d747/detect_secrets-1.5.0-py3-none-any.whl", hash = "sha256:e24e7b9b5a35048c313e983f76c4bd09dad89f045ff059e354f9943bf45aa060", size = 120341, upload-time = "2024-05-06T17:46:16.628Z" },
+]
+
+[[package]]
+name = "evtx"
+version = "0.17.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/4c/a3/1cd48a37959f64acb117d50e17241be71b00789573f52ee577ad3cec235f/evtx-0.17.0.tar.gz", hash = "sha256:a1fd5761431df83f02e5a2135109e4089fc21d9801e6e9e5ae9bdf4c8b282857", size = 112552, upload-time = "2026-12-05T21:33:33.801Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/69/f3/e7f32d3fc444157c1e9bcd49dc9dd2c0a810c7f5cddd5af3de3e3ae3894d/evtx-0.17.0-cp310-abi3-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:68d6231f5b78f7f66e89a9eb6039f48102fb919c86e2be5b5d72ede72c6261ee", size = 2204618, upload-time = "2026-12-05T21:33:17.058Z" },
+    { url = "https://files.pythonhosted.org/packages/38/4c/8e5cc1f847c97c665fb23391c0f537a7a55e60ffe99aa3ec204ddbdad8f9/evtx-0.17.0-cp310-abi3-macosx_11_0_arm64.whl", hash = "sha256:9426a29d5e877eb6aebb5cb1e7c45815eb2f4eec3f054472f4261a0857263ae0", size = 1127840, upload-time = "2026-12-05T21:33:18.479Z" },
+    { url = "https://files.pythonhosted.org/packages/b1/d8/3cfbd8782005c44db903013db194b1b5a82a09af599f91de40da9aa87827/evtx-0.17.0-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:6d0e8ea30dc78fb78c3bc1db784ab4584094bb2e5207ca58129cc7d1cdffc959", size = 1077070, upload-time = "2026-12-05T21:33:19.639Z" },
+    { url = "https://files.pythonhosted.org/packages/9c/33/4d17680fca11b73f0e236ab2f620a6956c3fde5cf213ce152c67766d3485/evtx-0.17.0-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:d7009469c38c6e4a490a3cd1faecdd56ed51965169ad83e997214ed4876ee69e", size = 1274724, upload-time = "2026-12-05T21:33:20.88Z" },
+    { url = "https://files.pythonhosted.org/packages/0e/9b/27718176acb8b32eb85ba8b70339cd4dd12a0459235f3a55b20b3bdeb40e/evtx-0.17.0-cp310-abi3-musllinux_1_2_aarch64.whl", hash = "sha256:64ee655b3a9b4f25a038091c3a23265bd637aba8e2533a70d0eb52dcd8a75fb4", size = 1078045, upload-time = "2026-12-05T21:33:22.031Z" },
+    { url = "https://files.pythonhosted.org/packages/57/b7/4e0244537ba75c683462277edd2b3ce04758555c59b102a07abba5f7c7b3/evtx-0.17.0-cp310-abi3-musllinux_1_2_x86_64.whl", hash = "sha256:9672bb7bd3e39bdd1f9eba2d6b610c725336336847c24463810806aa19efa7e9", size = 1129134, upload-time = "2026-12-05T21:33:22.993Z" },
+    { url = "https://files.pythonhosted.org/packages/04/02/88b840ba0be1ff735e3e0a59050410398f2b452b7a8090127a9d20995f97/evtx-0.17.0-cp310-abi3-win_amd64.whl", hash = "sha256:e200b7da08d59446eec135b0298f745a08ecd3ff97e3c7e06060dd4bb1323960", size = 971967, upload-time = "2026-12-05T21:33:24.284Z" },
 ]
 
 [[package]]

@@ -1,8 +1,23 @@
 [project]
 name = "cyber-sentinel"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 requires-python = ">=3.13,<3.14"
-dependencies = ["fastapi","uvicorn","sqlalchemy>=2","alembic","psycopg[binary]","pydantic>=2","python-multipart","argon2-cffi","pyyaml","scapy","yara-python","typer","swagger-ui-bundle"]
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "sqlalchemy>=2",
+    "alembic",
+    "psycopg[binary]",
+    "pydantic>=2",
+    "python-multipart",
+    "argon2-cffi",
+    "pyyaml",
+    "scapy",
+    "yara-python",
+    "typer",
+    "swagger-ui-bundle",
+    "evtx>=0.17.0",
+]
 
 [project.scripts]
 cyber-sentinel = "backend.cli:app"

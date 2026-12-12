@@ -8,7 +8,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
-VERSION = "1.0"
+VERSION = "1.1"
 MAX_FILE = 10 * 1024 * 1024
 MAX_RECORD = 64 * 1024
 MAX_ROWS = 20_000
@@ -23,6 +23,7 @@ FORMATS = (
     "apache",
     "nginx",
     "windows",
+    "evtx",
     "firewall",
     "zeek",
     "suricata",
@@ -183,7 +184,10 @@ def _record(obj, fmt, now):
 
     def ip(*keys):
         value = pick(*keys)
-        return str(ipaddress.ip_address(value)) if value else None
+        if not value:
+            return None
+        addr = ipaddress.ip_address(value)
+        return str(getattr(addr, "ipv4_mapped", None) or addr)
 
     file_hash = pick("file_hash", "sha256", "SHA256", "md5", "sha1")
     if file_hash and (
@@ -221,7 +225,7 @@ def _record(obj, fmt, now):
         "parser_version": VERSION,
         "bytes_out": _integer(pick("bytes_out", "orig_bytes"), 2**63 - 1),
         "url": _url(url) if url else None,
-        "domain": pick("domain", "query", "server_name"),
+        "domain": (pick("domain", "query", "server_name") or "").casefold().rstrip(".") or None,
     }
     event["fingerprint"] = hashlib.sha256(
         f"{fmt}\n{event['timestamp']}\n{original}".encode()
@@ -289,7 +293,7 @@ def _object(pairs):
     return d
 
 
-def parse(data: bytes, format: str = "auto") -> tuple[list[dict], list[str]]:
+def parse(data: bytes, format: str = "auto", progress=None) -> tuple[list[dict], list[str]]:
     """Return normalized events and location-only errors, failing closed on batch limits."""
     if len(data) > MAX_FILE or format not in FORMATS:
         raise ValueError("Unsupported format or file exceeds 10 MiB")
@@ -308,6 +312,18 @@ def parse(data: bytes, format: str = "auto") -> tuple[list[dict], list[str]]:
                 event["fingerprint"] = hashlib.sha256(f"{base}:{counts[base]}".encode()).hexdigest()
         events.append(event)
 
+    if format == "evtx" or (format == "auto" and data.startswith(b"ElfFile\x00")):
+        from .evtx import rows as decode
+
+        binary = decode(data)
+        for i, row in enumerate(binary, 1):
+            if progress and (i == 1 or i % 200 == 0):
+                progress(i - 1, len(binary))
+            try:
+                accept(row, "windows")
+            except (ValueError, OverflowError, OSError, RecursionError):
+                errors.append(f"Record {i}: invalid fields or size")
+        return events, errors
     data = data.removeprefix(b"\xef\xbb\xbf").strip()
     if not data:
         return [], ["Empty log"]
@@ -339,6 +355,8 @@ def parse(data: bytes, format: str = "auto") -> tuple[list[dict], list[str]]:
             if len(rows) > MAX_ROWS:
                 raise ValueError("More than 20000 records")
             for i, row in enumerate(rows, 1):
+                if progress and (i == 1 or i % 200 == 0):
+                    progress(i - 1, len(rows))
                 try:
                     accept(row, fmt)
                 except (ValueError, OverflowError, OSError, RecursionError):
@@ -347,7 +365,10 @@ def parse(data: bytes, format: str = "auto") -> tuple[list[dict], list[str]]:
     if data.count(b"\n") >= MAX_ROWS + 100:
         raise ValueError("Too many lines")
     headers = None
-    for i, chunk in enumerate(data.split(b"\n"), 1):
+    lines = data.split(b"\n")
+    for i, chunk in enumerate(lines, 1):
+        if progress and (i == 1 or i % 200 == 0):
+            progress(i - 1, len(lines))
         if not chunk.strip():
             continue
         if len(events) + len(errors) >= MAX_ROWS:
