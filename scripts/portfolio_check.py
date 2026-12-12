@@ -48,7 +48,7 @@ def exercise(directory):
 
         api("POST", "login", json={"username": "reviewer", "password": secret})
         seeded = api("POST", "lab/seed", json={})
-        check(seeded["scenarios"] == 10, "Incomplete training seed")
+        check(seeded["scenarios"] == 30, "Incomplete training seed")
         files = {"file": ("log-ssh.txt", fixture)}
         first = api("POST", "ingest?format=ssh", files=files)
         replay = api("POST", "ingest?format=ssh", files=files)

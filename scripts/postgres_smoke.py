@@ -46,7 +46,7 @@ def exercise(client, secret):
 
     request("POST", "login", json={"username": "pg-check", "password": secret})
     seed = request("POST", "lab/seed")
-    require(seed["scenarios"] == 10 and seed["alerts"] > 0 and not seed["rejected"], "Lab seed")
+    require(seed["scenarios"] == 30 and seed["alerts"] > 0 and not seed["rejected"], "Lab seed")
     require(request("POST", "lab/seed")["accepted"] == 0, "Lab reseed was not idempotent")
     dashboard = request("GET", "overview")
     require(dashboard["training"] and dashboard["total"] == seed["accepted"], "Overview total")
@@ -71,7 +71,9 @@ def exercise(client, secret):
 
     # Pause after insertion inside the real transaction, then cancel through the API.
     # Readers must see the old snapshot and all inserted data must roll back together.
-    before_cancel = {name: request("GET", name)["total"] for name in ("events", "alerts", "imports")}
+    before_cancel = {
+        name: request("GET", name)["total"] for name in ("events", "alerts", "imports")
+    }
     entered, release = threading.Event(), threading.Event()
     original_correlate = pipeline.correlate
 
@@ -133,6 +135,47 @@ def exercise(client, secret):
     summary = request("POST", "reports", json={"resource": "rules", "title": "Rule summary"})
     signal_counts = summary["data"]["alert_counts"]
     require(sum(signal_counts.values()) == seed["alerts"] + imported["alerts"], "Rule grouping")
+    # Exercise the JSONB case grants and report source predicates with a
+    # second authenticated account. Keep its original session after revocation.
+    admin = {"Cookie": "session=" + client.cookies["session"]}
+    account = {"username": "pg-reader", "password": secrets.token_urlsafe(24)}
+    request("POST", "users", json={**account, "role": "Incident Responder"})
+    policy = {"manager": "pg-check", "readers": ["pg-reader"], "editors": []}
+    endpoint = f"incidents/{case['id']}/access"
+    request("PATCH", endpoint, json=policy)
+    request("POST", "login", json=account)
+    require(request("GET", "incidents")["total"] == 1, "Case query isolation")
+    require(request("GET", "incidents?q=_members")["total"] == 0, "Hidden membership")
+    require(request("GET", "incidents?q=Synthetic")["total"] == 1, "Public case fields")
+    require(
+        request("GET", "overview")["active"] + request("GET", "overview")["closed"] == 1,
+        "Case overview isolation",
+    )
+    require(request("GET", "lab")["total"] > 0, "Case exercises")
+    require(
+        request("GET", f"evidence/{receipt['id']}/manifest")["incident_id"] == case["id"],
+        "Manifest access",
+    )
+    require(not request("GET", f"incidents/{case['id']}")["can_edit"], "Case read grant")
+    saved = request(
+        "POST",
+        "reports",
+        json={"resource": "incidents", "target_id": case["id"], "title": "PG read grant"},
+    )
+    report_id = saved["id"]
+    require(request("GET", f"reports/{report_id}")["data"] == saved["data"], "Targeted report")
+    require(request("GET", f"export/reports?q=id:{report_id}"), "Report export")
+    request("PATCH", endpoint, headers=admin, json={**policy, "readers": []})
+    for path in (
+        f"incidents/{case['id']}",
+        f"evidence/{receipt['id']}/manifest",
+        f"reports/{report_id}",
+    ):
+        require(client.get("/api/v1/" + path).status_code == 404, "Revocation did not take effect")
+    require(request("GET", "reports")["total"] == 0, "Snapshot totals after revocation")
+    require(
+        request("GET", f"export/reports?q=id:{report_id}") == [], "Snapshot export after revocation"
+    )
     request("POST", "logout")
     require(client.get("/api/v1/me").status_code == 401, "Session revocation")
     return {
@@ -148,6 +191,7 @@ def exercise(client, secret):
         "packets": capture["packet_count"],
         "marker": marker["matches"],
         "evidence_verified": True,
+        "case_grant_and_revocation": True,
         "overview_events": dashboard["total"],
         "rule_report_counts": signal_counts,
     }

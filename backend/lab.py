@@ -12,89 +12,7 @@ from .db import Alert, Asset, Event, Incident, Indicator, Lab
 from .operations import change, create, upload, verify
 from .pipeline import ingest
 from .search import count
-
-LESSONS = [
-    (
-        "Sign-in burst",
-        "Correlate a five-minute window",
-        "Open CS-001",
-        "Compare the client, host and account",
-        "How many failures are required?",
-        "Five in five minutes for one tuple.",
-    ),
-    (
-        "The next sign-in",
-        "Distinguish success from compromise",
-        "Open CS-002",
-        "Check the linked event times",
-        "Does the sequence prove misuse?",
-        "No. Confirm the session with the account owner.",
-    ),
-    (
-        "DNS in context",
-        "Reconstruct a flow",
-        "Open Network Analysis and the lab capture",
-        "Review DNS and the endpoints",
-        "Can a query prove execution?",
-        "No. Look for independent host evidence.",
-    ),
-    (
-        "Indicator review",
-        "Assess a local match",
-        "Find 192.0.2.99 in Threat Intelligence",
-        "Compare with CS-006 and its event",
-        "What should be checked before escalation?",
-        "Source, confidence, expiry and context.",
-    ),
-    (
-        "Policy drift",
-        "Separate a change from authorization",
-        "Find CS-010",
-        "Compare the host to its registered owner",
-        "Who should review the change?",
-        "The responsible owner should check the change record.",
-    ),
-    (
-        "Harmless marker",
-        "Interpret literal rules",
-        "Open File Analysis and marker.txt",
-        "Check matches and SHA-256",
-        "Which rule matched?",
-        "LabMarker. The test string is harmless.",
-    ),
-    (
-        "Verify a copy",
-        "Document custody",
-        "Open Digital Forensics",
-        "Verify the lab evidence and compare custody records",
-        "Which digest should be used?",
-        "SHA-256 or SHA-512, with the original receipt.",
-    ),
-    (
-        "Missing telemetry",
-        "Recognize visibility gaps",
-        "Open CS-005",
-        "Inspect archive-01 in Assets",
-        "Is this host offline?",
-        "Unknown. Only its last recorded event is known.",
-    ),
-    (
-        "One case, two signals",
-        "Group without assuming causality",
-        "Open the shared client case",
-        "Trace its alert references and note the times",
-        "Do adjacent signals share a cause?",
-        "A common account is a lead. Check independent records.",
-    ),
-    (
-        "Brief the reviewer",
-        "Communicate uncertainty",
-        "Open Reports",
-        "Create an incident report for the sign-in case",
-        "What belongs in a handoff?",
-        "Scope, times, evidence IDs, uncertainty and proposed review.",
-    ),
-]
+from .training import EXHIBITS, LESSONS
 
 
 def generate(anchor, seed=42):
@@ -238,7 +156,7 @@ def generate(anchor, seed=42):
 
 def seed(db, u):
     if count(db, Lab):
-        return {"scenarios": count(db, Lab), "accepted": 0}
+        return update_exercises(db)
     if any(count(db, c) for c in [Event, Asset, Indicator, Incident]):
         raise HTTPException(409, "Use an empty workspace for training")
     hosts, content = generate(datetime.now(UTC))
@@ -340,93 +258,48 @@ def seed(db, u):
     return {**result, "scenarios": len(LESSONS)}
 
 
-# A guide pairs a detection hypothesis with a check that can falsify it.
-DEBRIEF = [
-    (
-        0,
-        ["CS-001"],
-        "Group failures by client, host and account. Compare first and fifth event time.",
-        "What can create a false positive?",
-        "A service still using an outdated credential.",
-    ),
-    (
-        0,
-        ["CS-002"],
-        "Follow the success backwards. Check the previous failures in the same group.",
-        "Which clock controls the window?",
-        "The normalized occurrence time, independent of import order.",
-    ),
-    (
-        4,
-        ["CS-009"],
-        "Compare the sensor alert with directional flows in the separate lab capture.",
-        "Is a TCP conversation complete if a gap is shown?",
-        "No. Incomplete streams cannot support a complete transcript.",
-    ),
-    (
-        1,
-        ["CS-006"],
-        "Check the source and expiry, then find the observed IP in an event.",
-        "Should an inactive indicator produce a new hit?",
-        "No. Historical alerts remain visible.",
-    ),
-    (
-        2,
-        ["CS-010"],
-        "Find the policy observation and check the asset owner before suggesting action.",
-        "What would close this finding?",
-        "An independently confirmed authorization and matching change window.",
-    ),
-    (
-        3,
-        ["CS-008"],
-        "Compare the harmless file digest with the event hash. The separate YARA example uses SENTINEL_TEST.",
-        "Are a literal and a hash equivalent?",
-        "No. The literal may be one part of a larger file.",
-    ),
-    (
-        0,
-        ["CS-001"],
-        "Export the custody manifest. Compare its head with a separately stored receipt.",
-        "What can a local chain miss?",
-        "A privileged rewrite or removal of a suffix without an independent anchor.",
-    ),
-    (
-        5,
-        ["CS-005"],
-        "Check the expected source, its last event and the one-hour threshold.",
-        "Which alternative should be tested?",
-        "A delayed export or maintenance window could explain silence.",
-    ),
-    (
-        6,
-        ["CS-011", "CS-012"],
-        "Compare a client shared across accounts to a separate success and account change.",
-        "Does the second rule establish who made the change?",
-        "No. The association needs independent administrative records.",
-    ),
-    (
-        0,
-        ["CS-001", "CS-002"],
-        "Review the sign-in case. Verify the evidence and generate a new targeted report.",
-        "Why count event IDs only once?",
-        "Two signals can share observations. The case links their union.",
-    ),
-]
+def update_exercises(db):
+    """Refresh recognized RC3 training cards only on an explicit administrator seed."""
+    rows = list(db.scalars(select(Lab).order_by(Lab.id)))
+    if len(rows) == len(LESSONS):
+        return {"scenarios": len(rows), "accepted": 0}
+    if len(rows) != len(EXHIBITS) or any(
+        row.data.get("title") != card["title"]
+        or not all(
+            row.data.get(k) for k in ("incident_id", "evidence_ids", "event_ids", "alert_ids")
+        )
+        for row, card in zip(rows, LESSONS)
+    ):
+        raise HTTPException(409, "Unrecognized training set. Start a fresh isolated lab")
+    references = [row.data for row in rows]
+    populate(db, references, rows)
+    return {"scenarios": len(LESSONS), "accepted": 0}
+
+
+def populate(db, references, existing=()):
+    """Add teaching content only. Reuse each exhibit and keep the original references."""
+    for i, card in enumerate(LESSONS):
+        sample = references[card["exhibit"] - 1]
+        fields = ("incident_id", "evidence_ids", "alert_ids", "event_ids", "matched", "expected")
+        data = {**{k: sample[k] for k in fields}, **card, "lesson": i + 1}
+        if i < len(existing):
+            existing[i].data = {**existing[i].data, **data}
+        else:
+            db.add(Lab(data=data))
+    db.flush()
 
 
 def attach_exercises(db, u, cases):
-    for i, (title, objective, s1, s2, question, answer) in enumerate(LESSONS):
-        index, expected, guide, extra, explanation = DEBRIEF[i]
+    references = []
+    for i, (index, expected) in enumerate(EXHIBITS):
         case = cases[index]
         linked = [db.get(Alert, k) for k in case.data["alert_ids"]]
         matches = [a for a in linked if a.data["rule_id"] in expected]
         event_ids = sorted({e for a in matches for e in a.data["event_ids"]})
-        matched = [a.data["rule_id"] for a in matches]
-        # Preserve the actual observations used in each exercise as a private evidence copy.
+        # These private excerpts preserve the lab's initial observations.
         sheet = json.dumps(
             {
-                "exercise": title,
+                "exercise": LESSONS[i]["title"],
                 "synthetic": True,
                 "events": [db.get(Event, e).view() for e in event_ids],
             },
@@ -443,27 +316,14 @@ def attach_exercises(db, u, cases):
             "Training Lab · event excerpt",
         )
         verify(artifact, u.username)
-        summary = f"Synthetic case #{case.id}. Reviewed {len(event_ids)} distinct observations in exhibit #{artifact.id}. Matched {', '.join(matched) or 'no enabled rules'}. {answer} {explanation} Next check — {s2}."
-        db.add(
-            Lab(
-                data=dict(
-                    title=title,
-                    objective=objective,
-                    task=f"{objective}. {s1}. {s2}.",
-                    steps=[s1, s2, guide],
-                    question=question,
-                    questions=[question, extra],
-                    answer=answer,
-                    answers=[answer, explanation],
-                    expected=expected,
-                    matched=matched,
-                    guide=guide,
-                    incident_id=case.id,
-                    event_ids=event_ids,
-                    alert_ids=[a.id for a in matches],
-                    evidence_ids=[artifact.id],
-                    success="Name the supporting IDs, identify a missing fact and state a defensible next step.",
-                    report=summary,
-                )
+        references.append(
+            dict(
+                expected=list(expected),
+                matched=[a.data["rule_id"] for a in matches],
+                incident_id=case.id,
+                event_ids=event_ids,
+                alert_ids=[a.id for a in matches],
+                evidence_ids=[artifact.id],
             )
         )
+    populate(db, references)
