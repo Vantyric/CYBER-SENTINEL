@@ -187,6 +187,19 @@
     },
     {
       "type": "library",
+      "name": "cryptography",
+      "version": "51.0.1",
+      "purl": "pkg:pypi/cryptography@51.0.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "cyclonedx-python-lib",
       "version": "11.14.0",
       "purl": "pkg:pypi/cyclonedx-python-lib@11.14.0",

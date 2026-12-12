@@ -1,5 +1,16 @@
 # RC3 validation · 12 December 2026
 
+## Local v1.0.0
+
+The following checks used the implementation committed in e036274 on MacBook Pro M4 Pro, 24 GiB, macOS 27.2.1 arm64. The [local log](../benchmarks/stable/checks.txt) records 367 Python tests (91% backend statements in the pytest process), 40 Vitest tests, Ruff, ESLint, TypeScript, Vite, locked package audit results and the SQLite upgrade drill. One FastAPI TestClient dependency deprecation warning was observed. No tests were skipped in these runs. No external audit was performed. Final archive verification, Git revisions, remote scanner and CI results belong to the matching release receipt.
+
+- [Playwright results](../benchmarks/stable/browser.txt) · 12 passed across Chromium 160 and WebKit 27.2. Five scenarios per browser use the real server. The sixth simulates interruption responses. English/dark and Arabic/light, keyboard login, dialogs, holds, malformed signature input, case controls, mobile overflow and axe checks of the 14 views and selected interactions. No findings from the selected automated rules in the tested states. [Real disconnect and cancellation](../benchmarks/stable/lifecycle.json) used Chromium against a live worker paused just before correlation, with unchanged event, alert and import counts after rollback.
+- Native VoiceOver was started via Launch Services on an isolated Chrome login screen with empty fields. Focus moved to Username. Reading the spoken phrase through the VoiceOver interface timed out, so speech was not verified. Confirmed VoiceOver was inactive again after the trial. No manual screen-reader pass is claimed. Native Firefox on this Mac exited before testing with a temporary profile error. Docker was absent on Apple Silicon. No Windows or WSL2 runner was available.
+- [PostgreSQL 17.12](../benchmarks/stable/postgres.json) real cluster, revision 003, JSONB grants and revocation, end-to-end ingestion and cancellation. [Recovery](../benchmarks/stable/recovery.json) verified table re-export, rollback on corruption, pending job rejection and eleven evidence copies. [Disconnect](../benchmarks/stable/disconnect.json) lost a live psycopg connection before commit. This is distinct from SQLite commit fault injection. [SQLite retention](../tests/test_retention.py) includes abrupt child exit before commit.
+- A synthetic 3a44299 → 1.0.0 side-by-side upgrade preserved two users, two reports, eleven vault hashes, 145 alert links, 16 case-event links and checked table contents before optional course changes. Verified restoring new grants and the 30-card lab, then separately restored the original ten-card snapshot under 3a44299. [Portfolio check](../benchmarks/stable/portfolio.json), [rules](../benchmarks/stable/rules.json), [timing](PERFORMANCE-BENCHMARK.md) and the [closure ledger](CLOSURE.md) describe scope and limitations.
+
+## Previous releases
+
 ## Native rerun and fixes
 
 Apple M4 Pro, 24 GiB, macOS 27.2.1 arm64, Python 3.13, Node 24. No Scapy discovery overrides. The [unaltered handoff rerun](../benchmarks/rc3/original.txt) reproduced 287 Python and 23 Vitest passes. The following records cover the subsequent RC3 implementation. The [release assets](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.3) record independent PR and main job IDs and the clean rebuild at the merge SHA.
@@ -66,3 +77,7 @@ Historical files in benchmarks include clean-clone.txt, performance.json, postgr
 [RC3 PR](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/48984637589) and [main](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/48985006095) each passed all five jobs. RC3 still refers to merge 2917308.
 
 The subsequent +followup.1 local suite has 322 Python tests, 34 Vitest tests, lint, build, the portfolio demo and 10 Chromium/WebKit scenarios. The fourth scenario checks the Arabic diagnostic and the unaltered English JSON response in a real failed attempt. The fifth still mocks API results. See [local checks](../benchmarks/follow-up/checks.txt), [browsers](../benchmarks/follow-up/browser.txt), [examples](AFTER-RC3.md) and [search measurements](PERFORMANCE-BENCHMARK.md). These results do not change the RC3 release counts.
+
+### Browser synchronization follow-up
+
+[First PR run](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/48991265316) built the Compose stack. Five of six Firefox scenarios passed. One timed out while the incident dialog was still open following report creation. The test previously sent Escape upon receiving JSON, which can precede removal of the busy editor. The amended check waits for the editor to disappear, checks the visible save notice and record details, then presses Escape and asserts the drawer closed. The four local repetitions (two per engine) passed. No production behavior, timeout, scanner exception or existing report assertion was weakened. Consult the delivery receipt for the subsequent PR and main checks.

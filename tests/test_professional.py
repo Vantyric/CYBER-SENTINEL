@@ -174,7 +174,8 @@ def test_portable_manifest(api, tmp_path):
 
 def test_lesson_exhibits(api):
     api.post("lab/seed", json={})
-    rows = api.get("lab").json()["items"]
+    rows = api.get("lab?limit=30").json()["items"]
+    assert len(rows) == 30
     for lesson in rows:
         assert lesson["event_ids"] and lesson["evidence_ids"] and lesson["alert_ids"]
         assert set(lesson["expected"]) == set(lesson["matched"])

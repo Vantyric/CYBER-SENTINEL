@@ -1,3 +1,4 @@
+import { diagnostic } from './messages'
 import { localValue } from './learn'
 import { fmt, type Lang } from './lib'
 
@@ -45,13 +46,15 @@ export function importMessage(t: Lang, message: string): string {
   if (line) return t(message, `السطر ${line[1]} فيه خطأ في الصياغة أو الحقول أو الحجم.`)
   const record = /^Record ([1-9][0-9]*): invalid fields or size$/.exec(message)
   if (record) return t(message, `السجل ${record[1]} فيه خطأ في الحقول أو الحجم.`)
-  return message
+  return diagnostic(t, message)
 }
 
 export function importValue(t: Lang, key: string, value: unknown) {
   if (key === 'error' && typeof value === 'string') return importMessage(t, value)
   if (key === 'errors' && Array.isArray(value) && value.length)
-    return value.map((v) => typeof v === 'string' ? importMessage(t, v) : fmt(v)).join(t(', ', ' · '))
+    return value
+      .map((v) => (typeof v === 'string' ? importMessage(t, v) : fmt(v)))
+      .join(t(', ', ' · '))
   if (['background', 'interrupted', 'cancel_requested'].includes(key) && typeof value === 'boolean')
     return value ? t('Yes', 'نعم') : t('No', 'لا')
   return localValue(t, key, fmt(value))

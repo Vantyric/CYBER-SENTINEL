@@ -1,5 +1,20 @@
 # Local HTTP API v1
 
+## Local 1.0 additions
+
+Paths include the common `/api/v1` prefix at runtime. Use the same authenticated local session and origin rules as other mutations.
+
+| Route | Contract |
+|---|---|
+| PATCH /incidents/{id}/access | Replace [manager, editors, readers](PERMISSION-MATRIX.md). The server rechecks source permissions when reading reports, lists, links and exports |
+| GET /reports/{id} | The computed newer_evidence flag describes the present source. The stored body remains frozen |
+| GET or POST /evidence/{id}/signature | Read current status or attach a signed multipart file of at most 4 MiB. Only valid, trusted packets matching the current receipt persist. See [format](SIGNING.md) |
+| POST /retention/preview | Admin only. Send empty JSON, query scope=files or network and optional offset. Returns storage, per-row revision, reasons and preview token |
+| POST /retention/{scope}/{id}/hold | JSON enabled boolean and exact revision from preview |
+| POST /retention/execute | JSON preview token, selected ids and confirm equal to REMOVE. [One-time review and snapshot](RETENTION.md) |
+| POST /lab/seed | Adds the lab in an empty workspace or explicitly upgrades recognized ten-card course data |
+| POST /rescan or background import results | See replay for selected context, cap and truncation details in [detection](DETECTION-ENGINE.md) |
+
 Run the service and open [Swagger UI](http://127.0.0.1:8765/docs) or inspect the [OpenAPI document](openapi.json). Paths below start at /api/v1. The schema describes the shared collection endpoints, login, page envelopes and uploads. Individual domain bodies use validated dictionaries with manual field rules in [operations.py](../backend/operations.py). Generated clients need the table below.
 
 | Method and path | Contract |
@@ -18,7 +33,7 @@ Run the service and open [Swagger UI](http://127.0.0.1:8765/docs) or inspect the
 | POST /evidence/{id}/verify, /transfer | Empty JSON for verification or owner string for handoff |
 | POST /rules/preview, /rules | kind, definition, source, license. Preview uses synthetic inputs |
 | POST /indicators/import | Multipart CSV, JSON array or supported STIX bundle |
-| POST /rescan, /lab/seed | Empty JSON. Bounded replay or seed an empty workspace |
+| POST /rescan, /lab/seed | Empty JSON. Bounded replay, new course or recognized course upgrade |
 | GET /{name}, /{name}/{id} | Page of items plus total, or a detail object |
 | GET /export/{name} | Same filters, up to 200 matching rows, 5 captures or 10 reports. format json, csv, html or md. Indicators also accept stix |
 | POST /alerts/batch | ids array up to 100 and status. One failed reference rolls back the operation |

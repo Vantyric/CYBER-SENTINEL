@@ -1,5 +1,5 @@
 section,requirement,status,implementation,evidence,scope
-1,Local investigation workspace,PARTIALLY_IMPLEMENTED,README.md,benchmarks/portfolio-check.txt,Candidate scope
+1,Local investigation workspace,FULLY_IMPLEMENTED,README.md,benchmarks/portfolio-check.txt,Candidate scope
 2,Runtime targets,PARTIALLY_IMPLEMENTED,pyproject.toml,docs/TEST-RESULTS.md,"Native arm64, no Windows run"
 3,Coordinated internal review,FULLY_IMPLEMENTED,PROJECT-CHARTER.md,benchmarks/ui-review.md,Three specialist agents and primary coordinator
 4,Defensive boundaries,PARTIALLY_IMPLEMENTED,docs/THREAT-MODEL.md,benchmarks/backend.txt,Manual review still required
@@ -7,7 +7,7 @@ section,requirement,status,implementation,evidence,scope
 6,Python and React stack,PARTIALLY_IMPLEMENTED,uv.lock,docs/TEST-RESULTS.md,Linux CI only for Compose
 7,Modular service and diagrams,FULLY_IMPLEMENTED,docs/ARCHITECTURE.md,docs/DATA-MODEL.md,Single worker
 8,Identity and color modes,FULLY_IMPLEMENTED,frontend/public/sentinel.svg,screenshots/arabic-light.png,Custom SVG and local fonts
-9,Navigation and localization,PARTIALLY_IMPLEMENTED,frontend/src/main.tsx,benchmarks/ui-e2e.txt,Some records and errors in English
+9,Navigation and localization,PARTIALLY_IMPLEMENTED,frontend/src/main.tsx,benchmarks/ui-e2e.txt,Technical input values remain original
 10,Database overview,FULLY_IMPLEMENTED,backend/search.py,screenshots/overview.png,See tests/test_api.py
 11,Asset inventory,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/backend.txt,"Hostname join, no live probe"
 12,Import formats,PARTIALLY_IMPLEMENTED,backend/parsers.py,benchmarks/backend.txt,Native synthetic EVTX and selected text formats
@@ -21,7 +21,7 @@ section,requirement,status,implementation,evidence,scope
 20,Incident response,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/portfolio-check.txt,Checklist without enforced stages
 21,Investigation timeline,PARTIALLY_IMPLEMENTED,frontend/src/timeline.tsx,benchmarks/ui-e2e.txt,No automatic causal links
 22,File intake and verification,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/portfolio-check.txt,No forensic certification
-23,Custody,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/backend.txt,"test_chain_and_backup, no independent anchor"
+23,Custody,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/backend.txt,"test_chain_and_backup, independent signing optional"
 24,Network analysis,PARTIALLY_IMPLEMENTED,backend/analysis.py,tests/test_pro_analysis.py,Classic PCAP and bounded TCP intervals
 25,Intelligence,PARTIALLY_IMPLEMENTED,backend/intelligence.py,benchmarks/backend.txt,Unmarked simple STIX observables
 26,Hunts,PARTIALLY_IMPLEMENTED,frontend/src/views.tsx,benchmarks/ui-e2e.txt,Reviewed results rechecked on promotion
@@ -30,9 +30,9 @@ section,requirement,status,implementation,evidence,scope
 29,Configuration reviews,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/ui-e2e.txt,Six supplied fields
 30,Opt-in statistics,EXPERIMENTAL,backend/intelligence.py,benchmarks/backend.txt,No labeled evaluation
 31,Report snapshots,PARTIALLY_IMPLEMENTED,backend/operations.py,benchmarks/portfolio-check.txt,Browser print for PDF
-32,Ten training exercises,FULLY_IMPLEMENTED,backend/lab.py,benchmarks/portfolio-check.txt,Manual assessment
+32,Thirty training exercises,FULLY_IMPLEMENTED,backend/training.py,tests/test_training.py,Manual assessment
 33,Accounts and roles,FULLY_IMPLEMENTED,backend/auth.py,benchmarks/backend.txt,test_roles and test_boundary
-34,Administration,PARTIALLY_IMPLEMENTED,frontend/src/main.tsx,benchmarks/ui-e2e.txt,"Offline backup, manual retention"
+34,Administration,PARTIALLY_IMPLEMENTED,frontend/src/main.tsx,benchmarks/ui-e2e.txt,"Offline backup, manual protected retention"
 35,REST and OpenAPI,PARTIALLY_IMPLEMENTED,backend/main.py,docs/openapi.json,Shared dictionary contracts
 36,Operator commands,PARTIALLY_IMPLEMENTED,backend/cli.py,docs/TEST-RESULTS.md,Local OS trust
 37,Privacy and security,PARTIALLY_IMPLEMENTED,docs/SECURITY-AUDIT.md,benchmarks/backend.txt,Internal review only
@@ -56,7 +56,7 @@ section,requirement,status,implementation,evidence,scope
 55,Recovery package,EXTERNAL_DEPENDENCY,docs/RESTORE-GUIDE.md,docs/TEST-RESULTS.md,Bundle verification in external receipt
 56,Final report,EXTERNAL_DEPENDENCY,docs/QUALITY.md,PROGRESS.md,Separate delivery file includes commit and CI
 P1,Import progress and digest-bound retry,FULLY_IMPLEMENTED,backend/imports.py,tests/test_professional.py,One process
-P2,Offline custody verifier,FULLY_IMPLEMENTED,scripts/verify_evidence.py,tests/test_professional.py,Unsigned local chain
+P2,Offline custody verifier,FULLY_IMPLEMENTED,scripts/verify_evidence.py,tests/test_professional.py,Legacy receipt format
 P3,PostgreSQL evidence restore,FULLY_IMPLEMENTED,backend/pg_backup.py,benchmarks/postgres-recovery.json,Offline empty target
 P4,Bilingual teaching mode,FULLY_IMPLEMENTED,frontend/src/learn.tsx,benchmarks/ui-e2e.txt,14 sections
 P5,Synthetic EVTX decode,FULLY_IMPLEMENTED,backend/evtx_worker.py,tests/test_evtx.py,Inline BinXML fixtures
@@ -69,3 +69,13 @@ R05,Pending job backup consistency,FULLY_IMPLEMENTED,backend/backup.py; backend/
 R06,Process-loss replay,FULLY_IMPLEMENTED,backend/jobs.py,tests/test_import_process.py,SQLite child exit and two reopens
 R07,PostgreSQL queue invariants,FULLY_IMPLEMENTED,scripts/postgres_recovery.py,benchmarks/rc3/recovery.json,Real PostgreSQL 17.12
 R08,Browser reattachment,FULLY_IMPLEMENTED,frontend/src/importer.ts,benchmarks/rc3/lifecycle.txt,Chromium real service with timing barrier
+V01,Case grants and source rechecks,FULLY_IMPLEMENTED,backend/access.py,tests/test_case_access.py,Legacy cases restricted
+V02,Independent Ed25519 receipt,FULLY_IMPLEMENTED,backend/seal.py,tests/test_signatures.py,External trust required
+V03,Manual retention with holds,FULLY_IMPLEMENTED,backend/retention.py,tests/test_retention.py,Derived rows only
+V04,Cooperative rollback after disconnect,FULLY_IMPLEMENTED,scripts/postgres_disconnect.py,benchmarks/stable/disconnect.json,Before commit
+V05,Replay limits and report freshness,FULLY_IMPLEMENTED,backend/pipeline.py,tests/test_replay_scope.py,Cumulative evidence
+V06,Reader profiles and dialects,FULLY_IMPLEMENTED,scripts/rule_capabilities.py,benchmarks/stable/rules.json,Selected subsets
+V07,Bilingual local workflow,FULLY_IMPLEMENTED,frontend/src/assurance.tsx,benchmarks/stable/browser.txt,Speech not verified
+V08,Thirty exercises,FULLY_IMPLEMENTED,backend/training.py,tests/test_training.py,Synthetic
+V09,Local timing,FULLY_IMPLEMENTED,scripts/local_probe.py,docs/PERFORMANCE-BENCHMARK.md,Single machine
+V10,Side-by-side Mac recovery,FULLY_IMPLEMENTED,scripts/mac.sh,benchmarks/stable/checks.txt,Revision 003

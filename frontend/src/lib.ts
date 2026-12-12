@@ -89,7 +89,9 @@ export function useData<T>(path: string, revision = 0) {
     fail('')
     if (path)
       request<T>(path, undefined, 'GET', c.signal)
-        .then(setData)
+        .then((value) => {
+          if (!c.signal.aborted) setData(value)
+        })
         .catch((e) => {
           if (!c.signal.aborted) fail(e.message)
         })

@@ -197,7 +197,7 @@ def test_rules_and_lab(api):
     assert stats["training"] and sum(stats["sources"].values()) == stats["period"]
     assert stats["open"] == ok(c.get("alerts?status=open&hours=24"))["total"]
     assert sum(i["alerts"] for i in stats["series"]) == sum(stats["severity"].values())
-    assert ok(c.get("lab"))["total"] == 10
+    assert ok(c.get("lab"))["total"] == 30
     assert ok(c.get("network/1"))["packet_count"] == 6
     assert c.post("network", files={"file": ("bad", b"broken")}).status_code == 422
     assert load(c, "network", analysis.demo_pcap())["packet_count"] == 6

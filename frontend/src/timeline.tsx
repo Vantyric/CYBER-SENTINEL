@@ -1,3 +1,4 @@
+import { localValue } from './learn'
 import { useState } from 'react'
 import { fmt, useT, type Row } from './lib'
 import { Pages, State } from './shared'
@@ -42,7 +43,9 @@ export function Timeline({ entries }: { entries: Row[] }) {
         >
           <option value="">{t('All types', 'كل الأنواع')}</option>
           {kinds.map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>
+              {localValue(t, 'kind', v)}
+            </option>
           ))}
         </select>
         <select
@@ -69,14 +72,27 @@ export function Timeline({ entries }: { entries: Row[] }) {
       <div className="investigation">
         {filtered.slice((page - 1) * 5, page * 5).map((item, i) => (
           <div key={i}>
-            <b>{fmt(item.kind)}</b>
+            <b>{localValue(t, 'kind', fmt(item.kind))}</b>
             <small>
               <time dateTime={String(item.time)} title={String(item.time)}>
                 {new Date(String(item.time)).toLocaleString()}
               </time>{' '}
               · {fmt(item.actor)}
             </small>
-            <p>{fmt(item.text)}</p>
+            <p>
+              <bdi>
+                {item.kind === 'evidence' && item.added_event_ids
+                  ? t(
+                      'Replay added supporting events. Prior decisions were retained.',
+                      'أضافت إعادة الفحص أحداثاً داعمة وحُفظت القرارات السابقة.',
+                    ) +
+                    ' · ' +
+                    fmt(item.added_event_ids)
+                  : item.kind === 'event'
+                    ? fmt(item.text).replace(' · ingested ', t(' · ingested ', ' · وقت الاستيراد '))
+                    : localValue(t, String(item.kind), fmt(item.text))}
+              </bdi>
+            </p>
           </div>
         ))}
       </div>

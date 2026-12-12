@@ -33,3 +33,13 @@ id,gate,status,evidence
 32,PostgreSQL cancellation rollback,FULLY_IMPLEMENTED,benchmarks/rc3/postgres.txt
 33,PostgreSQL snapshot and restore refusal,FULLY_IMPLEMENTED,benchmarks/rc3/recovery.json
 34,Keyboard follow after reload,FULLY_IMPLEMENTED,benchmarks/rc3/ui1.txt
+35,Case grants and source rechecks,FULLY_IMPLEMENTED,tests/test_case_access.py
+36,Independent Ed25519 receipt,FULLY_IMPLEMENTED,tests/test_signatures.py
+37,Manual retention with holds,FULLY_IMPLEMENTED,tests/test_retention.py
+38,Cooperative rollback after disconnect,FULLY_IMPLEMENTED,benchmarks/stable/disconnect.json
+39,Replay limits and report freshness,FULLY_IMPLEMENTED,tests/test_replay_scope.py
+40,Reader profiles and dialects,FULLY_IMPLEMENTED,benchmarks/stable/rules.json
+41,Bilingual local workflow,FULLY_IMPLEMENTED,benchmarks/stable/browser.txt
+42,Thirty exercises,FULLY_IMPLEMENTED,tests/test_training.py
+43,Local timing,FULLY_IMPLEMENTED,docs/PERFORMANCE-BENCHMARK.md
+44,Side-by-side Mac recovery,FULLY_IMPLEMENTED,benchmarks/stable/checks.txt

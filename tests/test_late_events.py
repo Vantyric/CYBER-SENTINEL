@@ -326,9 +326,18 @@ def test_batch_cap_filters_candidates_before_limiting_and_rescan_can_recover(
     assert signal(workspace) is None
     outcome = ingest(workspace, login)
     assert outcome["accepted"] == 1 and outcome["alerts"] == int(not missed)
+    assert outcome["replay"] == {
+        "mode": "batch",
+        "limit": 5000,
+        "selected": 5000,
+        "truncated": missed,
+        "expected_hosts_truncated": False,
+    }
     assert (signal(workspace) is None) == missed
     # A duplicate-only submission skips correlation, even after a missed match.
-    assert ingest(workspace, login)["duplicates"] == 1
+    duplicate = ingest(workspace, login)
+    assert duplicate["duplicates"] == 1
+    assert "replay" not in duplicate
     assert (signal(workspace) is None) == missed
     assert pipeline.correlate(workspace) == int(missed)
     workspace.commit()
@@ -360,8 +369,17 @@ def test_manual_rescan_uses_latest_25000_insertions_across_all_event_types(works
     assert workspace.scalar(sa.select(sa.func.count()).select_from(db.Event)) == 25001
     assert signal(workspace) is None
     rule.data = {**rule.data, "enabled": True}
-    assert pipeline.correlate(workspace) == 1
+    replay = {}
+    assert pipeline.correlate(workspace, replay=replay) == 1
     workspace.commit()
+    assert replay == {
+        "mode": "rescan",
+        "limit": 25000,
+        "selected": 25000,
+        "truncated": True,
+        "expected_hosts_truncated": False,
+    }
+    assert signal(workspace).data["replay"] == replay
     assert signal(workspace).data["event_ids"] == [
         observed(workspace, "inside").id,
         observed(workspace, "change B").id,

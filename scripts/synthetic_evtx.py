@@ -40,7 +40,43 @@ def partial_sample():
     )
 
 
-def _encode(host, records):
+def provider_sample():
+    """Provider and channel collisions, offset timestamps and a missing event code."""
+    audit = "Microsoft-Windows-Security-Auditing"
+    name = {"TargetUserName": "ريم-Δ"}
+    return _encode(
+        "مختبر-04",
+        [
+            (4624, 4, {**name, "IpAddress": "2001:db8::12"}),
+            (4738, 4, name),
+            (
+                4738,
+                4,
+                {
+                    "SubjectUserName": "رغد",
+                    "SourceIp": "192.0.2.37",
+                    "SourcePort": "514",
+                    "DestinationIp": "2001:db8::2",
+                    "DestinationPort": "443",
+                    "Image": "مختبر.exe",
+                },
+            ),
+            (4719, 3, name),
+            (4625, 2, name),
+            (None, 4, name),
+        ],
+        metadata=[
+            (audit, "Security", "2026-10-11T03:00:00.250000+03:00"),
+            (audit, "Security", "2026-10-11T00:15:00.250000Z"),
+            ("Lab-Inventory", "Application", None),
+            (audit, "Application", None),
+            ("Lab-Inventory", "Security", None),
+            (audit, "Security", None),
+        ],
+    )
+
+
+def _encode(host, records, *, metadata=None):
     if not records:
         raise ValueError("Supply at least one synthetic record")
     header = bytearray(4096)
@@ -68,14 +104,14 @@ def _encode(host, records):
         put("BBH", 5, 1, len(encoded) // 2)
         put(str(len(encoded)) + "s", encoded)
 
-    def element(tag, children, attr=None):
+    def element(tag, children, attr=None, attribute_name="Name"):
         start = pos
         put("BI", 0x41 if attr else 1, 0)
         name(tag)
         if attr:
             loc = pos
             put("IB", 0, 6)
-            name("Name")
+            name(attribute_name)
             value(attr)
             struct.pack_into("<I", chunk, loc, pos - loc - 4)
         put("B", 2)
@@ -91,19 +127,26 @@ def _encode(host, records):
         offset = pos
         put("IIQQ", 0x2A2A, 0, i, 134361504000000000 + i * 10000000)
         put("BBBB", 15, 1, 1, 0)
+        provider, channel, stamp = metadata[i - 1] if metadata else (None, "Security", None)
+        system = []
+        if provider:
+            system.append(("Provider", [], provider))
+        if code is not None:
+            system.append(("EventID", str(code)))
+        if stamp:
+            system.append(("TimeCreated", [], stamp, "SystemTime"))
+        system.extend(
+            [
+                ("EventRecordID", str(i)),
+                ("Computer", host),
+                ("Channel", channel),
+                ("Level", str(level)),
+            ]
+        )
         element(
             "Event",
             [
-                (
-                    "System",
-                    [
-                        ("EventID", str(code)),
-                        ("EventRecordID", str(i)),
-                        ("Computer", host),
-                        ("Channel", "Security"),
-                        ("Level", str(level)),
-                    ],
-                ),
+                ("System", system),
                 (
                     "EventData",
                     [("Data", text, key) for key, text in fields.items()],
@@ -138,7 +181,12 @@ def _encode(host, records):
 
 
 if __name__ == "__main__":
-    examples = {"login": sample, "account": account_sample, "partial": partial_sample}
+    examples = {
+        "login": sample,
+        "account": account_sample,
+        "partial": partial_sample,
+        "provider": provider_sample,
+    }
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path)
     parser.add_argument("--profile", choices=examples, default="login")

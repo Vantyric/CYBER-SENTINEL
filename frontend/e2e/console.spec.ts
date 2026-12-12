@@ -135,9 +135,26 @@ test('Synthetic log → alert → case → evidence → report', async ({ page, 
       (r) => r.url().includes('/api/v1/' + path) && r.request().method() === 'POST',
     )
   const submit = async (path: string, title = 'Confirm') => {
+    const editor = page.locator('dialog[open]:not(.drawer)')
+    await expect(editor).toHaveCount(1)
     const [res] = await Promise.all([single(path), button(title).click()])
     expect(res.ok(), path + ' ' + res.status()).toBeTruthy()
-    return res.json()
+    const data = await res.json()
+    // Receiving JSON can precede React closing the busy editor. Escape belongs
+    // to the underlying drawer only once submission has finished in the UI.
+    if (path === 'rules/preview') {
+      await expect(editor).toBeVisible()
+    } else {
+      await expect(editor).toHaveCount(0)
+    }
+    return data
+  }
+  const closeSavedRecord = async () => {
+    const drawer = page.locator('dialog.drawer[open]')
+    await expect(drawer.locator('.save-notice')).toHaveText('Changes saved.')
+    await expect(drawer.locator('dl').first()).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   }
   await button('Import logs').click()
   const content = {
@@ -164,7 +181,7 @@ test('Synthetic log → alert → case → evidence → report', async ({ page, 
   const incident = await submit('incidents')
   expect(incident.alert_ids).toHaveLength(1)
   expect(incident.event_ids.length).toBeGreaterThan(0)
-  await page.keyboard.press('Escape')
+  await closeSavedRecord()
   await nav('incidents')
   await button(name).first().click()
   await page.getByLabel('Zoom from latest entry').selectOption('5')
@@ -181,7 +198,7 @@ test('Synthetic log → alert → case → evidence → report', async ({ page, 
   await button('Report').click()
   const report = await submit('reports')
   expect(report.data.evidence[0].sha256).toEqual(receipt.sha256)
-  await page.keyboard.press('Escape')
+  await closeSavedRecord()
   await nav('reports')
   await button(name).first().click()
   await expect(page.getByRole('dialog')).toContainText(receipt.sha256)

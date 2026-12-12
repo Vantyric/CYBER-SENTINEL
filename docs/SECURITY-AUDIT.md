@@ -8,7 +8,7 @@ The integration suite verifies role restrictions, cross-origin refusal, failed c
 
 A Gitleaks history scan flagged four identical source checksums in performance.json. Each value matched the SHA-256 of backend/auth.py at a31f2ae. The four exact commit, path, rule and line fingerprints are recorded in .gitleaksignore. No generic scanner rule was disabled. Dependency scans report only known advisories at the time of the run. Re-run scans after every dependency update.
 
-Residual controls belong to the operator. There is no key management, automatic retention, MFA, signed external audit anchor, persistent rate-limit store or per-record tenancy. Database and evidence are unencrypted at the application layer. Keep backups outside the checkout. A failed transaction removes the new copy on handled exceptions. A process crash can leave an orphaned file.
+Residual controls belong to the operator. The operator controls [signing keys](SIGNING.md) and [manual retention](RETENTION.md). There is no hosted key management, automatic deletion, MFA, signed external audit anchor, persistent rate-limit store or per-record tenancy. Database and evidence are unencrypted at the application layer. Keep backups outside the checkout. After a failed transaction the service checks for a committed reference before unlinking a new vault copy. An uncertain outcome preserves the file. A process crash can leave an orphaned file.
 
 ## Candidate regression review
 

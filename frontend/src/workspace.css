@@ -755,3 +755,114 @@ h2 {
     font-size: 11px;
   }
 }
+
+/* Always wrap long references inside the drawer. Raw values stay left-to-right. */
+.permissions label,
+.brief.assurance label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  cursor: auto;
+}
+.permissions input,
+.brief.assurance input:not([type='checkbox']) {
+  width: 100%;
+  min-height: 40px;
+}
+.permissions summary,
+.exercise summary {
+  text-align: start;
+}
+.permissions button,
+.exercise button {
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.permissions form {
+  gap: 12px;
+}
+.permissions [role='alert'],
+.scope.limited h3 {
+  color: var(--red);
+}
+.scope.limited h3 svg {
+  color: inherit;
+}
+.scope.limited,
+.newer {
+  border-inline-start: 3px solid var(--orange);
+}
+.newer {
+  padding-inline-start: 12px;
+  margin: 12px 0 18px;
+}
+.exercise ol,
+.exercise ul {
+  padding-inline-start: 1.6em;
+  overflow-wrap: anywhere;
+}
+.exercise .brief h3 {
+  flex-wrap: wrap;
+}
+.exercise pre {
+  unicode-bidi: isolate;
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+.filter-help,
+.save-notice:not(:empty) {
+  padding: 10px 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.save-notice:not(:empty) {
+  color: var(--accent);
+  background: var(--tint);
+  margin-bottom: 12px;
+  border-radius: 8px;
+}
+.export small {
+  padding: 5px 8px;
+  max-width: 120px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+[dir='rtl'] .drawer .dialog-body > h3:first-of-type {
+  letter-spacing: 0;
+  line-height: 1.7;
+}
+.search input[dir='auto'] {
+  padding-inline: 34px;
+}
+.drawer :is(button, input, summary, select, textarea, a) {
+  scroll-margin-block-start: 80px;
+}
+.drawer :is(.link, .plain):focus-visible,
+.listing .plain:focus-visible {
+  outline-offset: -1px;
+}
+@media (max-width: 540px) {
+  .drawer .actions button,
+  .drawer .link,
+  .tabs button,
+  .toolbar button,
+  .toolbar summary {
+    min-height: 40px;
+  }
+  .drawer dd .link {
+    min-width: 38px;
+  }
+  .drawer .actions,
+  .exercise .actions {
+    align-items: stretch;
+  }
+  .exercise li,
+  .exercise p {
+    font-size: 14px;
+  }
+  .drawer .brief {
+    padding: 12px;
+  }
+}

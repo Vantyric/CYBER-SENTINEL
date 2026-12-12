@@ -5,10 +5,10 @@ Assets include session cookies, password hashes, case notes, third-party log con
 | Boundary | Failure to consider | Control and remaining exposure |
 |---|---|---|
 | Browser to service | Cross-site mutation, session reuse | Strict cookie, Origin and fetch metadata checks, loopback host allowlist, eight-hour expiry, revocation. Plain loopback HTTP is local only |
-| User to records | Privilege misuse | Server-side permission checks and audit. One shared workspace, no case-level confidentiality |
+| User to records | Privilege misuse | Server-side permission checks and audit. [Case grants](PERMISSION-MATRIX.md) limit records and saved reports, while raw observations remain shared |
 | Bytes to parser | Oversized content and unsafe instructions | Size limits, bounded grammar, offline transforms and YARA subprocess. No hardened sandbox for all native dependencies |
 | Search to SQL | Untrusted filter expressions | Bound SQLAlchemy values and closed field names. Substrings can still cause scans |
-| Evidence to storage | Path confusion, changed copy or broken history | Random private names, digests and chained entries. DB administrators could rewrite history or delete a suffix |
+| Evidence to storage | Path confusion, changed copy or broken history | Random private names, digests and chained entries. Use signed receipts with independent public keys and latest checkpoints to compare a potentially altered history |
 | Report to recipient | Spreadsheet formula or private text | Quoted dangerous cells, escaped HTML and selected fields omitted. Manual review still required |
 | Release to public | Sensitive files or third-party assets | Ignore rules, manual inventory, lockfiles and redacted history scan. No real capture, credential or evidence file is a release asset |
 

@@ -5,32 +5,27 @@
 
 Five failed sign-ins precede a successful one. Which records triggered each alert? Can a second analyst verify the evidence and reconstruct the review? This independent educational project follows that investigation from six local log lines to one case report. It was developed with Codex assistance.
 
-**After RC3** · The main branch adds [two guided exercises](docs/AFTER-RC3.md), localized import errors, a [rule compatibility probe](benchmarks/follow-up/rules.json) and measured [short-page search changes](docs/PERFORMANCE-BENCHMARK.md). For the exact published build, use the [RC3 tag](https://github.com/Vantyric/CYBER-SENTINEL/tree/v1.0.0-rc.3).
+**v1.0.0 · local edition** · [Release and recovery files](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0) · [Mac instructions in Arabic](docs/MAC.ar.md) · [Upgrade safely](docs/RESTORE-GUIDE.md) · [Acceptance evidence](docs/CLOSURE.md)
 
 ![English dashboard with synthetic data](screenshots/overview.png)
 
-## Reliability candidate · v1.0.0-rc.3
+## Investigate a local observation
 
-Imports now run as bounded local jobs. After the server accepts a file, close the monitor and return through **Settings → Import history → Follow import**. Cancellation rolls back the job's uncommitted records. An interrupted job can replay its verified saved input after restart. Upload progress and processing stages are displayed separately. See [the job lifecycle, storage limits and API](docs/RELIABLE-IMPORTS.md).
+- Follow a [bounded background import](docs/RELIABLE-IMPORTS.md) from Settings, close the dialog, return after reloading, or request cancellation. Results become final after commit. A saved, verified input permits full replay after interruption.
+- Review the rule, supporting events and [context limits](docs/DETECTION-ENGINE.md). New observations can enrich a known finding while preserving earlier decisions. Compare a frozen report with newer evidence and create a fresh report when needed.
+- Set a [case manager, editors and readers](docs/PERMISSION-MATRIX.md). Check a custody receipt against the original with the [offline Ed25519 tools](docs/SIGNING.md). Administrators can hold analysis rows or review [manual retention](docs/RETENTION.md) with a recovery snapshot. Automatic removal stays off.
+- Start a [30-exercise synthetic course](docs/TRAINING-LAB.md) with 2,625 events, 86 alerts, seven cases and eleven evidence copies. Existing training workspaces can explicitly upgrade their ten cards. The two follow-up guides each count once. [30 executable rule examples](benchmarks/stable/rules.json) show accepted and rejected forms.
 
-Late observations can enrich an existing alert and its linked case without replacing analyst decisions or saved reports. New regression checks cover cancellation, restart, uncertain transaction outcomes and evidence enrichment. The service still uses one database writer. Finish or cancel pending imports before an offline backup.
-
-[Release downloads](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.3) · [Upgrade and restore](docs/RESTORE-GUIDE.md) · [Arabic practice guide](docs/RC3-AR.md)
-
-<p><img src="screenshots/import-offline.png" width="49%" alt="Offline import monitor with provisional counts"> <img src="screenshots/import-cancelled.png" width="49%" alt="Cancellation confirmed by the service"></p>
-
-## Professional Edition · RC2 baseline
-
-[Release and measurements](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.2) · [Three visual reviews](benchmarks/ui-review.md) · [Practice exercises](docs/portfolio/LEARNING-GUIDE.md)
-
-Import a [synthetic EVTX log](docs/SUPPORTED-LOG-FORMATS.md), track processing and retry failed imports. Review a saved hunt, turn selected observations into a case, then export a [portable custody receipt](docs/DIGITAL-FORENSICS.md). A fresh demo contains 2,625 observations, 86 alerts, seven cases and eleven evidence copies. Upgrading preserves existing lab cards. Use a fresh training directory to see the new exhibits.
+<p><img src="screenshots/lab-v1.png" width="59%" alt="Guided lab review"> <img src="screenshots/retention-v1.png" width="21%" alt="Arabic hold and storage review"></p>
 
 ## Quick start
+
+On Apple Silicon use `bash scripts/mac.sh install`, `bash scripts/mac.sh demo`, `bash scripts/mac.sh check`, then `bash scripts/mac.sh start`. Stop with Control+C after imports finish. Choose an external `SENTINEL_DATA` before setup. The default port is 8765. Set `SENTINEL_PORT` in this helper to run an independent workspace on another port. The equivalent commands below use the default port.
 
 Use Python 3.13, [uv](https://docs.astral.sh/uv/), Node.js 24 and npm. The first installation needs registry access. Subsequent analysis runs locally. The tested native path uses SQLite on Apple Silicon.
 
 ```sh
-git clone https://github.com/Vantyric/CYBER-SENTINEL.git
+git clone --branch v1.0.0 https://github.com/Vantyric/CYBER-SENTINEL.git
 cd CYBER-SENTINEL
 uv sync --frozen
 (cd frontend && npm ci && npm run build)
@@ -57,7 +52,7 @@ See the [browser walkthrough](docs/portfolio/DEMO-WALKTHROUGH.md), [code guide](
 | Investigation | Saved field searches, analyst decisions, timeline filters, case tasks, evidence digests and chained custody entries |
 | Network and files | [Classic PCAP](docs/NETWORK-ANALYSIS.md) flow metadata and TCP interval reconstruction, file headers, entropy and a bounded multi-string YARA subprocess |
 | Intelligence | Local indicator matching, CSV/JSON imports and [limited STIX 2.1 observables](docs/THREAT-INTELLIGENCE.md) |
-| Learning | [Ten synthetic scenarios](docs/TRAINING-LAB.md), English and Arabic layouts, dark and light themes, on-demand descriptive statistics |
+| Learning | [Thirty guided exercises](docs/TRAINING-LAB.md), English and Arabic layouts, dark and light themes, on-demand descriptive statistics |
 | Administration | Six server-enforced roles, local accounts, import history, audit verification, configuration reviews and offline SQLite and PostgreSQL backups |
 
 <p><img src="screenshots/network-detail.png" width="49%" alt="Synthetic flows and packet timeline"> <img src="screenshots/arabic-light.png" width="49%" alt="Right-to-left Arabic dashboard"></p>
@@ -98,10 +93,10 @@ uv run pytest -q --cov=backend
 uv run cyber-sentinel --help
 ```
 
-The [RC3 checks](docs/TEST-RESULTS.md) on native macOS arm64 include 299 Python tests with 90% statement coverage, 29 Vitest tests and 10 Playwright scenarios across Chromium and WebKit. Two browser scenarios mock the job API. A separate Chromium drill exercised an actual job with a timed pause and browser disconnection. Both SQLite and PostgreSQL 17.12 passed recovery checks. See the [release](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0-rc.3) for the final commit, CI and recovery artifacts.
+[Native release checks](docs/TEST-RESULTS.md) cover SQLite, PostgreSQL 17.12, Python, the console and browser scenarios. Read the matching release receipt for CI on the published commit, artifact hashes and restore results. [Measured performance](docs/PERFORMANCE-BENCHMARK.md) includes both API and real browser timings. Historical RC2 assessment and earlier tagged builds remain separate.
 
 ## Boundaries and next work
 
-Release candidate **v1.0.0-rc.3** targets an authorized local training workspace. There is no live interception, remote scanning, hosted service or automatic containment. Never upload private logs or credentials to this repository. Keep originals separately. A match needs analyst review. See the [threat model](docs/THREAT-MODEL.md), [security policy](SECURITY.md), [roadmap](docs/DEVELOPMENT-ROADMAP.md) and [contribution guide](CONTRIBUTING.md).
+Release **v1.0.0** targets an authorized local training workspace. There is no live interception, remote scanning, hosted service or automatic containment. Never upload private logs or credentials to this repository. Keep originals separately. A match needs analyst review. See the [threat model](docs/THREAT-MODEL.md), [security policy](SECURITY.md), [roadmap](docs/DEVELOPMENT-ROADMAP.md) and [contribution guide](CONTRIBUTING.md).
 
 Original source is under [MIT](LICENSE). Dependencies retain [their own licenses](THIRD-PARTY-NOTICES.md). This Vantyric portfolio project is independent of similarly named products. Read the [reference review](docs/COMPETITIVE-ANALYSIS.md).

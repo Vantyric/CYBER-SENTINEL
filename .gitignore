@@ -18,3 +18,10 @@ playwright-report/
 *.log
 *.pem
 *.tsbuildinfo
+
+# Operator key material and private recovery points
+*.p8
+*.key
+*.p12
+*.pfx
+retention-backups/

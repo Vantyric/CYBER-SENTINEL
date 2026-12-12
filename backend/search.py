@@ -6,9 +6,24 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
-from sqlalchemy import String, cast, func, select
+from sqlalchemy import String, Text, cast, func, select
 
-from .db import TABLES, Alert, Asset, Event, Incident, Lab, Link, Rule, User
+from . import access
+from .db import (
+    TABLES,
+    Alert,
+    Asset,
+    CaseEvent,
+    Event,
+    Evidence,
+    Hunt,
+    Incident,
+    Lab,
+    Link,
+    Report,
+    Rule,
+    User,
+)
 
 
 def model(name):
@@ -17,9 +32,17 @@ def model(name):
     return TABLES[name]
 
 
-def get(db, name, key):
+def get(db, name, key, *, actor=None, write=False):
     cls = model(name)
-    r = db.scalar(select(cls).where(cls.key == str(key))) if cls == Rule else db.get(cls, int(key))
+    if actor is None:
+        r = (
+            db.scalar(select(cls).where(cls.key == str(key)))
+            if cls == Rule
+            else db.get(cls, int(key))
+        )
+    else:
+        condition = cls.key == str(key) if cls == Rule else cls.id == int(key)
+        r = db.scalar(select(cls).where(condition, access.visible(db, actor, cls, write)))
     if not r:
         raise HTTPException(404, "Record unavailable")
     return r
@@ -36,9 +59,31 @@ def stamp(value):
     return t.astimezone(UTC).isoformat(timespec="microseconds")
 
 
-def search(db, name, args, limit=None, *, selected_ids=None):
+def keyword_text(db, actor, cls):
+    """Exclude internal grants, aggregate cutoffs and hidden reverse links."""
+    if cls is User:
+        return cls.username
+    private = {
+        Incident: ("_members",),
+        Hunt: ("incident_ids",),
+        Alert: ("_linked_after_report",),
+        Report: ("_sources",),
+    }.get(cls, ())
+    if cls is Incident and actor and actor.role == "Viewer":
+        private += ("timeline",)
+    column = cls.data
+    if private:
+        if db.get_bind().dialect.name == "postgresql":
+            for key in private:
+                column = column.op("-")(cast(key, Text))
+        else:
+            column = func.json_remove(column, *("$." + key for key in private))
+    return cast(column, String)
+
+
+def search(db, name, args, limit=None, *, selected_ids=None, actor=None, flags=True):
     cls = model(name)
-    q = select(cls)
+    q = select(cls).where(access.visible(db, actor, cls))
     if selected_ids is not None:
         q = q.where(cls.id.in_(selected_ids))
     column = cls.timestamp if cls == Event else cls.created_at
@@ -53,7 +98,20 @@ def search(db, name, args, limit=None, *, selected_ids=None):
     if args.get("until"):
         q = q.where(column < stamp(args["until"]))
     if cls == Event and args.get("alert_id"):
-        q = q.join(Link).where(Link.alert_id == int(args["alert_id"]))
+        q = (
+            q.join(Link)
+            .join(Alert, Alert.id == Link.alert_id)
+            .where(Link.alert_id == int(args["alert_id"]), access.visible(db, actor, Alert))
+        )
+    if args.get("incident_id") and cls in (Event, Alert, Evidence):
+        key = int(args["incident_id"])
+        if cls == Event:
+            q = q.join(CaseEvent).where(
+                CaseEvent.incident_id == key,
+                CaseEvent.incident_id.in_(access.case_ids(actor)),
+            )
+        else:
+            q = q.where(cls.incident_id == key)
     fields = set(
         [
             "host",
@@ -85,8 +143,7 @@ def search(db, name, args, limit=None, *, selected_ids=None):
         elif sep and k == "id":
             q = q.where(cls.key == v if cls == Rule else cls.id == int(v))
         else:
-            col = cls.username if cls == User else cast(cls.data, String)
-            q = q.where(col.icontains(word, autoescape=True))
+            q = q.where(keyword_text(db, actor, cls).icontains(word, autoescape=True))
     for k, v in filters:
         col = (
             getattr(cls, k)
@@ -102,9 +159,8 @@ def search(db, name, args, limit=None, *, selected_ids=None):
     size = limit or max(1, min(200, int(args.get("limit", 25))))
     offset = 0 if limit else max(0, min(1000000, int(args.get("page", 1)) - 1)) * size
     sort = column if args.get("order") == "asc" else column.desc()
-    rows = [
-        r.view() for r in db.scalars(q.order_by(sort, cls.id.desc()).limit(size).offset(offset))
-    ]
+    records = list(db.scalars(q.order_by(sort, cls.id.desc()).limit(size).offset(offset)))
+    rows = access.page(db, actor, cls, records, flags)
     # A short page ends the result set. An empty later page could be beyond
     # the end, so only infer its total if this was the first page.
     if len(rows) < size and (rows or not offset):
@@ -131,7 +187,9 @@ def training(db):
     return bool(count(db, Lab))
 
 
-def overview(db, hours):
+def overview(db, hours, *, actor=None):
+    alerts = access.visible(db, actor, Alert)
+    incidents = access.case_filter(actor)
     end = datetime.now(UTC)
     step = timedelta(hours=hours) / 24
     start = end - 24 * step
@@ -148,20 +206,20 @@ def overview(db, hours):
         ):
             sources[source] += n
             bucket["events"] += n
-        bucket["alerts"] = count(db, Alert, Alert.created_at >= lo, Alert.created_at < hi)
+        bucket["alerts"] = count(db, Alert, alerts, Alert.created_at >= lo, Alert.created_at < hi)
     opened = 0
     dimensions = [Alert.data[k].as_string() for k in ("severity", "title", "status")]
     for s, title, state, n in db.execute(
         select(*dimensions, func.count())
-        .where(Alert.created_at >= start.isoformat(), Alert.created_at < end.isoformat())
+        .where(alerts, Alert.created_at >= start.isoformat(), Alert.created_at < end.isoformat())
         .group_by(*dimensions)
     ):
         severity[s] += n
         titles[title] += n
         if state not in ["Resolved", "False Positive"]:
             opened += n
-    closed = count(db, Incident, Incident.data["status"].as_string() == "Closed")
-    mean = db.scalar(select(func.avg(Alert.data["minutes"].as_float())))
+    closed = count(db, Incident, incidents, Incident.data["status"].as_string() == "Closed")
+    mean = db.scalar(select(func.avg(Alert.data["minutes"].as_float())).where(alerts))
     techniques = sorted(
         {
             r.data["technique"]
@@ -174,7 +232,7 @@ def overview(db, hours):
         total=count(db, Event),
         period=sum(sources.values()),
         open=opened,
-        active=count(db, Incident) - closed,
+        active=count(db, Incident, incidents) - closed,
         closed=closed,
         assets=count(db, Asset),
         mean_minutes=round(float(mean), 1) if mean is not None else None,

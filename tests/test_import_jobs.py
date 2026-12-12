@@ -537,3 +537,37 @@ def test_recovery_restart_limit(connect, monkeypatch, restarts, expected):
         else:
             assert result["accepted"] == 6
         assert_cleaned(token)
+
+
+@pytest.mark.parametrize("number,stage",[(28,"input"),(13,"input"),(5,"state")])
+def test_private_spool_write_error_is_atomic(connect,monkeypatch,number,stage):
+    import os
+    original=os.replace
+    with connect() as client:
+        def deny(source,target):
+            if str(target).endswith("."+stage):
+                raise OSError(number,"synthetic storage fault")
+            return original(source,target)
+        with monkeypatch.context() as patch:
+            patch.setattr(os,"replace",deny)
+            assert submit(client).status_code==503
+            assert not list((db.DATA/"pending-imports").iterdir())
+            assert_no_import_rows(client)
+        key=submit(client).raise_for_status().json()["id"]
+        assert finish(client,key)["accepted"]==6
+
+
+def test_checkpoint_failure_rolls_back_and_worker_continues(connect,monkeypatch):
+    original=jobs.Manager.checkpoint
+    def checkpoint(self,token,state):
+        if state["stage"]=="detecting":
+            raise OSError(28,"synthetic full disk during import")
+        original(self,token,state)
+    with connect() as client:
+        with monkeypatch.context() as patch:
+            patch.setattr(jobs.Manager,"checkpoint",checkpoint)
+            key=submit(client).raise_for_status().json()["id"]
+            assert finish(client,key)["status"]=="failed"
+            assert_no_import_rows(client)
+        key=submit(client,retry_of=key).raise_for_status().json()["id"]
+        assert finish(client,key)["accepted"]==6

@@ -50,3 +50,7 @@ flowchart TD
 The training generator feeds the same pipeline with documentation addresses. Only its simulated alert clock is backdated to the associated events. Normal imports use the system time for new alerts. See [decisions](DECISIONS.md), [data model](DATA-MODEL.md) and [threat model](THREAT-MODEL.md).
 
 Re-evaluating the same alert identity can add cumulative evidence and a system history entry while preserving analyst decisions. Linked case references update in the same transaction; existing reports remain snapshots. Pending background jobs must finish or be cancelled before a supported offline backup, because pending input files are not included in that format.
+
+## Local release additions
+
+Case policy predicates are applied before SQL pagination and counts. Derived snapshots recheck source grants. The signed receipt format is shared by the external verifier and server. The signer remains an offline tool. Manual retention is serialized through the same application writer as other mutations. It creates a paired snapshot first and commits only eligible analysis rows and audit records together. See the [data model](DATA-MODEL.md).

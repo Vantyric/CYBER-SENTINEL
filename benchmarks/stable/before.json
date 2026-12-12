@@ -1,0 +1,124 @@
+{
+  "version": "1.0.0-rc.3+followup.1",
+  "python": "3.13.14",
+  "engine": "sqlite",
+  "initial_events": 2625,
+  "final_events": 17625,
+  "input_rows": 5000,
+  "disk_bytes": [
+    5163196,
+    22999328,
+    31746112,
+    40559032,
+    40031116
+  ],
+  "max_rss_native_units": 273891328,
+  "median_ms": {
+    "app_import_to_health": 295.1,
+    "first_login": 23.35,
+    "warm_login": 21.09,
+    "submit": 3.21,
+    "busy_report_write": 176.7,
+    "submit_to_commit_observed": 286.6,
+    "cancel_to_rollback_observed": 21.82,
+    "search": 21.43,
+    "page": 1.96,
+    "case": 1.5,
+    "report": 1.33,
+    "idle_report_write": 2.01
+  },
+  "samples_ms": {
+    "app_import_to_health": [
+      295.1
+    ],
+    "first_login": [
+      23.35
+    ],
+    "warm_login": [
+      21.29,
+      21.04,
+      20.98,
+      21.02,
+      22.5,
+      21.14
+    ],
+    "submit": [
+      5.34,
+      3.29,
+      3.19,
+      3.23,
+      3.15,
+      3.17
+    ],
+    "busy_report_write": [
+      176.7,
+      183.33,
+      156.86
+    ],
+    "submit_to_commit_observed": [
+      286.6,
+      290.89,
+      263.62
+    ],
+    "cancel_to_rollback_observed": [
+      22.43,
+      20.06,
+      21.82
+    ],
+    "search": [
+      22.01,
+      21.42,
+      21.36,
+      21.65,
+      21.25,
+      21.43,
+      21.23,
+      21.43,
+      21.63
+    ],
+    "page": [
+      2.39,
+      2.09,
+      1.95,
+      1.96,
+      2.13,
+      1.78,
+      1.94,
+      2.19,
+      1.82
+    ],
+    "case": [
+      2.02,
+      1.53,
+      1.5,
+      1.51,
+      1.47,
+      1.5,
+      1.49,
+      1.5,
+      1.44
+    ],
+    "report": [
+      1.53,
+      1.38,
+      1.42,
+      1.32,
+      1.32,
+      1.32,
+      1.33,
+      1.35,
+      1.31
+    ],
+    "idle_report_write": [
+      2.09,
+      2.02,
+      1.96,
+      2.02,
+      2.04,
+      1.97,
+      2.0,
+      2.01,
+      2.0
+    ]
+  }
+}

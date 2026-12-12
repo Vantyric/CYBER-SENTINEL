@@ -1,5 +1,7 @@
 # Evidence custody and static inspection
 
+The local custody hash chain and receipt remain compatible with older evidence. Add an [independently signed checkpoint](SIGNING.md) to bind the receipt to a signer. The server checks the [case membership](PERMISSION-MATRIX.md) on every manifest, signature, transfer and verification request.
+
 The lab distinguishes a retained evidence copy from a one-off analysis. Only use harmless files you are authorized to handle. For a case, preserve the source outside the workspace and document its acquisition separately. The platform does not establish lawful acquisition or admissibility.
 
 ## Case exercise

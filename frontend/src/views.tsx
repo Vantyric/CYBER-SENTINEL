@@ -1,6 +1,8 @@
 import { importValue } from './importMessages'
 import { Breakdown, Checklist, Evidence, Exercise } from './context'
-import { localValue } from './learn'
+import { displayRow, localValue, reportSummary } from './learn'
+import { EvidenceAssurance } from './assurance'
+import { Grants, Replay } from './records'
 import { Timeline } from './timeline'
 import { Topology } from './topology'
 import { useState } from 'react'
@@ -60,7 +62,7 @@ export const fields: Record<string, string[]> = {
   imports: ['format', 'accepted', 'rejected', 'duplicates', 'size', 'sha256', 'created_at'],
   users: ['username', 'role', 'enabled'],
   audit: ['actor', 'action', 'target', 'created_at'],
-  lab: ['title', 'objective'],
+  lab: ['title', 'level', 'objective', 'lesson'],
   reports: ['title', 'resource', 'target_id', 'created_at'],
 }
 const can = (role: string, k: string) =>
@@ -100,6 +102,7 @@ export function Palette({ close, open }: { close: () => void; open: Open }) {
       <input
         autoFocus
         type="search"
+        dir="auto"
         aria-label={t('Search', 'بحث')}
         placeholder={t(
           'Find pages, events or incidents…',
@@ -165,6 +168,10 @@ export function Exports({ k, p }: { k: string; p: Params }) {
         <ChevronDown />
       </summary>
       <div>
+        <small>
+          {t('First matches, up to', 'أول النتائج بحد أقصى')}{' '}
+          {k === 'network' ? 5 : k === 'reports' ? 10 : 200}
+        </small>
         {['json', 'csv', 'md', 'html', ...(k === 'indicators' ? ['stix'] : [])].map((format) => (
           <a key={format} href={api + 'export/' + k + '?' + query({ ...p, format })} download>
             {format.toUpperCase()}
@@ -174,6 +181,31 @@ export function Exports({ k, p }: { k: string; p: Params }) {
     </details>
   )
 }
+// The course has a fixed maximum of 30 authorized cards. Search both translations,
+// without relying on a database's JSON escaping or showing answers as search results.
+export function filterLessons(rows: Row[], filters: Params, page: number): Results {
+  const normalize = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[٠-٩۰-۹]/gu, (digit) => String(digit.charCodeAt(0) & 15))
+      .replace(/\u0640|[\u064b-\u0652]/gu, '')
+  const words = normalize(filters.q || '')
+    .trim()
+    .split(/\s+/u)
+  const filtered = rows.filter((r) => {
+    if (filters.level && filters.level !== r.level) return false
+    const searchable = normalize(
+      [r, (r.ar || {}) as Row]
+        .flatMap((v) => [v.title, v.objective, v.description, v.level, v.steps, v.lesson])
+        .join(' '),
+    )
+    return words.every((word) => searchable.includes(word))
+  })
+  filtered.sort((a, b) => Number(a.lesson ?? a.id) - Number(b.lesson ?? b.id))
+  if (filters.order === 'desc') filtered.reverse()
+  return { items: filtered.slice((page - 1) * 25, page * 25), total: filtered.length }
+}
+
 export function List({
   k,
   p,
@@ -196,10 +228,11 @@ export function List({
     [page, paginate] = useState(1)
   const [show, toggle] = useState(false)
   const params = useDelay(filters)
-  const { data, error } = useData<Results>(
-    k + '?' + query({ ...params, page: String(page) }),
+  const { data: result, error } = useData<Results>(
+    k === 'lab' ? 'lab?limit=30&order=asc' : k + '?' + query({ ...params, page: String(page) }),
     revision,
   )
+  const data = result && k === 'lab' ? filterLessons(result.items, filters, page) : result
   function update(key: string, v: string) {
     set({ ...filters, [key]: v })
     paginate(1)
@@ -241,6 +274,7 @@ export function List({
           <Search />
           <input
             type="search"
+            dir="auto"
             aria-label={t('Search', 'بحث')}
             placeholder={
               k === 'events'
@@ -253,6 +287,12 @@ export function List({
         </label>
         {fields[k].includes('severity') && select('severity', severities)}
         {states[k] && select('status', states[k])}
+        {k === 'lab' && select('level', ['Beginner', 'Intermediate', 'Advanced'])}
+        {k === 'events' && can(user.role, 'events') && (
+          <button onClick={() => go('settings', { view: 'attempts' })}>
+            {t('Import history', 'سجل الاستيراد')}
+          </button>
+        )}
         {['events', 'alerts'].includes(k) && select('hours', ['1', '6', '24', '168', '720'])}
         <button
           className="icon"
@@ -342,11 +382,19 @@ export function List({
             ))}
           <select
             aria-label={t('Order', 'الترتيب')}
-            value={filters.order || 'desc'}
+            value={filters.order || (k === 'lab' ? 'asc' : 'desc')}
             onChange={(e) => update('order', e.target.value)}
           >
-            <option value="desc">{t('Newest first', 'الأحدث أولاً')}</option>
-            <option value="asc">{t('Oldest first', 'الأقدم أولاً')}</option>
+            <option value="desc">
+              {k === 'lab'
+                ? t('Last lesson first', 'التمرين الأخير أولاً')
+                : t('Newest first', 'الأحدث أولاً')}
+            </option>
+            <option value="asc">
+              {k === 'lab'
+                ? t('First lesson first', 'التمرين الأول أولاً')
+                : t('Oldest first', 'الأقدم أولاً')}
+            </option>
           </select>
           <button
             onClick={() => {
@@ -358,13 +406,30 @@ export function List({
           </button>
         </div>
       )}
+      {show && k === 'events' && (
+        <p className="filter-help">
+          {t(
+            'Use up to 12 terms. A field name and value must match exactly.',
+            'استخدم حتى 12 عبارة. حدّد اسم الحقل وقيمته بدقة.',
+          )}{' '}
+          <code dir="ltr">host:auth-01 event_type:login_failed</code>
+        </p>
+      )}
       {Object.values(filters).some(Boolean) && (
         <div className="chips">
           {Object.entries(filters).map(
             ([key, v]) =>
               v && (
                 <button key={key} onClick={() => update(key, '')}>
-                  {label(t, key)} · {v} ×
+                  {label(t, key)} ·{' '}
+                  <bdi>
+                    {key === 'order'
+                      ? v === 'asc'
+                        ? t('Ascending', 'تصاعدي')
+                        : t('Descending', 'تنازلي')
+                      : localValue(t, key, v)}
+                  </bdi>{' '}
+                  ×
                 </button>
               ),
           )}
@@ -374,6 +439,14 @@ export function List({
         <State error={error} />
       ) : (
         <>
+          {k === 'lab' && user.role === 'Administrator' && result && result.total < 30 && (
+            <p className="filter-help">
+              {t(
+                'Legacy course. Select Load synthetic data to upgrade a recognized ten-card RC3 lab or use a new empty lab.',
+                'دورة قديمة. اختر تحميل البيانات الاصطناعية لترقية بطاقات مختبر RC3 العشر المعروفة أو استخدم مختبراً فارغاً جديداً.',
+              )}
+            </p>
+          )}
           <Breakdown k={k} items={data.items} total={data.total} />
           <Table fields={fields[k]} items={data.items} open={(r) => open(k, r)} />
           <Pages page={page} set={paginate} total={data.total} />
@@ -392,6 +465,7 @@ function Records({ rows, cols }: { rows: Row[]; cols: string[] }) {
     <>
       <input
         type="search"
+        dir="auto"
         aria-label={t('Filter records', 'تصفية السجلات')}
         placeholder={t('Filter records…', 'تصفية السجلات…')}
         value={q}
@@ -420,7 +494,7 @@ function Network({ r }: { r: Row }) {
       {protocols.map(([name, v]) => (
         <div className="protocol" key={name}>
           {name}
-          <progress value={v} max={Number(r.packet_count)} />
+          <progress aria-label={name} value={v} max={Number(r.packet_count)} />
           {number(v)}
         </div>
       ))}
@@ -495,6 +569,9 @@ function Network({ r }: { r: Row }) {
 }
 
 export function Details({
+  notice,
+  back,
+  onAccessSaved,
   k,
   id,
   close,
@@ -505,6 +582,9 @@ export function Details({
 }: {
   k: string
   id: Row['id']
+  notice: string
+  back?: () => void
+  onAccessSaved: () => void
   close: () => void
   open: Open
   edit: Edit
@@ -516,6 +596,8 @@ export function Details({
     t = useT()
   const incident = t('Create incident', 'إنشاء حادثة')
   const links: Record<string, string> = {
+    matched_event_ids: 'events',
+    hunt_id: 'hunts',
     event_ids: 'events',
     alert_ids: 'alerts',
     incident_id: 'incidents',
@@ -525,6 +607,9 @@ export function Details({
     incident_ids: 'incidents',
     indicator_ids: 'indicators',
   }
+  if (k === 'reports' && r?.target_id && resources.includes(String(r.resource)))
+    links.target_id = String(r.resource)
+  const localized = r && displayRow(t, r)
   return (
     <Dialog
       title={
@@ -535,12 +620,30 @@ export function Details({
       close={close}
       drawer
     >
-      {!r ? (
+      <div className="save-notice" role="status" aria-atomic="true">
+        {notice}
+      </div>
+      {back && (
+        <button className="link" onClick={back}>
+          {t('Back to previous record', 'العودة للسجل السابق')}
+        </button>
+      )}
+      {!r || !localized ? (
         <State error={error} />
       ) : (
         <>
           <h3>
-            {fmt(r.title || r.name || r.host || r.value || r.username || r.event_type || r.id)}
+            <bdi>
+              {fmt(
+                localized.title ||
+                  r.name ||
+                  r.host ||
+                  r.value ||
+                  r.username ||
+                  r.event_type ||
+                  r.id,
+              )}
+            </bdi>
           </h3>
           <div className="actions">
             {k === 'attempts' &&
@@ -583,6 +686,8 @@ export function Details({
               </a>
             )}
             {can(user.role, k) &&
+              r.can_edit !== false &&
+              !(k === 'users' && r.username === user.username) &&
               [
                 'reviews',
                 'rules',
@@ -645,7 +750,7 @@ export function Details({
                 {t('Run hunt', 'تشغيل البحث')}
               </button>
             )}
-            {k === 'incidents' && can(user.role, 'evidence') && (
+            {k === 'incidents' && r.can_edit_evidence === true && can(user.role, 'evidence') && (
               <button
                 onClick={() =>
                   edit({
@@ -658,7 +763,7 @@ export function Details({
                 {t('Add evidence', 'إضافة دليل')}
               </button>
             )}
-            {k === 'evidence' && can(user.role, k) && (
+            {k === 'evidence' && r.can_edit === true && can(user.role, k) && (
               <>
                 <button
                   onClick={() =>
@@ -717,37 +822,124 @@ export function Details({
             )}
           </div>
           {k === 'lab' && <Exercise record={r} />}
-          {k === 'incidents' && can(user.role, 'incidents') && Array.isArray(r.tasks) && (
-            <Checklist record={r} onChange={() => refresh((x) => x + 1)} />
-          )}
+          {k === 'incidents' && <Grants row={r} saved={onAccessSaved} />}
+          {k === 'incidents' &&
+            r.can_edit === true &&
+            can(user.role, 'incidents') &&
+            Array.isArray(r.tasks) && (
+              <Checklist record={r} onChange={() => refresh((x) => x + 1)} />
+            )}
+          {k === 'evidence' && <EvidenceAssurance key={revision} id={id} />}
           {k === 'evidence' && Array.isArray(r.custody) && <Evidence record={r} />}
+          {['alerts', 'evidence'].includes(k) && r.can_edit === false && (
+            <p>
+              {t(
+                'Read only for your current role and case access.',
+                'تسمح لك صلاحيات الدور والحادثة بالقراءة فقط.',
+              )}
+            </p>
+          )}
+          <Replay row={r} />
           {k === 'alerts' && (
             <div className="brief">
               <h3>{t('Why this matched', 'سبب المطابقة')}</h3>
-              <p>{fmt(r.reason)}</p>
+              <p>{fmt(localized.reason)}</p>
             </div>
           )}
           {k === 'reports' && (
             <div className="brief">
               <h3>{t('Investigation brief', 'ملخص التحقيق')}</h3>
-              <p>{fmt(r.summary ?? r.scope)}</p>
+              <p>{reportSummary(t, r)}</p>
+              {r.newer_evidence === true && (
+                <section className="newer" role="status">
+                  <strong>{t('Newer evidence available', 'توجد أدلة أحدث')}</strong>
+                  <p>
+                    {t(
+                      'This snapshot stays fixed. Review the updated source before creating another report.',
+                      'هذه اللقطة ثابتة. راجع المصدر المحدّث قبل إنشاء تقرير جديد.',
+                    )}
+                  </p>
+                  {can(user.role, 'reports') && (
+                    <button
+                      onClick={() =>
+                        edit({
+                          key: 'reports',
+                          title: t('Create an updated report', 'إنشاء تقرير محدّث'),
+                          defaults: {
+                            resource: r.resource,
+                            target_id: r.target_id,
+                            title: r.title,
+                          },
+                        })
+                      }
+                    >
+                      {t('Create an updated report', 'إنشاء تقرير محدّث')}
+                    </button>
+                  )}
+                </section>
+              )}
               <strong>{t('Recommendation', 'التوصية')}</strong>
-              <p>{fmt(r.recommendation)}</p>
+              <p>{localValue(t, 'recommendation', fmt(r.recommendation))}</p>
             </div>
+          )}
+          {k === 'reviews' && Array.isArray(r.results) && (
+            <section className="brief">
+              {r.results.map((entry) => (
+                <div key={entry.control}>
+                  <h3>
+                    {label(t, entry.control)} · {severityName(t, entry.priority)}
+                  </h3>
+                  <p>
+                    {localValue(t, entry.control, entry.evidence)} · {t('Expected', 'المتوقع')}{' '}
+                    {localValue(t, entry.control, entry.expected)}
+                  </p>
+                  <p>
+                    {localValue(t, 'recommendation', entry.recommendation)} ·{' '}
+                    <bdi>{entry.reference}</bdi>
+                  </p>
+                </div>
+              ))}
+            </section>
           )}
           {k === 'network' && Array.isArray(r.flows) && <Network r={r} />}
           {k === 'incidents' && Array.isArray(r.timeline) && <Timeline entries={r.timeline} />}
           <dl>
-            {Object.entries(r)
+            {Object.entries(localized)
               .filter(
                 ([key]) =>
                   ![
                     ...(k === 'lab'
-                      ? ['task', 'steps', 'question', 'questions', 'answers', 'guide', 'expected']
+                      ? [
+                          'task',
+                          'steps',
+                          'question',
+                          'questions',
+                          'answers',
+                          'guide',
+                          'expected',
+                          'files',
+                          'commands',
+                          'ar',
+                          'objective',
+                          'title',
+                          'success',
+                          'description',
+                          'limitations',
+                          'expected_results',
+                          'level',
+                        ]
                       : []),
                     ...(k === 'alerts' ? ['reason'] : []),
                     ...(k === 'reports' ? ['summary', 'recommendation'] : []),
                     ...(k === 'evidence' ? ['custody', 'sha256'] : []),
+                    'newer_evidence',
+                    'access',
+                    'can_edit',
+                    'can_manage',
+                    'can_edit_evidence',
+                    'ed25519',
+                    'replay',
+                    'results',
                     'packets',
                     'tcp_streams',
                     'flows',
@@ -762,11 +954,13 @@ export function Details({
                 <div key={key}>
                   <dt>{label(t, key)}</dt>
                   <dd>
-                    {v && links[key] ? (
+                    {v && Object.hasOwn(links, key) && (!Array.isArray(v) || !!v.length) ? (
                       (Array.isArray(v) ? v : [v]).map((n) => (
                         <button
                           key={n}
                           className="link"
+                          aria-label={label(t, key) + ' #' + n}
+                          dir="ltr"
                           onClick={() => open(links[key], { id: n })}
                         >
                           #{n}
@@ -779,13 +973,18 @@ export function Details({
                     ) : k === 'attempts' || k === 'imports' ? (
                       <bdi>{importValue(t, key, v)}</bdi>
                     ) : (
-                      localValue(t, key, fmt(v))
+                      <bdi>{localValue(t, key, fmt(v))}</bdi>
                     )}
                   </dd>
                 </div>
               ))}
           </dl>
-          {k === 'reports' && <pre>{JSON.stringify(r.data, null, 2)}</pre>}
+          {k === 'reports' && (
+            <>
+              <h3>{t('Saved source data', 'بيانات المصدر المحفوظة')}</h3>
+              <pre dir="ltr">{JSON.stringify(r.data, null, 2)}</pre>
+            </>
+          )}
           <details>
             <summary>JSON</summary>
             <pre dir="ltr">{JSON.stringify(r, null, 2)}</pre>

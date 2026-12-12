@@ -1,13 +1,13 @@
 import { BookOpenText, Lightbulb } from 'lucide-react'
-import { useT, type Lang } from './lib'
+import { fmt, severityName, useT, type Lang, type Row } from './lib'
 import type { Page } from './pages'
 
 export const lessons: Record<Page, [string, string, string, string]> = {
   overview: [
     'Read the time window',
     'فهم المدة المحددة',
-    'Select any point on the chart to inspect that interval. Event counts use occurrence time. Alerts use creation time. Active cases and registered assets cover the whole workspace.',
-    'اختر نقطة على الرسم لفحص فترتها. تعتمد الأحداث وقت وقوعها والتنبيهات وقت إنشائها. تشمل الحوادث النشطة والأصول المسجلة كامل مساحة العمل.',
+    'Select any point on the chart to inspect that interval. Event counts use occurrence time. Alerts use creation time. Active cases reflect your access. Registered assets are shared.',
+    'اختر نقطة على الرسم لفحص فترتها. تعتمد الأحداث وقت وقوعها والتنبيهات وقت إنشائها. تقتصر الحوادث النشطة على صلاحيتك والأصول المسجلة مشتركة.',
   ],
   events: [
     'From input to observation',
@@ -116,6 +116,76 @@ export function LearnButton({ enabled, toggle }: { enabled: boolean; toggle: () 
   )
 }
 const arValues: Record<string, string> = {
+  open: 'مفتوح',
+  created: 'إنشاء',
+  event: 'حدث',
+  alert: 'تنبيه',
+  hunt: 'بحث محفوظ',
+  incident: 'حادثة',
+  update: 'تحديث',
+  decision: 'قرار',
+  note: 'ملاحظة',
+  owner: 'المسؤول',
+  title: 'العنوان',
+  description: 'الوصف',
+  tasks: 'المهام',
+  lessons: 'الدروس المستفادة',
+  actions: 'الإجراءات',
+  completed_tasks: 'المهام المكتملة',
+  severity: 'الخطورة',
+  status: 'الحالة',
+  receive: 'استلام',
+  verify: 'تحقق',
+  transfer: 'نقل',
+  'verify.True': 'نجح التحقق',
+  'verify.False': 'فشل التحقق',
+  'incident.access': 'تعديل صلاحيات الحادثة',
+  'evidence.signature': 'توقيع دليل',
+  'evidence.add': 'إضافة دليل',
+  'evidence.transfer': 'نقل الحيازة',
+  'lab.seed': 'تحميل بيانات المختبر',
+  'login.failed': 'فشل الدخول',
+  login: 'دخول',
+  logout: 'خروج',
+  initialize: 'تهيئة',
+  rescan: 'إعادة الفحص',
+  'password.changed': 'تغيير كلمة المرور',
+  'alerts.batch': 'تحديث جماعي للتنبيهات',
+  'alert.evidence_enriched': 'إضافة أدلة داعمة للتنبيه',
+  'incident.evidence_enriched': 'إضافة أدلة داعمة للحادثة',
+  'hunt.promoted': 'إنشاء حادثة من بحث',
+  'indicator.import': 'استيراد مؤشرات',
+  'Last observation only': 'آخر مشاهدة فقط',
+  'Never observed': 'لم تُرصد أحداث',
+  'Requires analyst review': 'يحتاج إلى مراجعة المحلل',
+  'Single record': 'سجل واحد',
+  '24 hours and inventory': 'آخر 24 ساعة والجرد',
+  'Latest 5 captures': 'أحدث خمس عمليات التقاط',
+  'Latest 50 records': 'أحدث 50 سجلاً',
+  'Verify times and source provenance before escalation.':
+    'تحقّق من الأوقات وأصل المصدر قبل التصعيد.',
+  'Local observations only. Redacted fields omitted.':
+    'مشاهدات محلية فقط. استُبعدت الحقول المحجوبة.',
+  'Brute Force': 'تخمين متكرر',
+  'Valid Accounts': 'حسابات صالحة',
+  'Account Manipulation': 'تعديل الحسابات',
+  'Credential Access': 'الوصول إلى بيانات الدخول',
+  'Initial Access': 'الوصول الأولي',
+  Persistence: 'الاستمرارية',
+  cumulative: 'متراكمة',
+  hash: 'بصمة',
+  domain: 'اسم نطاق',
+  url: 'رابط URL',
+  ip: 'عنوان IP',
+  Beginner: 'مبتدئ',
+  Intermediate: 'متوسط',
+  Advanced: 'متقدم',
+  'Confirm firewall policy': 'تحقّق من سياسة جدار الحماية',
+  'Review patch records': 'راجع سجلات التحديثات',
+  'Review privileged remote access': 'راجع الوصول البعيد ذي الامتيازات',
+  'Review second factor enrollment': 'راجع تسجيل عامل التحقق الثاني',
+  'Review write permissions': 'راجع أذونات الكتابة',
+  'Review the approved service inventory': 'راجع قائمة الخدمات المعتمدة',
   New: 'جديد',
   Acknowledged: 'تم الاستلام',
   Investigating: 'قيد التحقيق',
@@ -158,6 +228,14 @@ const arValues: Record<string, string> = {
   'Threat Intelligence Analyst': 'محلل استخبارات التهديدات',
   builtin: 'مدمجة',
   auto: 'تلقائي',
+  firewall: 'جدار الحماية',
+  sigma: 'Sigma',
+  yara: 'YARA',
+  assets: 'الأصول',
+  reviews: 'المراجعات',
+  users: 'الحسابات',
+  hunts: 'البحوث المحفوظة',
+  reports: 'التقارير',
   windows: 'سجلات ويندوز المصدّرة',
   evtx: 'ملفات EVTX الأصلية',
   overview: 'نظرة عامة',
@@ -171,8 +249,28 @@ const arValues: Record<string, string> = {
   network: 'الشبكة',
 }
 export function localValue(t: Lang, key: string, v: string) {
+  if (['severity', 'criticality', 'priority'].includes(key)) return severityName(t, v)
+  if (key === 'action') {
+    const action =
+      /^(alerts|incidents|files|network|indicators|assets|users|hunts|reports|rules|reviews)\.(create|update|add)$/.exec(
+        v,
+      )
+    if (action)
+      return t(v, (action[2] === 'update' ? 'تحديث' : 'إضافة') + ' · ' + arValues[action[1]])
+  }
   if (
     ![
+      'type',
+      'action',
+      'level',
+      'monitoring',
+      'confidence',
+      'scope',
+      'recommendation',
+      'limitations',
+      'technique_name',
+      'tactic',
+      'evidence_policy',
       'status',
       'stage',
       'role',
@@ -192,4 +290,98 @@ export function localValue(t: Lang, key: string, v: string) {
     return v
   const text = v === 'windows' ? 'Windows (export)' : v === 'evtx' ? 'Windows EVTX' : v
   return t(text, Object.hasOwn(arValues, v) ? arValues[v] : text)
+}
+
+const ruleNames: Record<string, string> = {
+  'Repeated sign-in failures': 'تكرار محاولات الدخول الفاشلة',
+  'Success after sign-in failures': 'دخول ناجح بعد محاولات فاشلة',
+  'Unusual lab authentication': 'دخول غير معتاد في المختبر',
+  'Sensitive account change': 'تغيير حساس في حساب',
+  'Expected source silent': 'توقّف سجلات مصدر متوقع',
+  'Local indicator match': 'مطابقة مؤشر محلي',
+  'Large high-port transfer': 'نقل كبير إلى منفذ مرتفع',
+  'Training file fingerprint': 'بصمة ملف تدريبي',
+  'High-priority Suricata alert': 'تنبيه Suricata عالي الأولوية',
+  'Security configuration change': 'تغيّر إعداد أمني',
+  'Failures across accounts': 'محاولات فاشلة عبر حسابات متعددة',
+  'Account change after sign-in': 'تعديل حساب بعد الدخول',
+}
+const rules: Record<string, string> = {
+  'CS-001': 'خمس محاولات دخول فاشلة خلال خمس دقائق على جهاز واحد من عنوان مصدر واحد وللحساب نفسه.',
+  'CS-002':
+    'دخول ناجح سبقته ثلاث محاولات فاشلة على الأقل خلال عشر دقائق للجهاز وعنوان المصدر والحساب نفسها.',
+  'CS-003': 'يحمل حدث تدريبي علامة دخول غير معتاد بشكل صريح.',
+  'CS-004': 'سُجّل إنشاء حساب أو إعادة ضبطه أو تعديله.',
+  'CS-005': 'مضت أكثر من ساعة على آخر حدث مرصود من جهاز متوقع الإرسال.',
+  'CS-006': 'يطابق أحد حقول الحدث مؤشراً محلياً نشطاً لم تنتهِ صلاحيته.',
+  'CS-007': 'نُقل مليون بايت على الأقل إلى منفذ ديناميكي رقمه 49152 أو أعلى.',
+  'CS-008': 'تطابق بصمة SHA-256 علامة الاختبار الآمنة CYBER SENTINEL TEST.',
+  'CS-009': 'صنّف Suricata التنبيه بدرجة خطورة عالية أو حرجة.',
+  'CS-010': 'سُجّل تغيير في سياسة أو إعداد أمني.',
+  'CS-011':
+    'فشل الدخول لثلاثة حسابات مختلفة من عميل واحد إلى الجهاز نفسه خلال دقيقتين. راجع احتمال مشاركة العميل.',
+  'CS-012':
+    'حدث تعديل للحساب بعد الدخول على الجهاز نفسه خلال خمس عشرة دقيقة. راجع الموافقة بشكل مستقل، فالتقارب الزمني لا يحدّد هوية المنفذ.',
+}
+
+export function ruleTitle(t: Lang, name: string) {
+  return t(name, Object.hasOwn(ruleNames, name) ? ruleNames[name] : name)
+}
+
+// Use this display copy only when rendering. The original row drives edits, JSON and export.
+export function displayRow(t: Lang, row: Row): Row {
+  if (row.lesson && row.ar && t('en', 'ar') === 'ar') return { ...row, ...row.ar }
+  const code = String(row.kind === 'builtin' ? row.id : row.rule_id)
+  if (!Object.hasOwn(rules, code)) return row
+  const key = row.kind === 'builtin' ? 'description' : 'reason'
+  const more = fmt(row[key]).split(code === 'CS-005' ? 'Last event: ' : 'Matched ')[1]
+  const context = more && ['CS-005', 'CS-006'].includes(code) ? ' · ' + more : ''
+  return {
+    ...row,
+    title: ruleTitle(t, fmt(row.title)),
+    [key]: t(fmt(row[key]), rules[code] + context),
+  }
+}
+
+export function reportSummary(t: Lang, row: Row) {
+  const original = fmt(row.summary ?? row.scope)
+  const data = row.data as Row
+  if (!data) return original
+  if (row.resource === 'overview')
+    return t(
+      original,
+      `${data.period} حدثاً خلال 24 ساعة و${data.open} تنبيهاً مفتوحاً و${data.active} حوادث نشطة ضمن نطاق التقرير.`,
+    )
+  if (!row.target_id) {
+    const page = (data.catalog ?? data) as { items?: unknown[]; total?: number }
+    if (!page?.items) return original
+    return t(
+      original,
+      `يتضمن التقرير ${page.items.length} من أصل ${page.total} ضمن ${localValue(t, 'resource', fmt(row.resource))}.`,
+    )
+  }
+  if (row.resource === 'incidents') {
+    const count = (key: string) => (data[key] as unknown[] | undefined)?.length ?? 0
+    return t(
+      original,
+      `${data.title} · ${localValue(t, 'status', String(data.status))} · أحداث ${count('event_ids')} · تنبيهات ${count('alert_ids')} · نسخ أدلة ${count('evidence')}`,
+    )
+  }
+  if (row.resource === 'alerts') return fmt(displayRow(t, data).reason ?? original)
+  if (row.resource === 'files')
+    return t(
+      original,
+      `${data.type} · ${data.size} بايت · مطابقات ${(data.matches as unknown[])?.length ?? 0}`,
+    )
+  if (row.resource === 'network')
+    return t(
+      original,
+      `${data.packet_count} حزمة خلال ${data.duration} ثانية · تدفقات ${(data.flows as unknown[])?.length ?? 0}`,
+    )
+  if (row.resource === 'rules')
+    return t(original, original.replace(' stored alerts.', ' تنبيهاً محفوظاً.'))
+  return t(
+    original,
+    `${localValue(t, 'resource', fmt(row.resource))} #${row.target_id} · ${fmt(data.created_at)}`,
+  )
 }

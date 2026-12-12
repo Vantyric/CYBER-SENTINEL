@@ -1,3 +1,4 @@
+import { ruleTitle, localValue } from './learn'
 import { useState } from 'react'
 import {
   Activity,
@@ -122,7 +123,7 @@ function AreaChart({ series, hours }: { series: Overview['series']; hours: strin
             {series.map((d, i) => (
               <button
                 key={d.time}
-                aria-label={when(i) + ' · ' + key + ' ' + d[key]}
+                aria-label={when(i) + ' · ' + localValue(t, 'resource', key) + ' ' + d[key]}
                 style={{ left: (i * 100) / n + '%', width: 100 / n + '%' }}
                 onMouseEnter={() => set(i)}
                 onMouseLeave={() => set(null)}
@@ -298,7 +299,9 @@ export function Dashboard({
               isRule ? go('alerts', { q: k, hours }) : go('events', { source: k, hours })
             }
           >
-            <span>{k}</span>
+            <span>
+              <bdi>{isRule ? ruleTitle(t, k) : k}</bdi>
+            </span>
             <b>{number(v)}</b>
             {!isRule && <small>{Math.round((v / (d.period || 1)) * 100)}%</small>}
             <i>
@@ -428,9 +431,13 @@ export function Dashboard({
               {d.techniques.map((k) => (
                 <button key={k} onClick={() => go('rules', { q: k })}>
                   <b>{k}</b>{' '}
-                  {String(
-                    mappings.data?.items.find((r) => r.technique === k && r.technique_name)
-                      ?.technique_name ?? '',
+                  {localValue(
+                    t,
+                    'technique_name',
+                    String(
+                      mappings.data?.items.find((r) => r.technique === k && r.technique_name)
+                        ?.technique_name ?? '',
+                    ),
                   )}
                   <ArrowRight className="dir" />
                 </button>

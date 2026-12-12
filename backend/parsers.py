@@ -8,7 +8,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
-VERSION = "1.1"
+VERSION = "1.2"
 MAX_FILE = 10 * 1024 * 1024
 MAX_RECORD = 64 * 1024
 MAX_ROWS = 20_000
@@ -112,7 +112,7 @@ def _integer(x, upper):
     return int(x)
 
 
-def _record(obj, fmt, now):
+def _record(obj, fmt, now, *, legacy_evtx=False):
     if not isinstance(obj, dict) or not obj:
         raise ValueError
     original = json.dumps(
@@ -150,7 +150,13 @@ def _record(obj, fmt, now):
     if fmt == "windows":
         if not code:
             raise ValueError
-        category = WIN.get(code, category)
+        # Numeric IDs can mean different things in different provider namespaces.
+        provider = pick("Provider", "ProviderName")
+        channel = pick("Channel", "LogName")
+        if (not provider or provider.casefold() == "microsoft-windows-security-auditing") and (
+            not channel or channel.casefold() == "security"
+        ):
+            category = WIN.get(code, category)
         level = pick("LevelDisplayName", default=level).lower()
     if fmt == "suricata" and "alert" in raw:
         alert = raw["alert"]
@@ -210,10 +216,13 @@ def _record(obj, fmt, now):
             "destination_ip", "dest_ip", "dst_ip", "dst", "DST", "id.resp_h", "DestinationIp"
         ),
         "source_port": _integer(
-            pick("source_port", "src_port", "SPT", "id.orig_p", "IpPort"), 65535
+            pick("source_port", "src_port", "SPT", "id.orig_p", "IpPort", "SourcePort"), 65535
         ),
         "destination_port": _integer(
-            pick("destination_port", "dest_port", "dst_port", "DPT", "id.resp_p"), 65535
+            pick(
+                "destination_port", "dest_port", "dst_port", "DPT", "id.resp_p", "DestinationPort"
+            ),
+            65535,
         ),
         "username": pick("username", "user", "TargetUserName", "SubjectUserName"),
         "process_name": pick("process_name", "process", "ProcessName", "Image", size=1024),
@@ -227,6 +236,16 @@ def _record(obj, fmt, now):
         "url": _url(url) if url else None,
         "domain": (pick("domain", "query", "server_name") or "").casefold().rstrip(".") or None,
     }
+    if legacy_evtx and "Provider" in obj:
+        # Older native conversions omitted this attribute. Match their identities
+        # only when the same file digest is already registered in that workspace.
+        original = json.dumps(
+            {k: v for k, v in obj.items() if k != "Provider"},
+            separators=(",", ":"),
+            sort_keys=True,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
     event["fingerprint"] = hashlib.sha256(
         f"{fmt}\n{event['timestamp']}\n{original}".encode()
     ).hexdigest()
@@ -293,7 +312,9 @@ def _object(pairs):
     return d
 
 
-def parse(data: bytes, format: str = "auto", progress=None) -> tuple[list[dict], list[str]]:
+def parse(
+    data: bytes, format: str = "auto", progress=None, *, legacy_evtx=False
+) -> tuple[list[dict], list[str]]:
     """Return normalized events and location-only errors, failing closed on batch limits."""
     if len(data) > MAX_FILE or format not in FORMATS:
         raise ValueError("Unsupported format or file exceeds 10 MiB")
@@ -301,8 +322,8 @@ def parse(data: bytes, format: str = "auto", progress=None) -> tuple[list[dict],
     now = datetime.now(UTC)
     counts = {}
 
-    def accept(row, source):
-        event = _record(row, source, now)
+    def accept(row, source, *, legacy=False):
+        event = _record(row, source, now, legacy_evtx=legacy)
         # Preserve e.g. identical second-resolution syslog lines in one file.
         # The nth occurrence gets the same identity on re-import.
         if not event["event_id"]:
@@ -320,7 +341,7 @@ def parse(data: bytes, format: str = "auto", progress=None) -> tuple[list[dict],
             if progress and (i == 1 or i % 200 == 0):
                 progress(i - 1, len(binary))
             try:
-                accept(row, "windows")
+                accept(row, "windows", legacy=legacy_evtx)
             except (ValueError, OverflowError, OSError, RecursionError):
                 errors.append(f"Record {i}: invalid fields or size")
         return events, errors

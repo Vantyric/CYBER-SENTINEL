@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
@@ -27,8 +27,10 @@ import {
   type Row,
   type User,
 } from './lib'
-import { names, pages, route } from './pages'
+import { go, names, pages, route } from './pages'
 import { State } from './shared'
+import { Retention } from './assurance'
+import { importMessage } from './importMessages'
 import { Dashboard } from './dashboard'
 import { Editor, type Action } from './forms'
 import { Details, List, Palette } from './views'
@@ -72,15 +74,15 @@ function Login({ done }: { done: () => void }) {
         <form onSubmit={submit}>
           <label>
             {t('Username', 'اسم المستخدم')}
-            <input autoComplete="username" name="username" required autoFocus />
+            <input dir="ltr" autoComplete="username" name="username" required autoFocus />
           </label>
           <label>
             {t('Password', 'كلمة المرور')}
             <input type="password" name="password" autoComplete="current-password" required />
           </label>
-          {error && <p role="alert">{error}</p>}
-          <button className="primary" disabled={busy}>
-            {t('Sign in', 'تسجيل الدخول')}
+          {error && <p role="alert">{importMessage(t, error)}</p>}
+          <button className="primary" disabled={busy} aria-busy={busy}>
+            {busy ? t('Signing in…', 'جارٍ تسجيل الدخول…') : t('Sign in', 'تسجيل الدخول')}
             <ArrowRight className="dir" />
           </button>
         </form>
@@ -105,13 +107,19 @@ function Shell({
     [compact, collapse] = useState(false),
     [palette, pick] = useState(false)
   const [revision, set] = useState(0),
-    [detail, inspect] = useState<{ k: string; id: Row['id'] }>(),
+    [trail, inspect] = useState<{ k: string; id: Row['id'] }[]>([]),
+    [notice, announce] = useState(''),
     [action, edit] = useState<Action>()
-  const [settings, tab] = useState('reviews')
+  const detail = trail.at(-1)
+  const [settings, tab] = useState(
+    params.view === 'attempts' && ['Administrator', 'SOC Analyst'].includes(user.role)
+      ? 'attempts'
+      : 'reviews',
+  )
   const [learn, setLearn] = useState(localStorage.learning === 'on')
   const overview = page === 'overview',
     restricted =
-      user.role === 'Viewer' && ['network', 'files', 'reports', 'evidence'].includes(page)
+      user.role === 'Viewer' && ['network', 'files', 'reports', 'evidence', 'lab'].includes(page)
   const health = useData<{ status: string; database: boolean }>(
     page === 'settings' ? 'health' : '',
     revision,
@@ -119,15 +127,42 @@ function Shell({
   const { data, error } = useData<Overview>(overview ? 'overview?hours=' + hours : '', revision)
   const [, en, ar] = pages[page]
   const update = () => set((v) => v + 1)
-  const open = (k: string, r: Row) => inspect({ k, id: r.id })
+  const open = (k: string, r: Row) => inspect((old) => [...old.slice(-15), { k, id: r.id }])
+  const closeDetail = () => inspect([])
+  const saved = () => {
+    announce(t('Changes saved.', 'حُفظت التغييرات.'))
+    update()
+  }
+  const opened = useRef(false)
+  const currentMenu = useRef<HTMLButtonElement>(null)
+  const menuToggle = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => announce(''), 4500)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+  useEffect(() => {
+    if (mobile) currentMenu.current?.focus()
+    else if (opened.current && !window.matchMedia('(min-width: 1051px)').matches)
+      menuToggle.current?.focus()
+    opened.current = mobile
+  }, [mobile])
   useEffect(() => {
     const large = window.matchMedia('(min-width: 1051px)')
     const resetMenu = () => menu(false)
     large.addEventListener('change', resetMenu)
     const move = () => {
-      navigate(route())
+      const next = route()
+      if (
+        next.page === 'settings' &&
+        next.params.view === 'attempts' &&
+        ['Administrator', 'SOC Analyst'].includes(user.role)
+      )
+        tab('attempts')
+      navigate(next)
       menu(false)
-      inspect(undefined)
+      inspect([])
+      document.querySelector('main')?.focus({ preventScroll: true })
       window.scrollTo(0, 0)
     }
     const key = (e: KeyboardEvent) => {
@@ -148,7 +183,7 @@ function Shell({
       window.removeEventListener('hashchange', move)
       window.removeEventListener('keydown', key)
     }
-  }, [])
+  }, [user.role])
   useEffect(() => {
     document.title = t(en, ar) + ' · Cyber Sentinel'
   }, [en, ar, t])
@@ -174,6 +209,7 @@ function Shell({
       {mobile && (
         <button
           className="shade"
+          tabIndex={-1}
           aria-label={t('Dismiss menu', 'إغلاق القائمة')}
           onClick={() => menu(false)}
         />
@@ -181,6 +217,7 @@ function Shell({
       <aside>
         <Brand />
         <button
+          ref={currentMenu}
           className="icon menu close"
           aria-label={t('Close', 'إغلاق')}
           onClick={() => menu(false)}
@@ -231,6 +268,7 @@ function Shell({
       <div className="space" inert={mobile && window.matchMedia('(max-width: 1050px)').matches}>
         <div className="top">
           <button
+            ref={menuToggle}
             className="icon menu"
             aria-expanded={mobile}
             aria-label={t('Open menu', 'فتح القائمة')}
@@ -248,7 +286,7 @@ function Shell({
           <span className="crumb">
             {groups[idx < 4 ? 0 : idx < 9 ? 1 : 2]} <b>/</b> <strong>{t(en, ar)}</strong>
           </span>
-          <button className="quick" onClick={() => pick(true)}>
+          <button className="quick" aria-keyshortcuts="Meta+k Control+k" onClick={() => pick(true)}>
             <Search />
             <span>{t('Search workspace', 'بحث ضمن مساحة العمل')}</span>
             <kbd>⌘ K</kbd>
@@ -324,6 +362,9 @@ function Shell({
               )}
             </div>
           </div>
+          <div className="save-notice" role="status" aria-atomic="true">
+            {notice}
+          </div>
           {learn && <Lesson page={page} />}
           {overview ? (
             data ? (
@@ -339,7 +380,8 @@ function Shell({
                 <Database />{' '}
                 {health.data?.database
                   ? t('Database available', 'قاعدة البيانات متاحة')
-                  : health.error || t('Checking database…', 'جارٍ فحص قاعدة البيانات…')}{' '}
+                  : importMessage(t, health.error) ||
+                    t('Checking database…', 'جارٍ فحص قاعدة البيانات…')}{' '}
                 · {Intl.DateTimeFormat().resolvedOptions().timeZone}
               </div>
               <div className="actions tabs">
@@ -360,20 +402,23 @@ function Shell({
                   </button>
                 )}
                 {user.role === 'Administrator' &&
-                  ['users', 'audit', 'imports'].map((k, i) => (
+                  ['users', 'audit', 'imports', 'retention'].map((k, i) => (
                     <button aria-pressed={k === settings} key={k} onClick={() => tab(k)}>
                       {t(
-                        ['Accounts', 'Audit trail', 'Imports'][i],
-                        ['الحسابات', 'سجل التدقيق', 'الاستيراد'][i],
+                        ['Accounts', 'Audit trail', 'Imports', 'Retention'][i],
+                        ['الحسابات', 'سجل التدقيق', 'الاستيراد', 'الاحتفاظ'][i],
                       )}
                     </button>
                   ))}
               </div>
               {(user.role === 'Administrator' ||
                 settings === 'reviews' ||
-                (settings === 'attempts' && user.role === 'SOC Analyst')) && (
-                <List key={settings} k={settings} p={{}} {...list} />
-              )}
+                (settings === 'attempts' && user.role === 'SOC Analyst')) &&
+                (settings === 'retention' ? (
+                  <Retention />
+                ) : (
+                  <List key={settings} k={settings} p={{}} {...list} />
+                ))}
             </>
           ) : (
             <List key={page + JSON.stringify(params)} k={page} p={params} {...list} />
@@ -386,15 +431,30 @@ function Shell({
           key={detail.k + detail.id}
           {...detail}
           {...list}
-          close={() => inspect(undefined)}
+          notice={notice}
+          close={closeDetail}
+          back={trail.length > 1 ? () => inspect((old) => old.slice(0, -1)) : undefined}
+          onAccessSaved={() => {
+            closeDetail()
+            saved()
+          }}
         />
       )}
       {action && (
         <Editor
           action={action}
           close={() => edit(undefined)}
-          done={() => {
+          history={() => {
+            edit(undefined)
+            closeDetail()
+            tab('attempts')
+            go('settings')
             update()
+          }}
+          done={() => {
+            if (['events', 'verify', 'rescan', 'seed', 'ioc', 'batch'].includes(action.key))
+              update()
+            else saved()
             if (['seed', 'password'].includes(action.key)) refresh()
           }}
         />
@@ -415,20 +475,53 @@ function App() {
     localStorage.lang = el.lang = ar ? 'ar' : 'en'
     el.dir = ar ? 'rtl' : 'ltr'
     localStorage.theme = el.dataset.theme = light ? 'light' : 'dark'
+    // Browser validation bubbles normally follow the OS locale, not the console.
+    const listeners = new AbortController()
+    const validate = (event: Event) => {
+      const field = event.target
+      if (!(
+        field instanceof HTMLInputElement ||
+        field instanceof HTMLTextAreaElement ||
+        field instanceof HTMLSelectElement
+      ))
+        return
+      field.setCustomValidity('')
+      if (event.type !== 'invalid' || field.validity.valid) return
+      if (field.validity.valueMissing)
+        field.setCustomValidity(ar ? 'هذا الحقل مطلوب.' : 'Complete this required field.')
+      else if (field.validity.tooShort || field.validity.tooLong)
+        field.setCustomValidity(ar ? 'تحقّق من طول النص المطلوب.' : 'Check the required length.')
+      else if (field.validity.rangeOverflow || field.validity.rangeUnderflow)
+        field.setCustomValidity(
+          ar ? 'القيمة خارج النطاق المسموح.' : 'Value outside the allowed range.',
+        )
+      else
+        field.setCustomValidity(
+          ar ? 'راجع صيغة القيمة المدخلة.' : 'Check the format of this value.',
+        )
+    }
+    for (const name of ['input', 'change', 'invalid'])
+      document.addEventListener(name, validate, { capture: true, signal: listeners.signal })
+    return () => listeners.abort()
   }, [light, ar])
   useEffect(() => {
     const reset = () => set(null)
     window.addEventListener('expired', reset)
-    request<User>('me')
+    const c = new AbortController()
+    request<User>('me', undefined, 'GET', c.signal)
       .then((u) => {
         fail('')
-        set(u)
+        if (!c.signal.aborted) set(u)
       })
       .catch((e) => {
+        if (c.signal.aborted) return
         set(null)
         fail(e.message)
       })
-    return () => window.removeEventListener('expired', reset)
+    return () => {
+      c.abort()
+      window.removeEventListener('expired', reset)
+    }
   }, [version])
   const tools = (
     <>

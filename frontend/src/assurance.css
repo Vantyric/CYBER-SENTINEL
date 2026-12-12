@@ -1,0 +1,88 @@
+.assurance {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.assurance h3,
+.assure-actions,
+.assure-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+.assurance h3 svg,
+.assure-item svg {
+  width: 1.18rem;
+  color: var(--accent);
+}
+.assurance input[type='file'],
+.assurance input:not([type]) {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  margin-block: 0.65rem;
+}
+.assurance p,
+.assurance small,
+.assure-metrics dt {
+  color: var(--muted);
+}
+.assurance [role='alert'] {
+  color: var(--red);
+}
+.assurance [role='status'] {
+  color: var(--text);
+}
+.assurance code {
+  display: block;
+  white-space: normal;
+  word-break: break-all;
+}
+.retention {
+  padding-block: 0.5rem;
+}
+.assure-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr));
+  gap: 0.65rem;
+}
+.assure-metrics div {
+  display: block;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.75rem;
+}
+.assure-metrics dd {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+  text-align: match-parent;
+}
+.assure-item {
+  justify-content: space-between;
+  border-block-start: 1px solid var(--line);
+  padding-block: 1rem;
+}
+.assure-item label {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  color: var(--text);
+}
+.assure-item p {
+  margin-block: 0.25rem;
+}
+.assure-item input[type='checkbox'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+}
+.assurance button {
+  min-height: 2.6rem;
+  transition-property: border-color;
+}
+.assurance :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

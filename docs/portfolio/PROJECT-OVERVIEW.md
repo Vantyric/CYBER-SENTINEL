@@ -1,5 +1,7 @@
 # Cyber Sentinel | Project overview
 
+**Owner and tools.** Vantyric defined the local teaching goal, selected the scope and accepted the license and release criteria. Codex and its parallel coding agents implemented changes, prepared documentation and ran the automated checks. Claim only personal work you performed. Demonstrate a grant and revocation, a verified external checkpoint and one training exercise. Explain [tested limits](../KNOWN-LIMITATIONS.md) and [performance results](../PERFORMANCE-BENCHMARK.md).
+
 **Can a second analyst reconstruct why a sign-in was flagged?** This portfolio project follows a small piece of evidence from a local log file to a case report. It provides a bilingual workbench for SOC trainees, incident responders and interviewers who want to inspect the reasoning behind a finding.
 
 ## What to show

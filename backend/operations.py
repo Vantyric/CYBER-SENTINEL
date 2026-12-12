@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException
 from sqlalchemy import delete, func, select
 
-from . import analysis, auth, engine
+from . import access, analysis, auth, engine
 from .db import (
     DATA,
     Alert,
@@ -156,19 +156,24 @@ def ids(items):
     return list(dict.fromkeys(map(int, items)))
 
 
-def link(db, case, actor, alerts, events):
+def link(db, case, u, alerts, events):
+    actor = u.username
     refs = set(case.data["alert_ids"])
     ev = set(case.data["event_ids"])
     more = set(ids(events))
+    last_report = None
     for key in ids(alerts):
-        alert = get(db, "alerts", key)
+        alert = get(db, "alerts", key, actor=u, write=True)
         if alert.incident_id and alert.incident_id != case.id:
             raise HTTPException(409, "Alert already linked")
         if key not in refs:
             refs.add(key)
+            if last_report is None:
+                last_report = db.scalar(select(func.max(Report.id))) or 0
             alert.incident_id = case.id
             alert.data = {
                 **alert.data,
+                "_linked_after_report": last_report,
                 "history": [*alert.data["history"], entry(actor, "incident", str(case.id))],
             }
             more.update(alert.data["event_ids"])
@@ -221,14 +226,16 @@ def report(db, u, b):
     if key is not None and scope != "rules" and (type(key) is not int or key < 1):
         raise ValueError("Invalid target ID")
     if scope == "overview":
-        rows = overview(db, 24)
+        rows = overview(db, 24, actor=u)
     elif key:
-        rows = get(db, scope, key).view()
+        rows = access.present(db, u, get(db, scope, key, actor=u), flags=False)
     else:
-        rows = search(db, scope, {}, limit=5 if scope == "network" else 50)
+        rows = search(db, scope, {}, limit=5 if scope == "network" else 50, actor=u, flags=False)
     if scope == "rules":
         rule_key = Alert.data["rule_id"].as_string()
-        counts = select(rule_key, func.count()).group_by(rule_key)
+        counts = (
+            select(rule_key, func.count()).where(access.visible(db, u, Alert)).group_by(rule_key)
+        )
         if key:
             counts = counts.where(rule_key == str(key))
         rows = {
@@ -247,7 +254,7 @@ def report(db, u, b):
         ]
     if scope == "overview":
         references = []
-        summary = f"{rows['period']} events in 24h, {rows['open']} open alerts and {rows['active']} active cases across the workspace."
+        summary = f"{rows['period']} events in 24h, {rows['open']} open alerts and {rows['active']} active cases in the visible scope."
     elif key:
         references = [f"{scope}/{key}"]
         if scope in ("incidents", "alerts"):
@@ -275,6 +282,7 @@ def report(db, u, b):
     return Report(
         data=dict(
             title=require(b, "title"),
+            _sources=access.sources(db, u, scope, key, rows),
             resource=scope,
             target_id=key,
             training=training(db),
@@ -395,12 +403,13 @@ def create(db, u, name, b):
                     "event_ids": [],
                     "alert_ids": [],
                     "timeline": [entry(actor, "created", d["title"])],
+                    "_members": {str(u.id): "manager"} if u.id is not None else {},
                     **d,
                 }
             )
             db.add(obj)
             db.flush()
-            link(db, obj, actor, b.get("alert_ids", []), b.get("event_ids", []))
+            link(db, obj, u, b.get("alert_ids", []), b.get("event_ids", []))
     else:
         raise HTTPException(405, "Read only")
     db.add(obj)
@@ -439,7 +448,8 @@ def change(db, u, name, obj, b):
         if d.get("severity", obj.data["severity"]) != obj.data["severity"]:
             require(b, "reason")
         if b.get("incident_id"):
-            link(db, get(db, "incidents", b["incident_id"]), actor, [obj.id], [])
+            auth.authorize(u, "incidents", True)
+            link(db, access.require_case(db, u, b["incident_id"], write=True), u, [obj.id], [])
         if b.get("note"):
             d["notes"] = [*obj.data["notes"], require(b, "note")]
         if d.get("status") in ("Resolved", "False Positive") and "minutes" not in obj.data:
@@ -461,7 +471,7 @@ def change(db, u, name, obj, b):
             ),
         ]
     if name == "incidents":
-        link(db, obj, actor, b.get("alert_ids", []), b.get("event_ids", []))
+        link(db, obj, u, b.get("alert_ids", []), b.get("event_ids", []))
         for k in ("note", "decision"):
             if b.get(k):
                 line(obj, entry(actor, k, require(b, k)))
@@ -472,8 +482,8 @@ def change(db, u, name, obj, b):
     db.flush()
 
 
-def view(db, obj):
-    d = obj.view()
+def view(db, obj, *, actor=None, detail=False):
+    d = access.present(db, actor, obj, detail=detail)
     if isinstance(obj, Asset):
         d["last_event"] = db.scalar(select(func.max(Event.timestamp)).where(Event.host == obj.host))
         d["sources"] = sorted(
@@ -483,8 +493,8 @@ def view(db, obj):
     return d
 
 
-def detail(db, obj):
-    result = view(db, obj)
+def detail(db, obj, *, actor=None):
+    result = view(db, obj, actor=actor, detail=True)
     if isinstance(obj, Asset):
         result["event_count"] = db.scalar(
             select(func.count()).select_from(Event).where(Event.host == obj.host)
@@ -493,6 +503,7 @@ def detail(db, obj):
             select(func.count())
             .select_from(Alert)
             .where(
+                access.visible(db, actor, Alert),
                 Alert.data["host"].as_string() == obj.host,
                 Alert.data["status"].as_string().not_in(["Resolved", "False Positive"]),
             )
@@ -501,7 +512,7 @@ def detail(db, obj):
             db.scalars(
                 select(CaseEvent.incident_id)
                 .join(Event)
-                .where(Event.host == obj.host)
+                .where(Event.host == obj.host, CaseEvent.incident_id.in_(access.case_ids(actor)))
                 .distinct()
                 .limit(100)
             )
@@ -517,11 +528,19 @@ def detail(db, obj):
                 .order_by(Event.host)
             )
         )
-        result["evidence_ids"] = list(
-            db.scalars(select(Evidence.id).where(Evidence.incident_id == obj.id))
+        result["evidence_ids"] = (
+            []
+            if actor and actor.role == "Viewer"
+            else list(db.scalars(select(Evidence.id).where(Evidence.incident_id == obj.id)))
         )
     if isinstance(obj, Event):
-        result["alert_ids"] = list(db.scalars(select(Link.alert_id).where(Link.event_id == obj.id)))
+        result["alert_ids"] = list(
+            db.scalars(
+                select(Link.alert_id)
+                .join(Alert)
+                .where(Link.event_id == obj.id, access.visible(db, actor, Alert))
+            )
+        )
         result["related_ids"] = (
             list(
                 db.scalars(
@@ -615,12 +634,15 @@ def upload(db, u, name, filename, data, case_id=None, source=None):
         rules = [r.data for r in db.scalars(select(Rule)) if r.data["kind"] == "yara"]
         obj = File(data={**base, **analysis.static(data, rules)})
     else:
-        case = get(db, "incidents", case_id)
+        auth.authorize(u, "evidence", True)
+        case = access.require_case(db, u, case_id, write=True)
         blob = secrets.token_hex(24)
         path = DATA / blob
         with open(path, "xb", opener=lambda p, f: os.open(p, f, 0o600)) as f:
             db.info.setdefault("pending", []).append(path)
             f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
         obj = Evidence(
             blob=blob,
             incident_id=case.id,

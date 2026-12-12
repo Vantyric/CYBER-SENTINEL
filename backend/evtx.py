@@ -10,9 +10,10 @@ from pathlib import Path
 def rows(data):
     if (
         not data.startswith(b"ElfFile\x00")
-        or len(data) < 4096
+        or not 4096 + 65536 <= len(data) <= 10 * 1024**2
         or (len(data) - 4096) % 65536
         or int.from_bytes(data[40:42], "little") != 4096
+        or int.from_bytes(data[42:44], "little") > (len(data) - 4096) // 65536
         or zlib.crc32(data[:120]) != int.from_bytes(data[124:128], "little")
     ):
         raise ValueError("Invalid or incomplete EVTX header")
