@@ -155,3 +155,34 @@ def test_postgres_snapshot_preflight_uses_decoded_metadata(tmp_path, monkeypatch
     statement = conn.scalars.call_args.args[0].compile(dialect=postgresql.dialect())
     assert "attempts.data" in str(statement) and not statement.params
     conn.connection.driver_connection.cursor.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"background": True},
+        {"background": True, "status": "unknown"},
+        {"background": 1, "status": "running"},
+        {"background": "true", "status": "queued"},
+        {"background": True, "status": ["queued"]},
+    ],
+)
+def test_corrupt_background_metadata_blocks_snapshot_and_restore(workspace, tmp_path, data):
+    # A missing status cannot survive startup. SQLite and PostgreSQL can also
+    # interpret non-boolean JSON as active while Python's "is True" misses it.
+    source = tmp_path / "clean"
+    backup.snapshot(source)
+    attempt(data)
+    with pytest.raises(ValueError, match="Invalid import attempt metadata"):
+        backup.snapshot(tmp_path / "blocked")
+    assert not (tmp_path / "blocked").exists()
+    with closing(sqlite3.connect(source / "sentinel.sqlite")) as conn:
+        conn.execute(
+            "INSERT INTO attempts(created_at,data,token,actor_id) VALUES(?,?,?,1)",
+            (db.now(), json.dumps(data), str(uuid4())),
+        )
+        conn.commit()
+    refresh_database_hash(source)
+    with pytest.raises(ValueError, match="Invalid import attempt metadata"):
+        backup.restore(source, tmp_path / "rejected")
+    assert not (tmp_path / "rejected").exists()

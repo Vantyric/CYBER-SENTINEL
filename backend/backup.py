@@ -12,17 +12,22 @@ from pathlib import Path
 from . import db
 
 BLOB = re.compile(r"[a-f0-9]{48}")
-PENDING_IMPORT_STATES = frozenset({"queued", "running", "cancelling"})
+PENDING_IMPORT_STATES = ("queued", "running", "cancelling")
+TERMINAL_IMPORT_STATES = ("completed", "partial", "failed", "cancelled")
 
 
 def reject_pending_imports(records):
     """Queue payloads are not archived; never accept a snapshot that needs them."""
     for record in records:
         data = json.loads(record) if isinstance(record, str) else record
-        if not isinstance(data, dict):
+        if not isinstance(data, dict) or not isinstance(data.get("background", False), bool):
             raise ValueError("Invalid import attempt metadata")
-        if data.get("background") is True and data.get("status") in PENDING_IMPORT_STATES:
+        if not data.get("background"):
+            continue  # Legacy synchronous attempts do not depend on a saved input.
+        if data.get("status") in PENDING_IMPORT_STATES:
             raise ValueError("Pending background imports are not supported in backups")
+        if data.get("status") not in TERMINAL_IMPORT_STATES:
+            raise ValueError("Invalid import attempt metadata")
 
 
 def sqlite_pending_imports(conn):
