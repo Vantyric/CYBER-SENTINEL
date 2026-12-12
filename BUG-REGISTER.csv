@@ -30,3 +30,4 @@ V03,Stored analysis could gain an evidence link after review,Bind preview and re
 V04,Search shortcut label omitted visible content,Use visible and accessible label consistently,frontend/e2e/assurance.spec.ts
 V05,Receipt outcome stayed in old locale after switching,Render from language-neutral state,frontend/e2e/assurance.spec.ts
 V06,Provider and port variants could be misinterpreted,Check channel and provider and normalize ports,tests/test_input_profiles.py
+V07,Report workflow could send Escape before editor completion,Assert save notice and drawer closure after editor removal,frontend/e2e/console.spec.ts

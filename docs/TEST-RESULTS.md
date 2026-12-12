@@ -77,3 +77,7 @@ Historical files in benchmarks include clean-clone.txt, performance.json, postgr
 [RC3 PR](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/48984637589) and [main](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/48985006095) each passed all five jobs. RC3 still refers to merge 2917308.
 
 The subsequent +followup.1 local suite has 322 Python tests, 34 Vitest tests, lint, build, the portfolio demo and 10 Chromium/WebKit scenarios. The fourth scenario checks the Arabic diagnostic and the unaltered English JSON response in a real failed attempt. The fifth still mocks API results. See [local checks](../benchmarks/follow-up/checks.txt), [browsers](../benchmarks/follow-up/browser.txt), [examples](AFTER-RC3.md) and [search measurements](PERFORMANCE-BENCHMARK.md). These results do not change the RC3 release counts.
+
+### Browser synchronization follow-up
+
+[First PR run](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/48991265316) built the Compose stack. Five of six Firefox scenarios passed. One timed out while the incident dialog was still open following report creation. The test previously sent Escape upon receiving JSON, which can precede removal of the busy editor. The amended check waits for the editor to disappear, checks the visible save notice and record details, then presses Escape and asserts the drawer closed. The four local repetitions (two per engine) passed. No production behavior, timeout, scanner exception or existing report assertion was weakened. Consult the delivery receipt for the subsequent PR and main checks.
