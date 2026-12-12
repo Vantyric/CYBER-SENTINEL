@@ -39,6 +39,19 @@ Stage counters are provisional and differ from final accepted, duplicate and rej
 
 Generate a new file outside the checkout with `uv run python -m scripts.synthetic_evtx ../lab.evtx`. In a fresh workspace choose Events → Import logs → evtx and select it. The generated BinXML contains five 4625 records followed by a 4624 record. Run `uv run pytest tests/test_evtx.py` for decoding and corruption cases. No vendor event corpus is distributed.
 
+Two more profiles exercise different normalization paths. Generate each under a new name. The command refuses to overwrite an existing file.
+
+```sh
+uv run python -m scripts.synthetic_evtx ../account.evtx --profile account
+uv run python -m scripts.synthetic_evtx ../partial.evtx --profile partial
+```
+
+* **login** is the default. Its original six-record file is byte-identical to the RC3 sample.
+* **account** contains six records on lab-win-02. Look for an Arabic account name, normalized IPv6 address, port 65535, three account changes, a policy event and an unmapped event. With the default rules, compare CS-012 links to CS-004. The same successful sign-in precedes each of the three changes. CS-010 references the policy event. The unmapped code remains a generic log.
+* **partial** is a valid container with one invalid address and one out-of-range port. On a fresh import expect two accepted records with external IDs 1 and 4, and two rejections at positions 2 and 3. Re-import to inspect duplicate detection. The mapped address on record 1 normalizes to 192.0.2.7.
+
+The [regression suite](../tests/test_evtx.py) flips one bit in each of four seeded header positions and four seeded record positions per profile. These 24 bounded cases target checksum-covered bytes in single-chunk files. They do not estimate robustness against arbitrary corruption.
+
 The [reader](../backend/evtx_worker.py) uses the evtx Python binding, checksum validation and a 12-second parent timeout. It limits converted output to 16 MiB and 20,000 records. System time, computer, channel, IDs, level and a short allowlist of account, address, port and process fields are candidates for normalization. Missing or unsupported fields may be lost. We tested an inline synthetic template, without exhaustive coverage of provider-specific templates, localization, multi-chunk logs or damaged-file recovery. No provider DLL loading, carved records or reconstruction of deleted activity. Use the full source as the authoritative exhibit.
 
 See the [Microsoft event schema](https://learn.microsoft.com/en-us/windows/win32/wes/eventschema-schema) and [libevtx file layout notes](https://github.com/libyal/libevtx/blob/main/documentation/Windows%20XML%20Event%20Log%20%28EVTX%29.asciidoc).

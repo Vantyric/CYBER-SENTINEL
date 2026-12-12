@@ -1,11 +1,48 @@
 """Generate a deterministic, harmless EVTX file with inline BinXML elements."""
 
+import argparse
 import struct
 import zlib
 from pathlib import Path
 
 
 def sample(codes=(4625, 4625, 4625, 4625, 4625, 4624)):
+    fields = {"TargetUserName": "trainee", "IpAddress": "192.0.2.18"}
+    return _encode("lab-win-01", [(code, 4, fields) for code in codes])
+
+
+def account_sample():
+    """A successful sign-in, account changes, a policy event and an unmapped code."""
+    account = {"TargetUserName": "متدرّب"}
+    return _encode(
+        "lab-win-02",
+        [
+            (4624, 4, {**account, "IpAddress": "2001:0db8::11", "IpPort": "65535"}),
+            (4720, 3, account),
+            (4724, 2, account),
+            (4738, 1, account),
+            (4719, 3, {"SubjectUserName": "reviewer", "ProcessName": "lab-policy"}),
+            (9999, 4, {"UnlistedField": "unretained-lab-text"}),
+        ],
+    )
+
+
+def partial_sample():
+    """Valid container with two invalid field values between two usable records."""
+    return _encode(
+        "lab-win-03",
+        [
+            (4625, 3, {"IpAddress": "::ffff:192.0.2.7"}),
+            (4625, 3, {"IpAddress": "192.0.2.999"}),
+            (4625, 3, {"IpPort": "65536"}),
+            (4624, 4, {"TargetUserName": "student"}),
+        ],
+    )
+
+
+def _encode(host, records):
+    if not records:
+        raise ValueError("Supply at least one synthetic record")
     header = bytearray(4096)
     chunk = bytearray(65536)
     pos = 512
@@ -27,8 +64,9 @@ def sample(codes=(4625, 4625, 4625, 4625, 4625, 4624)):
         put(str(2 * len(text) + 2) + "s", text.encode("utf-16-le"))
 
     def value(text):
-        put("BBH", 5, 1, len(text))
-        put(str(2 * len(text)) + "s", text.encode("utf-16-le"))
+        encoded = text.encode("utf-16-le")
+        put("BBH", 5, 1, len(encoded) // 2)
+        put(str(len(encoded)) + "s", encoded)
 
     def element(tag, children, attr=None):
         start = pos
@@ -49,7 +87,7 @@ def sample(codes=(4625, 4625, 4625, 4625, 4625, 4624)):
         put("B", 4)
         struct.pack_into("<I", chunk, start + 1, pos - start - 5)
 
-    for i, code in enumerate(codes, 1):
+    for i, (code, level, fields) in enumerate(records, 1):
         offset = pos
         put("IIQQ", 0x2A2A, 0, i, 134361504000000000 + i * 10000000)
         put("BBBB", 15, 1, 1, 0)
@@ -61,14 +99,14 @@ def sample(codes=(4625, 4625, 4625, 4625, 4625, 4624)):
                     [
                         ("EventID", str(code)),
                         ("EventRecordID", str(i)),
-                        ("Computer", "lab-win-01"),
+                        ("Computer", host),
                         ("Channel", "Security"),
-                        ("Level", "4"),
+                        ("Level", str(level)),
                     ],
                 ),
                 (
                     "EventData",
-                    [("Data", "trainee", "TargetUserName"), ("Data", "192.0.2.18", "IpAddress")],
+                    [("Data", text, key) for key, text in fields.items()],
                 ),
             ],
         )
@@ -78,7 +116,7 @@ def sample(codes=(4625, 4625, 4625, 4625, 4625, 4624)):
         put("I", length)
         struct.pack_into("<I", chunk, offset + 4, length)
     struct.pack_into(
-        "<8sQQQIIHHH", header, 0, b"ElfFile", 0, 0, len(codes) + 1, 128, 0x30001, 4096, 1, 0
+        "<8sQQQIIHHH", header, 0, b"ElfFile", 0, 0, len(records) + 1, 128, 0x30001, 4096, 1, 0
     )
     struct.pack_into("<I", header, 124, zlib.crc32(header[:120]))
     struct.pack_into(
@@ -87,9 +125,9 @@ def sample(codes=(4625, 4625, 4625, 4625, 4625, 4624)):
         0,
         b"ElfChnk",
         1,
-        len(codes),
+        len(records),
         1,
-        len(codes),
+        len(records),
         128,
         offset,
         pos,
@@ -100,7 +138,11 @@ def sample(codes=(4625, 4625, 4625, 4625, 4625, 4624)):
 
 
 if __name__ == "__main__":
-    import sys
-
-    with Path(sys.argv[1]).open("xb") as out:
-        out.write(sample())
+    examples = {"login": sample, "account": account_sample, "partial": partial_sample}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--profile", choices=examples, default="login")
+    args = parser.parse_args()
+    content = examples[args.profile]()
+    with args.destination.open("xb") as out:
+        out.write(content)
