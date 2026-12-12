@@ -1,3 +1,4 @@
+import { importMessage, importValue } from './importMessages'
 import {
   cancelImport,
   importFinished,
@@ -9,7 +10,7 @@ import {
 import { localValue } from './learn'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check, LoaderCircle, Upload } from 'lucide-react'
-import { fmt, query, request, severities, severityName, useT, type Row } from './lib'
+import { query, request, severities, severityName, useT, type Row } from './lib'
 import { Dialog, label } from './shared'
 
 export const states: Record<string, string[]> = {
@@ -182,7 +183,7 @@ export function Editor({
         'This import is unavailable to your current account. Check import history; its result has not been confirmed.',
         'هذه المهمة غير متاحة لحسابك الحالي. راجع سجل الاستيراد؛ لم تُؤكد نتيجتها.',
       )
-    return error.message
+    return importMessage(t, error.message)
   }
 
   function finishImport(out: Row) {
@@ -608,6 +609,11 @@ export function Editor({
       {result && (
         <>
           <h3>{saved || k === 'events' ? t('Result', 'النتيجة') : t('Preview', 'معاينة')}</h3>
+          {k === 'events' && result.status === 'completed' && (
+            <p role="status" aria-atomic="true">
+              {t('Import complete.', 'اكتمل الاستيراد.')}
+            </p>
+          )}
           {k === 'events' && result.status === 'partial' && (
             <p role="status">
               {t(
@@ -636,7 +642,7 @@ export function Editor({
                 .map(([k, v]) => (
                   <div key={k}>
                     <dt>{label(t, k)}</dt>
-                    <dd>{localValue(t, k, fmt(v))}</dd>
+                    <dd><bdi>{importValue(t, k, v)}</bdi></dd>
                   </div>
                 ))}
             </dl>
