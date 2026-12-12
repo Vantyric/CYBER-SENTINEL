@@ -99,6 +99,7 @@ jobs:
           export SENTINEL_TEST_PASSWORD="$POSTGRES_PASSWORD"
           uv run --frozen python -m scripts.postgres_smoke
           uv run --frozen python -m scripts.postgres_recovery
+          uv run --frozen python -m scripts.postgres_disconnect
   compose-browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
