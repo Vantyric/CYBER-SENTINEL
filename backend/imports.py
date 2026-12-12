@@ -24,11 +24,14 @@ def recover(db):
         audit(db, "service", "ingest.interrupted", row.id)
 
 
-def status(db, u, token, active):
+def status(db, u, token, active, manager):
     key = str(token)
     row = db.scalar(select(Attempt).where(Attempt.token == key, Attempt.actor_id == u.id))
     if not row:
         raise HTTPException(404, "Progress unavailable")
+    if row.data.get("background"):
+        job = manager.view(row)
+        return {k: job[k] for k in ("attempt_id", "stage", "percent", "processed", "total")}
     if row.data["status"] == "running":
         return active.get(key, dict(stage="queued", percent=0, processed=0, total=0))
     total = sum(row.data.get(k, 0) for k in ("accepted", "rejected", "duplicates"))

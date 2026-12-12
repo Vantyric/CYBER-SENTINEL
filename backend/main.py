@@ -44,6 +44,7 @@ async def lifespan(app):
         imports.recover(db)
         pending = app.state.jobs.recover(db)
         db.commit()
+        app.state.jobs.prune_recovered(db)
     app.state.attempts = deque()
     app.state.jobs.start(pending)
     try:
@@ -277,7 +278,7 @@ def ingest(
 @app.get(P + "/progress/{token}")
 def progress(token: UUID, db: DB, u: Actor):
     auth.authorize(u, "ingest", True)
-    return imports.status(db, u, token, app.state.progress)
+    return imports.status(db, u, token, app.state.progress, app.state.jobs)
 
 
 @app.post(P + "/ingest/jobs", status_code=202)

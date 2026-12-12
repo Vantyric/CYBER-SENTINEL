@@ -440,3 +440,100 @@ def test_failed_cancel_signal_does_not_claim_cancellation(connect, monkeypatch):
         finally:
             release.set()
         assert finish(client, key)["status"] == "completed"
+
+
+def test_job_token_progress_does_not_report_unfinished_or_cancelled_as_completed(
+    connect, monkeypatch
+):
+    token = uuid4()
+    with monkeypatch.context() as patch:
+        patch.setattr(jobs.Manager, "start", lambda self, pending: None)
+        with connect() as client:
+            response = submit(client, token=token)
+            assert response.status_code == 202
+            key = response.json()["id"]
+            path = f"progress/{token}"
+            pending = client.get(path).json()
+            assert pending["stage"] == "queued" and pending["percent"] == 0
+            assert client.post(f"ingest/jobs/{key}/cancel").status_code == 202
+            assert client.get(path).json()["stage"] == "cancelling"
+    with connect() as client:
+        final = client.get(path).json()
+        assert final["stage"] == "cancelled" and final["attempt_id"] == key
+
+
+@pytest.mark.parametrize("cancel", [True, False])
+def test_startup_commit_failure_retains_recovery_files(connect, monkeypatch, cancel):
+    token = uuid4()
+    with monkeypatch.context() as patch:
+        patch.setattr(jobs.Manager, "start", lambda self, pending: None)
+        with connect() as client:
+            submitted = submit(client, token=token)
+            assert submitted.status_code == 202
+            key = submitted.json()["id"]
+            if cancel:
+                assert client.post(f"ingest/jobs/{key}/cancel").status_code == 202
+
+    root = db.DATA / "pending-imports"
+    if not cancel:
+        (root / f"{token}.input").write_bytes(b"synthetic corruption")
+    before = {p.name: p.read_bytes() for p in root.iterdir()}
+
+    def fail_commit(session):
+        raise sa.exc.OperationalError("COMMIT", None, RuntimeError("synthetic outage"))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(db.Session, "commit", fail_commit)
+        with pytest.raises(sa.exc.OperationalError), connect():
+            pytest.fail("A failed recovery transaction should block startup")
+    with db.Session(db.engine) as session:
+        assert session.get(db.Attempt, key).data["status"] == "queued"
+        assert db.check_audit(session)
+    assert {p.name: p.read_bytes() for p in root.iterdir()} == before
+    with connect() as client:
+        final = finish(client, key)
+        assert final["status"] == ("cancelled" if cancel else "failed")
+        assert_no_import_rows(client)
+        assert_cleaned(token)
+
+
+def test_cleanup_requires_confirmed_terminal_state_or_missing_attempt(connect, monkeypatch):
+    token, orphan = uuid4(), uuid4()
+    with monkeypatch.context() as patch:
+        patch.setattr(jobs.Manager, "start", lambda self, pending: None)
+        with connect() as client:
+            submitted = submit(client, token=token)
+            assert submitted.status_code == 202
+            key = submitted.json()["id"]
+    root = db.DATA / "pending-imports"
+    (root / f"{orphan}.input").write_bytes(SAMPLE)
+    with db.Session(db.engine) as session, session.begin():
+        row = session.get(db.Attempt, key)
+        row.data = {**row.data, "status": "unknown"}
+    with connect() as client:
+        assert not (root / f"{orphan}.input").exists()
+        assert (root / f"{token}.input").read_bytes() == SAMPLE
+        assert_no_import_rows(client)
+
+
+@pytest.mark.parametrize("restarts,expected", [(2, "completed"), (3, "failed")])
+def test_recovery_restart_limit(connect, monkeypatch, restarts, expected):
+    token = uuid4()
+    with monkeypatch.context() as patch:
+        patch.setattr(jobs.Manager, "start", lambda self, pending: None)
+        with connect() as client:
+            submitted = submit(client, token=token)
+            assert submitted.status_code == 202
+            key = submitted.json()["id"]
+    with db.Session(db.engine) as session, session.begin():
+        row = session.get(db.Attempt, key)
+        row.data = {**row.data, "status": "running", "restarts": restarts}
+    with connect() as client:
+        result = finish(client, key)
+        assert result["status"] == expected
+        assert result["restarts"] == jobs.MAX_RESTARTS
+        if expected == "failed":
+            assert_no_import_rows(client)
+        else:
+            assert result["accepted"] == 6
+        assert_cleaned(token)

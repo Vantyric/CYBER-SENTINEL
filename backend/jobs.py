@@ -242,21 +242,20 @@ class Manager:
 
     def recover(self, db):
         """Only saved, bounded inputs can be replayed. Completed results are never replayed."""
-        owned = set()
         pending = []
-        rows = list(
-            db.scalars(select(Attempt).where(Attempt.data["background"].as_boolean().is_(True)))
+        query = (
+            select(Attempt)
+            .where(
+                Attempt.data["background"].as_boolean().is_(True),
+                Attempt.data["status"].as_string().in_(PENDING),
+            )
+            .order_by(Attempt.id)
         )
-        for row in rows:
-            owned.add(row.token)
-            if row.data["status"] not in PENDING:
-                self.cleanup(row.token)
-                continue
+        for row in db.scalars(query):
             try:
                 if self.path(row.token, "cancel").exists():
                     row.data = {**row.data, "status": "cancelled", "finished_at": now()}
                     audit(db, "service", "ingest.cancelled", row.id)
-                    self.cleanup(row.token)
                     continue
                 raw = self.read(row.token, "input", parsers.MAX_FILE)
                 if not raw or digest(raw) != row.data["sha256"]:
@@ -284,16 +283,33 @@ class Manager:
                     "error": "Saved input unavailable, changed or restart limit reached. Re-submit the original file.",
                 }
                 audit(db, "service", "ingest.failed", row.id)
-                self.cleanup(row.token)
-        for path in self.root.iterdir():
-            if path.suffix in (".input", ".state", ".cancel", ".tmp"):
-                try:
-                    token = str(UUID(path.stem))
-                except ValueError:
-                    continue
-                if path.suffix == ".tmp" or token not in owned:
-                    path.unlink()
         return pending
+
+    def prune_recovered(self, db):
+        """Only discard terminal and orphaned inputs after the recovery commit."""
+        removed = False
+        disposable = {}
+        for path in self.root.iterdir():
+            if path.suffix not in (".input", ".state", ".cancel", ".tmp"):
+                continue
+            try:
+                token = str(UUID(path.stem))
+            except ValueError:
+                continue
+            if path.suffix != ".tmp":
+                if token not in disposable:
+                    row = db.scalar(select(Attempt).where(Attempt.token == token))
+                    disposable[token] = row is None or (
+                        isinstance(row.data, dict)
+                        and row.data.get("background") is True
+                        and row.data.get("status") in TERMINAL
+                    )
+                if not disposable[token]:
+                    continue
+            path.unlink(missing_ok=True)
+            removed = True
+        if removed:
+            self.sync_directory()
 
     def start(self, pending):
         for key in pending:
