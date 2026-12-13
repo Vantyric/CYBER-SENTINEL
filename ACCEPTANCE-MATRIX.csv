@@ -43,3 +43,8 @@ id,gate,status,evidence
 42,Thirty exercises,FULLY_IMPLEMENTED,tests/test_training.py
 43,Local timing,FULLY_IMPLEMENTED,docs/PERFORMANCE-BENCHMARK.md
 44,Side-by-side Mac recovery,FULLY_IMPLEMENTED,benchmarks/stable/checks.txt
+F01,Equivalent event IP filters and hunt promotion,FULLY_IMPLEMENTED,tests/test_search_totals.py
+F02,Clear optional editor fields,FULLY_IMPLEMENTED,frontend/src/forms.test.ts
+F03,Light account label contrast,FULLY_IMPLEMENTED,frontend/e2e/assurance.spec.ts
+F04,RTL export menu placement,FULLY_IMPLEMENTED,frontend/e2e/assurance.spec.ts
+F05,Mixed direction task counts and timestamps,FULLY_IMPLEMENTED,frontend/src/records.test.tsx

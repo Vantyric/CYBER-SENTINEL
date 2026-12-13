@@ -1,4 +1,13 @@
-# Cyber Sentinel v1.0.0 · local learning and investigation
+# Cyber Sentinel v1.0.1 · local maintenance release
+
+- Use the same address representation for event intake, exact IP searches and saved hunt promotion.
+- Persist cleared optional fields in alerts, incidents, indicators, hunts and assets. Require an explicit confidence value on indicator edits.
+- Improve light theme account contrast, narrow RTL export placement, Arabic task counts and mixed-direction timeline labels.
+- Expand the bilingual portfolio with Arabic interviews, coding exercises, demonstrations and diagrams. Preserve database revision 003 and the locked third-party versions.
+
+See [recovery](docs/RESTORE-GUIDE.md), [quality](docs/QUALITY.md) and [limits](docs/KNOWN-LIMITATIONS.md). Local trusted workspace only.
+
+## Cyber Sentinel v1.0.0 · local learning and investigation
 
 The release builds on 3a44299. See [case permissions](docs/PERMISSION-MATRIX.md), [evidence signatures](docs/SIGNING.md), [manual retention](docs/RETENTION.md), [training](docs/TRAINING-LAB.md) and the [Arabic Mac guide](docs/MAC.ar.md). The runtime keeps Alembic revision 003. Stop the old service, preserve a verified operational snapshot and restore beside the original. Managers must assign access to legacy cases. Older reports without a source ledger remain restricted to administrators. The ten-card lab upgrades explicitly.
 

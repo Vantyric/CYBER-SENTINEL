@@ -82,3 +82,8 @@ Reader profiles and dialects,FULLY_IMPLEMENTED,benchmarks/stable/rules.json
 Bilingual local workflow,FULLY_IMPLEMENTED,benchmarks/stable/browser.txt
 Local timing,FULLY_IMPLEMENTED,docs/PERFORMANCE-BENCHMARK.md
 Side-by-side Mac recovery,FULLY_IMPLEMENTED,benchmarks/stable/checks.txt
+Equivalent event IP filters and hunt promotion,FULLY_IMPLEMENTED,tests/test_search_totals.py
+Clear optional editor fields,FULLY_IMPLEMENTED,frontend/src/forms.test.ts
+Light account label contrast,FULLY_IMPLEMENTED,frontend/e2e/assurance.spec.ts
+RTL export menu placement,FULLY_IMPLEMENTED,frontend/e2e/assurance.spec.ts
+Mixed direction task counts and timestamps,FULLY_IMPLEMENTED,frontend/src/records.test.tsx

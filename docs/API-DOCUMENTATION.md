@@ -61,3 +61,7 @@ The synchronous API below is retained for existing clients.
 * `POST /hunts/{id}/promote` takes `{"event_ids":[1,2],"title":"Review"}`. Choose current results of the saved filters. The server rechecks membership, rejects a stale selection with 409 and stores the criteria on the new case. A hunt may include since, until and severity.
 * `PATCH /incidents/{id}` also accepts `completed_tasks` as a subset of the unique task labels. Update both lists together when removing a completed task.
 * `GET /evidence/{id}/manifest` downloads a JSON receipt. [Verify it offline](DIGITAL-FORENSICS.md). Read the [STIX limitations](THREAT-INTELLIGENCE.md) before using `GET /export/indicators?format=stix`.
+
+## Corrected exact filters and edits in 1.0.1
+
+For event lists, exact source_ip and destination_ip fields accept equivalent compressed IPv6 and mapped IPv4 spellings in query parameters and field terms. This includes saved hunt promotion. Free text remains a literal search. See [address tests](../tests/test_search_totals.py). Clearing editable optional values now sends an explicit empty value from the [editor](../frontend/src/forms.tsx). Case links and appended notes remain separate operations.

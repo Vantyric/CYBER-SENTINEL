@@ -4,6 +4,8 @@
 
 For the tested 3a44299 → 1.0.0 SQLite path, stop the prior version after jobs finish. Make and verify a prior-version backup. Install the new source separately. From the new checkout run `bash scripts/mac.sh upgrade /private/path/to/snapshot /private/path/to/new-workspace` with absolute paths. This specific 003 → 003 combination was tested. Set SENTINEL_DATA to the new directory. Check audit continuity, accounts, report access, case links, hashes and optional course upgrade before switching. To roll back use the preserved original or restore the prior snapshot under the prior code in another new folder. New access controls are not enforced by older clients. Never point an older service at an upgraded workspace.
 
+For SQLite 1.0.0 to 1.0.1, stop the old instance after all jobs settle and make a fresh snapshot. Restore with 1.0.1 into a new directory. Both versions use schema 003. Check audit validity, case membership, evidence digests and report links before selecting the new directory. Keep the original for rollback.
+
 ## Recover the source
 
 Choose the required release and download its bundle and matching checksum list from the [release page](https://github.com/Vantyric/CYBER-SENTINEL/releases). Keep other files named in the list beside it. Confirm the release owner, tag and commit separately. Checksums only have value when their origin is trusted.
