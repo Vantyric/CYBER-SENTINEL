@@ -67,7 +67,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="Cyber Sentinel",
-    version="1.0.0",
+    version="1.0.1",
     docs_url=None,
     redoc_url=None,
     lifespan=lifespan,

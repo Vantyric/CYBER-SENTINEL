@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { Exercise } from './context'
+import { Checklist, Exercise } from './context'
+import { Timeline } from './timeline'
 import { importMessage } from './importMessages'
 import { displayRow, reportSummary } from './learn'
 import { Locale, type Lang } from './lib'
@@ -11,6 +12,28 @@ const ar: Lang = (_, v) => v
 const en: Lang = (v) => v
 
 describe('Case, course and detection displays', () => {
+  it('isolates task counts and ingested timestamps in Arabic investigation details', () => {
+    const time = '2026-12-13T00:10:11.000000+00:00'
+    const event = {
+      id: 1,
+      text: '#1 lab · login · ingested ' + time,
+      time,
+      kind: 'event',
+      actor: 'lab',
+    }
+    const html = renderToStaticMarkup(
+      <Locale.Provider value={ar}>
+        <Checklist record={{ id: 1, tasks: ['first', 'second'] }} onChange={() => {}} />
+        <Timeline entries={[event]} />
+      </Locale.Provider>,
+    )
+    expect(html).toContain('<small dir="ltr">0 / 2</small>')
+    expect(html).toContain('وقت الاستيراد')
+    expect(html).toContain('<bdi dir="ltr">' + time + '</bdi>')
+    expect(html).toContain('<time dir="ltr"')
+    expect(html).toContain('<bdi>lab</bdi>')
+  })
+
   it('parses both commas without folding account names or silently discarding repeated grants', () => {
     const form = new FormData()
     expect(membership(form)).toEqual({ manager: null, editors: [], readers: [] })

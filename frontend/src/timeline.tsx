@@ -3,6 +3,20 @@ import { useState } from 'react'
 import { fmt, useT, type Row } from './lib'
 import { Pages, State } from './shared'
 
+function EventText({ text }: { text: string }) {
+  const t = useT()
+  const marker = ' · ingested '
+  const at = text.lastIndexOf(marker)
+  if (at < 0) return <bdi>{text}</bdi>
+  return (
+    <>
+      <bdi>{text.slice(0, at)}</bdi>
+      {t(' · ingested ', ' · وقت الاستيراد ')}
+      <bdi dir="ltr">{text.slice(at + marker.length)}</bdi>
+    </>
+  )
+}
+
 export function Timeline({ entries }: { entries: Row[] }) {
   const t = useT()
   const [q, set] = useState(''),
@@ -74,23 +88,25 @@ export function Timeline({ entries }: { entries: Row[] }) {
           <div key={i}>
             <b>{localValue(t, 'kind', fmt(item.kind))}</b>
             <small>
-              <time dateTime={String(item.time)} title={String(item.time)}>
+              <time dir="ltr" dateTime={String(item.time)} title={String(item.time)}>
                 {new Date(String(item.time)).toLocaleString()}
               </time>{' '}
-              · {fmt(item.actor)}
+              · <bdi>{fmt(item.actor)}</bdi>
             </small>
             <p>
               <bdi>
-                {item.kind === 'evidence' && item.added_event_ids
-                  ? t(
-                      'Replay added supporting events. Prior decisions were retained.',
-                      'أضافت إعادة الفحص أحداثاً داعمة وحُفظت القرارات السابقة.',
-                    ) +
-                    ' · ' +
-                    fmt(item.added_event_ids)
-                  : item.kind === 'event'
-                    ? fmt(item.text).replace(' · ingested ', t(' · ingested ', ' · وقت الاستيراد '))
-                    : localValue(t, String(item.kind), fmt(item.text))}
+                {item.kind === 'evidence' && item.added_event_ids ? (
+                  t(
+                    'Replay added supporting events. Prior decisions were retained.',
+                    'أضافت إعادة الفحص أحداثاً داعمة وحُفظت القرارات السابقة.',
+                  ) +
+                  ' · ' +
+                  fmt(item.added_event_ids)
+                ) : item.kind === 'event' ? (
+                  <EventText text={fmt(item.text)} />
+                ) : (
+                  localValue(t, String(item.kind), fmt(item.text))
+                )}
               </bdi>
             </p>
           </div>

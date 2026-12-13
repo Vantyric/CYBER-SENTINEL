@@ -5,7 +5,7 @@
 
 Five failed sign-ins precede a successful one. Which records triggered each alert? Can a second analyst verify the evidence and reconstruct the review? This independent educational project follows that investigation from six local log lines to one case report. It was developed with Codex assistance.
 
-**v1.0.0 · local edition** · [Release and recovery files](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0) · [Mac instructions in Arabic](docs/MAC.ar.md) · [Upgrade safely](docs/RESTORE-GUIDE.md) · [Acceptance evidence](docs/CLOSURE.md)
+**v1.0.1 · local edition** · [Release and recovery files](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.1) · [Mac instructions in Arabic](docs/MAC.ar.md) · [Upgrade safely](docs/RESTORE-GUIDE.md) · [Acceptance evidence](docs/CLOSURE.md)
 
 ![English dashboard with synthetic data](screenshots/overview.png)
 
@@ -25,7 +25,7 @@ On Apple Silicon use `bash scripts/mac.sh install`, `bash scripts/mac.sh demo`, 
 Use Python 3.13, [uv](https://docs.astral.sh/uv/), Node.js 24 and npm. The first installation needs registry access. Subsequent analysis runs locally. The tested native path uses SQLite on Apple Silicon.
 
 ```sh
-git clone --branch v1.0.0 https://github.com/Vantyric/CYBER-SENTINEL.git
+git clone --branch v1.0.1 https://github.com/Vantyric/CYBER-SENTINEL.git
 cd CYBER-SENTINEL
 uv sync --frozen
 (cd frontend && npm ci && npm run build)
@@ -93,10 +93,10 @@ uv run pytest -q --cov=backend
 uv run cyber-sentinel --help
 ```
 
-[Native release checks](docs/TEST-RESULTS.md) cover SQLite, PostgreSQL 17.12, Python, the console and browser scenarios. Read the matching release receipt for CI on the published commit, artifact hashes and restore results. [Measured performance](docs/PERFORMANCE-BENCHMARK.md) includes both API and real browser timings. Historical RC2 assessment and earlier tagged builds remain separate.
+[Native release checks](docs/TEST-RESULTS.md) cover SQLite, PostgreSQL 17.12, Python, the console and browser scenarios. Read the matching release receipt for CI on the published commit, artifact hashes and restore results. [Measured performance](docs/PERFORMANCE-BENCHMARK.md) includes both API and real browser timings. See the [current assessment and historical rubric](docs/QUALITY.md) and the [study guide](docs/portfolio/LEARNING-GUIDE.md).
 
 ## Boundaries and next work
 
-Release **v1.0.0** targets an authorized local training workspace. There is no live interception, remote scanning, hosted service or automatic containment. Never upload private logs or credentials to this repository. Keep originals separately. A match needs analyst review. See the [threat model](docs/THREAT-MODEL.md), [security policy](SECURITY.md), [roadmap](docs/DEVELOPMENT-ROADMAP.md) and [contribution guide](CONTRIBUTING.md).
+Release **v1.0.1** targets an authorized local training workspace. There is no live interception, remote scanning, hosted service or automatic containment. Never upload private logs or credentials to this repository. Keep originals separately. A match needs analyst review. See the [threat model](docs/THREAT-MODEL.md), [security policy](SECURITY.md), [roadmap](docs/DEVELOPMENT-ROADMAP.md) and [contribution guide](CONTRIBUTING.md).
 
 Original source is under [MIT](LICENSE). Dependencies retain [their own licenses](THIRD-PARTY-NOTICES.md). This Vantyric portfolio project is independent of similarly named products. Read the [reference review](docs/COMPETITIVE-ANALYSIS.md).

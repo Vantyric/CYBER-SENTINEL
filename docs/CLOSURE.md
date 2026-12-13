@@ -16,3 +16,7 @@ Base reviewed · 3a4429911ea89e361ad48d1f220acf119f2da7a9. Local verification is
 | Delivery | RC3 and follow-up | Upgrade and rollback checked, see receipt for archives and CI | Locked clean install, upgrade/rollback, verified archives and remote gates | RESTORE-GUIDE.md, CI and signed-off release receipt |
 
 See DEVELOPMENT-ROADMAP.md for work outside this local release. Historical RC2 scoring does not measure completion.
+
+## Maintenance 1.0.1
+
+Five regression gates F01 through F05 supplement the stable workflow gates. See the [ledger](../ACCEPTANCE-MATRIX.csv), [test record](TEST-RESULTS.md) and [internal assessment](QUALITY.md). The patch does not change data ownership, schema, reader coverage or deployment scope.

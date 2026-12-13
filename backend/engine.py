@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
-from .parsers import LEVELS
+from .parsers import LEVELS, canonical_ip
 
 TEST_HASH = hashlib.sha256(b"CYBER SENTINEL TEST").hexdigest()
 ATTACK = {
@@ -443,8 +443,7 @@ def _instant(value):
 def _indicator(kind, value):
     if kind == "ip":
         try:
-            address = ipaddress.ip_address(value)
-            return str(getattr(address, "ipv4_mapped", None) or address)
+            return canonical_ip(value)
         except ValueError:
             return None
     if kind == "url":

@@ -1,4 +1,10 @@
-# RC3 validation · 12 December 2026
+# Local maintenance validation · 13 December 2026
+
+The [backend revision](https://github.com/Vantyric/CYBER-SENTINEL/commit/9a4b983d9185196d47fd555f09ab936450e7216b) remained unchanged through 513516b. At 6d80370, 368 Python tests passed with 91% statement coverage and one TestClient deprecation warning. A v1.0.0 SQLite snapshot kept 2,625 events, 11 exhibits and 161 links across two starts. PostgreSQL 17.12 recovery verified 19 tables and 11 exhibits. See [tests](../tests) and the [recovery exercise](../scripts/postgres_recovery.py).
+
+The [console revision](https://github.com/Vantyric/CYBER-SENTINEL/commit/513516b1a68376f81b0f57ce129efa4722db8a22) passed 45 Vitest and 14 Playwright tests across Chromium and WebKit. One scenario per engine simulates server responses. A new light-theme check uses reduced motion after a WebKit transition timeout. [Editor tests](../frontend/src/forms.test.ts), [Arabic checks](../frontend/src/records.test.tsx) and [browser tests](../frontend/e2e/assurance.spec.ts) cover the changes. VoiceOver speech at 6d80370, Docker on Mac and Windows/WSL2 remain unverified. See the release receipt for CI.
+
+## RC3 validation · 12 December 2026
 
 ## Local v1.0.0
 

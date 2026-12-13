@@ -1,5 +1,12 @@
 # Changes
 
+## v1.0.1 · 2026-12-13
+
+- Use the same address representation for event intake, exact IP searches and saved hunt promotion.
+- Persist cleared optional fields in alerts, incidents, indicators, hunts and assets. Require an explicit confidence value on indicator edits.
+- Improve light theme account contrast, narrow RTL export placement, Arabic task counts and mixed-direction timeline labels.
+- Expand the bilingual portfolio with Arabic interviews, coding exercises, demonstrations and diagrams. Preserve database revision 003 and the locked third-party versions.
+
 ## v1.0.0 · 2026-12-12
 
 - Case membership and source-aware snapshots. Manual protected retention with holds, paired recovery snapshots and audit receipts.

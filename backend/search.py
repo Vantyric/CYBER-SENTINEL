@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import HTTPException
 from sqlalchemy import String, Text, cast, func, select
 
-from . import access
+from . import access, parsers
 from .db import (
     TABLES,
     Alert,
@@ -145,6 +145,12 @@ def search(db, name, args, limit=None, *, selected_ids=None, actor=None, flags=T
         else:
             q = q.where(keyword_text(db, actor, cls).icontains(word, autoescape=True))
     for k, v in filters:
+        if cls is Event and k in ("source_ip", "destination_ip"):
+            try:
+                v = parsers.canonical_ip(v)
+            except ValueError:
+                # Preserve literal matching for unrecognized values.
+                pass
         col = (
             getattr(cls, k)
             if cls == Event and k in ("host", "source", "event_type", "severity")

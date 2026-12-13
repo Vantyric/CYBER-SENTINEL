@@ -1,3 +1,7 @@
+# Maintenance workload · 13 December 2026
+
+The 9a4b983 backend ran [the dual-engine workload](../scripts/benchmark_pro.py) from 1,000 to 1,000,000 synthetic rows per engine with Python 3.13.14 on Apple M4 Pro. Million-row trials measured 13,458 rows/s on SQLite and 16,407 rows/s on PostgreSQL 17.12. Warm indexed host searches through TestClient had p95 of 2.96 and 11.41 ms over 100 requests each. The separate [SQLite probe](../scripts/local_probe.py) measured a median report write of 279.05 ms during a 5,000-row import and 2.83 ms while idle. This includes request time. Trials shared the machine with other checks and give no sustained capacity guarantee. Earlier measurements follow.
+
 # Professional edition measurements
 
 ## Matched local release workload

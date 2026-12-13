@@ -31,3 +31,8 @@ V04,Search shortcut label omitted visible content,Use visible and accessible lab
 V05,Receipt outcome stayed in old locale after switching,Render from language-neutral state,frontend/e2e/assurance.spec.ts
 V06,Provider and port variants could be misinterpreted,Check channel and provider and normalize ports,tests/test_input_profiles.py
 V07,Report workflow could send Escape before editor completion,Assert save notice and drawer closure after editor removal,frontend/e2e/console.spec.ts
+F01,Equivalent event IP filters returned no records,Share address normalization with intake and hunt promotion,tests/test_search_totals.py
+F02,Erasing optional editor fields left prior values on save,Send explicit resets only for editable submitted fields and require confidence on edits,frontend/src/forms.test.ts
+F03,Light account badge contrast below AA target,Darken light-theme violet,frontend/e2e/assurance.spec.ts
+F04,Arabic export menu extended past the viewport,Bound the menu and let the label column shrink,frontend/e2e/assurance.spec.ts
+F05,Arabic task counts and timeline metadata reordered visually,"Isolate numeric counts, timestamps and actor text",frontend/src/records.test.tsx

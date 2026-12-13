@@ -102,10 +102,38 @@ const options: Record<string, string[]> = {
   expected: ['false', 'true'],
   enabled: ['true', 'false'],
 }
-export function formData(f: HTMLFormElement) {
+// PATCH omits unchanged blanks. A field that had a value and was erased needs
+// an explicit reset. Case links and appended notes are never replaced this way.
+const clearable: Record<string, string[]> = {
+  alerts: ['owner'],
+  incidents: ['description', 'owner', 'tasks', 'actions', 'lessons'],
+  assets: ['os', 'address', 'environment', 'owner', 'type', 'sources'],
+  indicators: ['tags', 'expires_at', 'notes'],
+  hunts: [
+    'q',
+    'host',
+    'event_type',
+    'source',
+    'severity',
+    'hours',
+    'since',
+    'until',
+    'notes',
+    'outcome',
+  ],
+}
+export function formData(form: FormData, resource: string, row?: Row) {
   const obj: Record<string, unknown> = {}
-  for (const [k, v] of new FormData(f)) {
-    if (typeof v !== 'string' || v === '') continue
+  for (const [k, v] of form) {
+    if (typeof v !== 'string') continue
+    if (v === '') {
+      const old = row?.[k]
+      if (!old || !clearable[resource]?.includes(k)) continue
+      if (Array.isArray(old)) {
+        if (old.length) obj[k] = []
+      } else obj[k] = k === 'expires_at' ? null : k === 'hours' ? 0 : ''
+      continue
+    }
     if (['ids', 'alert_ids', 'event_ids', 'tags', 'sources', 'tasks'].includes(k)) {
       const arr = v
         .split(',')
@@ -286,10 +314,11 @@ export function Editor({
     const f = e.currentTarget,
       preview = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'preview'
     try {
-      const data = formData(f),
+      const form = new FormData(f),
+        data = formData(form, k, row),
         body = new FormData()
       if (upload) {
-        const file = new FormData(f).get('file') as File
+        const file = form.get('file') as File
         if (!file.size || file.size > (k === 'events' ? 10 : k === 'ioc' ? 1 : 8) * 1024 ** 2)
           throw new Error(t('Check file size and limits.', 'تحقق من حجم الملف والحد المسموح.'))
         body.set('file', file)
@@ -313,20 +342,6 @@ export function Editor({
                         '?' +
                         query(data as Record<string, string>)
                       : k + (row ? '/' + encodeURIComponent(row.id) : '')
-      if (row && k === 'indicators' && !('expires_at' in data) && row.expires_at)
-        data.expires_at = null
-      if (row && k === 'hunts')
-        for (const field of [
-          'q',
-          'host',
-          'event_type',
-          'source',
-          'severity',
-          'hours',
-          'since',
-          'until',
-        ])
-          if (!(field in data) && row[field]) data[field] = field === 'hours' ? 0 : ''
       const out =
         k === 'events'
           ? await sendLog(path, body, update, retry, {
@@ -449,7 +464,7 @@ export function Editor({
             .filter(Boolean)
             .map((raw) => {
               const key = raw.replace('!', ''),
-                required = raw.endsWith('!')
+                required = raw.endsWith('!') || (!!row && key === 'confidence')
               const list =
                 k === 'hunts' && key === 'severity'
                   ? ['', ...severities]

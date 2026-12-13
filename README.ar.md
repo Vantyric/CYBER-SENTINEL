@@ -1,6 +1,6 @@
 # سايبر سنتينل | مختبر عمليات الأمن والتحقيق الرقمي
 
-الإصدار **v1.0.0** مختبر دفاعي محلي للتعلّم والتحقيق، طُوّر بمساعدة Codex. يعمل على جهازك ضمن مساحة عمل موثوقة. [تنزيل الإصدار](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.0) · [دليل Mac والترقية والاستعادة](docs/MAC.ar.md) · [English](README.md)
+الإصدار **v1.0.1** مختبر دفاعي محلي للتعلّم والتحقيق، طُوّر بمساعدة Codex. يعمل على جهازك ضمن مساحة عمل موثوقة. [تنزيل الإصدار](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.1) · [دليل Mac والترقية والاستعادة](docs/MAC.ar.md) · [English](README.md)
 
 ![واجهة عربية تعرض بيانات التدريب](screenshots/arabic-light.png)
 
@@ -16,7 +16,7 @@
 تحتاج إلى Python 3.13 وuv وNode.js 24 وnpm. من نسخة جديدة نفّذ الأوامر الآتية.
 
 ```sh
-git clone --branch v1.0.0 https://github.com/Vantyric/CYBER-SENTINEL.git
+git clone --branch v1.0.1 https://github.com/Vantyric/CYBER-SENTINEL.git
 cd CYBER-SENTINEL
 uv sync --frozen
 (cd frontend && npm ci && npm run build)
@@ -39,3 +39,5 @@ uv run cyber-sentinel serve
 راجع [نتائج الفحوص](docs/TEST-RESULTS.md) و[حدود الدعم](docs/KNOWN-LIMITATIONS.md) وإيصال الإصدار لمطابقة الالتزام والحزم ونتيجة GitHub. اختُبر المسار المحلي على Mac بمعالج M4 Pro مع SQLite وPostgreSQL منفصل. بقي Docker على Mac وWindows وWSL2 دون تحقق محلي. يخص تقييم 88 النسخة RC2 وحدها.
 
 استخدم فقط البيانات التي تملك صلاحية تحليلها. احتفظ بالأصول ونسخ البيانات الخاصة خارج Git. راجع [الاستعادة](docs/RESTORE-GUIDE.md) و[سياسة الأمان](SECURITY.md). ترخيص الكود الأصلي [MIT](LICENSE)، وللتبعيات [تراخيص مستقلة](THIRD-PARTY-NOTICES.md).
+
+[التقييم الهندسي](docs/QUALITY.md) · [خطة الدراسة والتمارين](docs/portfolio/LEARNING-GUIDE.md) · [أسئلة المقابلة](docs/portfolio/INTERVIEW-GUIDE.md)
