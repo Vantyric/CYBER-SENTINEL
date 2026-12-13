@@ -65,3 +65,13 @@ The synchronous API below is retained for existing clients.
 ## Corrected exact filters and edits in 1.0.1
 
 For event lists, exact source_ip and destination_ip fields accept equivalent compressed IPv6 and mapped IPv4 spellings in query parameters and field terms. This includes saved hunt promotion. Free text remains a literal search. See [address tests](../tests/test_search_totals.py). Clearing editable optional values now sends an explicit empty value from the [editor](../frontend/src/forms.tsx). Case links and appended notes remain separate operations.
+
+## 1.1 additions
+
+- POST /logout-all with an empty object ends all sessions of the current account. Sign in again. It does not affect another account or change the passphrase.
+- GET /overview adds a fixed window_end, a queue_before boundary, aged_active, first_update and first_closure with samples and mean_minutes, indicators, per-rule detections and educational mapping totals. Missing means are null. Elapsed time describes eligible recorded activity only.
+- POST /reports adds hunts and reviews. Use title, resource and an optional positive target_id. Hunt reports drop incident_ids. Review snapshots capture supplied observations, without host access. Stored case reports still check their source permissions when read.
+- GET /export/{name} accepts page from 1 through 1,000,001. X-Page, X-Page-Size and X-Total-Count describe the bounded filtered data. Stop when page × page size reaches total. Keep filters and ordering unchanged. Pause writes for a consistent series. Each page is authorized separately and each request sees live data. A multi-request download has no snapshot guarantee. Use lang=ar for Arabic HTML report headings. Stored text is preserved. The UI exports the first set. Example for a local signed-in user, `/api/v1/export/events?format=json&page=2&order=asc`.
+- The import selectors now include wazuh and osquery. Network accepts classic PCAP and a [PCAPNG subset](NETWORK-ANALYSIS.md). Read [correlation bounds](CORRELATION-ENGINE.md) before increasing history limits.
+
+[Machine-readable API contract](openapi.json) · [All 30 compatibility results](../benchmarks/ultimate/rules.json)

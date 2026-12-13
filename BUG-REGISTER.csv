@@ -1,4 +1,4 @@
-id,issue,resolution,verification
+﻿id,issue,resolution,verification
 M01,Alembic JSONB type missing prefix,Qualify sa.Text,Fresh upgrade
 B02,Viewer could access derived evidence via report,Block report reads and exports for Viewer,tests/test_api.py test_roles
 B03,Hash calculated before SQLite WAL checkpoint,Use DELETE journal for offline destination before hashing,tests/test_api.py test_chain_and_backup
@@ -36,3 +36,7 @@ F02,Erasing optional editor fields left prior values on save,Send explicit reset
 F03,Light account badge contrast below AA target,Darken light-theme violet,frontend/e2e/assurance.spec.ts
 F04,Arabic export menu extended past the viewport,Bound the menu and let the label column shrink,frontend/e2e/assurance.spec.ts
 F05,Arabic task counts and timeline metadata reordered visually,"Isolate numeric counts, timestamps and actor text",frontend/src/records.test.tsx
+U-F1,Windows rejected an unnamed worker job,Assign a fresh job name and check worker limits,tests/test_release_workflows.py and Windows CI
+U-F2,Open SQLite handles delayed Windows fixture cleanup,Explicitly close fixture connections,tests/test_first_run.py and Windows CI
+U-F3,POSIX restart after a served request could fail during TIME_WAIT,Allow POSIX address reuse and still reject active listeners,tests/test_first_run.py and first-visit.json
+U-F4,Older login pairs could fall outside fixed history,Expose bounded replay controls and document the residual cutoff,tests/test_replay_scope.py and tests/test_late_events.py

@@ -1,0 +1,1 @@
+{"previous": "v1.0.1", "startup_to_health_ms": [449.37, 441.6], "preserved": {"users": 1, "alerts": 86, "events": 2625, "evidence": 11, "incidents": 7, "incident_events": 16, "alert_events": 145, "lab": 30, "reports": 1, "rules": 13, "assets": 9, "imports": 1, "files": 1}, "integrity": true, "foreign_keys": true, "blobs": true, "openapi": true, "verified_twice": true}

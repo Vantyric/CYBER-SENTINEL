@@ -1,3 +1,16 @@
+## 1.1.0 · 13 December 2026 · private workspace and guided review
+
+- Start a private workspace in Arabic or English, select storage and choose empty or synthetic. Restart without waiting for previous local connections to expire.
+- Follow a skippable tour, read contextual help and use checkpoints for the thirty existing scenarios. Review first response and closure timing, aged cases, assets and rule totals.
+- Read Wazuh and osquery JSON and selected PCAPNG files offline. Tune bounded correlation history. Exercise native file workers on Windows CI.
+- Export pages with language selection, create hunt and review snapshots, sign out all sessions, configure separate manual retention ages and check signer revocation and freshness.
+- Evaluate an optional local anomaly ranker against a fixed baseline. It increases false positives and requires human review.
+- Follow [installation](docs/DEPLOYMENT-GUIDE.md), [illustrated guides](docs/USER-GUIDE.md), [tests](docs/TEST-RESULTS.md) and [limitations](docs/KNOWN-LIMITATIONS.md).
+
+Schema 003 is unchanged. Back up both database and evidence before updating. Keep the original intact. Use [the recovery procedure](docs/RESTORE-GUIDE.md) for existing data. New wizard folders require a new path. The earlier release records follow.
+
+---
+
 # Cyber Sentinel v1.0.1 · local maintenance release
 
 - Use the same address representation for event intake, exact IP searches and saved hunt promotion.

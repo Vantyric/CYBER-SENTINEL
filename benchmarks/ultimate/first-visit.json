@@ -1,0 +1,30 @@
+{
+  "version": "1.1.0",
+  "guest": true,
+  "pages": 14,
+  "setup": "interactive/ar/sqlite/demo",
+  "seed": 2625,
+  "accepted": 6,
+  "duplicates": 6,
+  "alerts": 2,
+  "case_links": 6,
+  "verified": true,
+  "marker": true,
+  "exports": 4,
+  "rtl": true,
+  "english": true,
+  "help": 14,
+  "browser": "160.0.8195.19",
+  "ui_errors": 0,
+  "restart": true,
+  "logout_all": true,
+  "snapshot_files": 13,
+  "upgrade": true,
+  "recovered": {
+    "database": "sqlite",
+    "events": 2631,
+    "audit_valid": true,
+    "console": true
+  },
+  "old_sessions": 0
+}

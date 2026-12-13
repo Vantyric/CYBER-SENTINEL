@@ -12,3 +12,7 @@ Only an enabled Administrator can open **Settings → Retention**, place or rele
 لا يوجد حذف دوري. حد الاحتفاظ الافتراضي ٩٠ يومًا. تعرِض **الإعدادات ← الاحتفاظ** استهلاك المساحة، والأهلية والحجز وروابط القضايا والتقارير. يمكن للمدير حجز نتيجة تحليل أو رفع الحجز عنها. لا تشمل الإزالة أي دليل أو سجل حيازة أو استيراد أو قضية. ترتبط نسخة المعاينة بحساب المدير وتُستهلك مرة واحدة. تُفحص العلاقات مجددًا ويُنشأ احتياطي كامل قبل تنفيذ الإزالة اليدوية. عند فقد الرد راجع سجل التدقيق. للتراجع أوقف الخدمة واستعد النسخة السابقة في مجلد جديد، واحتفظ بالنسخة الأحدث بصورة مستقلة.
 
 See [SQLite tests including child-process exit](../tests/test_retention.py) and the [PostgreSQL recovery exercise](../scripts/postgres_disconnect.py).
+
+## 1.1 scope overrides
+
+Set SENTINEL_RETENTION_FILES_DAYS or SENTINEL_RETENTION_NETWORK_DAYS before startup to override the global 90-day default separately. The same 1–36500 range applies. Changing the effective policy invalidates an outstanding confirmation. There is no automatic deletion. Test policies on disposable, synthetic data only.

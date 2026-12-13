@@ -1,14 +1,15 @@
 # Design references and realistic boundaries
 
-Reviewed 12 December 2026. This is a review of public documentation and specifications. No enterprise installation, comparative accuracy measurement or vendor endorsement is implied. Each link leads to a primary project source. The middle column describes a lesson applied to the design. The right column describes where the local lab stops.
+Updated 13 December 2026. This is a review of public documentation and specifications. No enterprise installation, comparative accuracy measurement or vendor endorsement is implied. Each link leads to a primary project source. The middle column describes a lesson applied to the design. The right column describes where the local lab stops.
 
 | Reference | Design lesson | Scope in this release |
 | --- | --- | --- |
-| [Wazuh · data analysis](https://documentation.wazuh.com/current/user-manual/ruleset/index.html) | Decode heterogeneous records before matching rules. Exercise both stages on a known log. | Local parsers with fixtures, no endpoint fleet or streaming decoders. |
+| [Wazuh · data analysis](https://documentation.wazuh.com/current/user-manual/ruleset/index.html) | Decode heterogeneous records before matching rules. Exercise both stages on a known log. | Wazuh JSON alert imports with fixtures, no endpoint fleet or streaming decoders. |
 | [Security Onion · Alerts](https://docs.securityonion.net/en/2.4/alerts.html) | Enable a pivot from an aggregate alert to its supporting records. | Stored event IDs, bounded investigations and uploaded captures. No sensor orchestration. |
 | [Elastic Security · detections](https://www.elastic.co/docs/solutions/security/detect-and-alert) | Separate rule criteria from generated findings and make correlation explainable. | Local rule evaluation without a distributed search cluster. |
 | [Splunk Enterprise Security · analyst queue](https://help.splunk.com/en/splunk-enterprise-security-8/administer/8.4/mission-control/manage-analyst-workflows-using-the-analyst-queue-in-splunk-enterprise-security) | Track responsibility and finding state separately. | A team shares one workspace. No enterprise queue routing or SLA engine. |
 | [Microsoft Sentinel · incident investigation](https://learn.microsoft.com/en-us/azure/sentinel/incident-investigation) | Put evidence and investigation history in the context of a case. | Manual decisions, no tenant integrations or automated remediation. |
+| [IBM QRadar · offense investigation](https://www.ibm.com/docs/en/qsip/7.6.0?topic=offenses-offense-investigation) | Let a reviewer open the events contributing to a finding. | Manual local case and rule links without a managed offense queue. |
 | [TheHive · tasks](https://docs.strangebee.com/thehive/user-guides/analyst-corner/tasks/about-tasks/) | Break case work into reviewable tasks and record results. | A lightweight case checklist with local records. No inter-organization case sharing. |
 | [Cortex · analyzers](https://github.com/TheHive-Project/Cortex) | Use a bounded input and a structured result per observable. | Offline analysis, no uploaded samples sent to third-party enrichers. |
 | [MISP · correlation](https://github.com/MISP/MISP) | Connect indicator attributes to observations while preserving provenance. | Explicit imported indicators, no automatic feed synchronization or community trust model. |
@@ -16,12 +17,12 @@ Reviewed 12 December 2026. This is a review of public documentation and specific
 | [Velociraptor · artifact collection](https://docs.velociraptor.app/docs/overview/) | Begin evidence review with a question and identify the artifact that could answer it. | An analyst supplies a copy. No endpoint collection, agent or remote query language. |
 | [Zeek · conn.log](https://docs.zeek.org/en/current/reference/logs/conn.html) | Preserve endpoint direction and ports in the normalized record. | Directional summaries without full connection state or Zeek execution. |
 | [Suricata · EVE](https://docs.suricata.io/en/latest/output/eve/eve-json-output.html) | Differentiate alert records from other telemetry in a mixed event stream. | Imported JSON only. No sensor or packet inspection ruleset. |
-| [Wireshark · conversations](https://www.wireshark.org/docs/wsug_html_chunked/ChStatConversations.html) | Show counters, time spans and endpoints alongside protocol details. | Single-frame metadata with directional counts. No stream reassembly or decryption. |
+| [Wireshark · conversations](https://www.wireshark.org/docs/wsug_html_chunked/ChStatConversations.html) | Show counters, time spans and endpoints alongside protocol details. | Bounded TCP summaries and directional counts. No decryption or comprehensive reconstruction. |
 | [Arkime · capture search](https://arkime.com/faq) | Use a small searchable metadata view before reviewing full captures. | The analyzer returns a bounded preview. No capture warehouse or live recording. |
 | [Timesketch · forensic timelines](https://timesketch.org/) | Relate observations on a timeline without inferring causation from ordering. | Local case history. No multi-index collaborative sketch environment. |
 | [Sigma · rule specification](https://sigmahq.io/sigma-specification/specification/sigma-rules-specification.html) | Declare selections and conditions and reject unsupported constructs. | See [the supported subset](DETECTION-ENGINE.md). No claim of universal conversion or compatibility. |
 | [YARA · Python API](https://yara.readthedocs.io/en/stable/yarapython.html) | Validate source, disable includes and bound matching time. | Isolated literal-rule worker for harmless fixtures. No arbitrary imports or regular expressions. |
-| [osquery · configuration](https://osquery.readthedocs.io/en/stable/deployment/configuration/) | Treat configuration observations as dated evidence that requires an explicit source. | Imported settings only. No host instrumentation or scheduled live queries. |
+| [osquery · configuration](https://osquery.readthedocs.io/en/stable/deployment/configuration/) | Treat configuration observations as dated evidence that requires an explicit source. | Imported osquery results and snapshot counts. No host instrumentation or scheduled live queries. |
 
 ## Evaluation path
 

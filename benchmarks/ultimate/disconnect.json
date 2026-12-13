@@ -1,0 +1,1 @@
+{"database": "PostgreSQL", "disconnect": "psycopg close before correlation", "uncommitted_rows": 6, "partial_rows": 0, "retry": 6, "duplicates": 6, "retention_restore": true, "audit": true}

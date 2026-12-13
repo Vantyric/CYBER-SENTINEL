@@ -38,3 +38,9 @@ Repeat `--trust` only for approved public keys. During rotation verify the repla
 ## خطوات عربية
 
 نزّل الإيصال بعد آخر تحقّق، وراجع المصدر والمعرّفات. أنشئ المفتاح على جهاز توقيع منفصل بالأمر الأول أعلاه، ثم وقّع الإيصال مع الأصل. احفظ المفتاح الخاص المشفّر وعبارة مروره بعيدًا عن التطبيق. سلّم المدقّق المفتاح العام عبر قناة موثوقة مستقلة. احتفظ بآخر بصمة إيصال لكل دليل خارج المنصة. شغّل أداة التحقّق مع خيار `--latest` إذا أردت كشف إيصال قديم سليم التوقيع. يحتاج التطبيق إلى مجلد مفاتيح عامة فقط عند إرفاق الحزمة. عند سحب الثقة احذف المفتاح العام من قائمة الثقة المعتمدة لدى المدقّقين، وأعد تقييم التوقيعات السابقة. لا يمنح التوقيع وقتًا معتمدًا أو شهادة جنائية.
+
+## Rotation and revocation in 1.1
+
+Have a custodian verify each replacement public fingerprint separately. Distribute just the replacement public PEM and record the change in the independent ledger. Re-sign a fresh receipt under the new key after checking the original. Keep superseded packets for history. For a revoked key, remove its public PEM from the server trust directory and set SENTINEL_REVOKED_KEYS to its 64-character lowercase key ID. Supply multiple IDs as a comma-separated list, and restart. A revoked fingerprint takes precedence even if the PEM returns. Invalid lists fail verification. This is an operator-managed policy, with no automated authority, trusted clock or private-key recovery.
+
+The offline verifier also accepts repeated `--revoke KEY_ID` options. Add `--require-latest --latest CHECKSUM` to require a separately recorded current receipt. Refresh the ledger after every change. A valid signature alone cannot tell whether the operator was given an older valid packet.

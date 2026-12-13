@@ -1,3 +1,9 @@
+# 1.1.0 · local educational workspace
+
+Starting point [1.0.1](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.0.1). Deliver private setup, a guided case, offline formats, bounded replay, tested recovery, accessible documents and public source. [Scope and counts](docs/CLOSURE.md) · [Evidence](docs/TEST-RESULTS.md) · [Release changes](RELEASE-NOTES.md) · [Known limits](docs/KNOWN-LIMITATIONS.md). The following is historical planning context.
+
+---
+
 # Checkpoint 1 · Local foundation
 Python 3.13 on ARM64 macOS. Docker unavailable. Next integrate and test the three module contracts.
 

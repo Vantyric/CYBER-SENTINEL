@@ -92,3 +92,9 @@ Run as a non-root user with a compatible local installation containing initdb, p
 The drill rejects an altered source, corrupts a copy after a valid backup, checks that a failed restore leaves no application rows or new vault, restores the intact archive, and refuses a second import into the populated database. It verifies the audit chain, sessions, case relations, subsequent ID allocation and evidence access as both Viewer and Administrator. See [the test script](../scripts/postgres_recovery.py).
 
 The RC3 drill also checks the three pending states with real PostgreSQL COPY projections and matching hashes. Each rejected restore must leave an empty database and no vault. Completed attempt history survives. Missing or invalid background status metadata fails closed. [Native drill output](../benchmarks/rc3/recovery.json).
+
+## 1.1 restoration from GitHub
+
+Follow the [independent installer](DEPLOYMENT-GUIDE.md) to retrieve a named ZIP, bundle or Git tag. The recovery bundle contains source history and version references. Choose main explicitly with `git clone -b main CYBER-SENTINEL-ULTIMATE-SOURCE.bundle restored-sentinel` and check `git fsck --full`. After cloning a bundle, set origin back to https://github.com/Vantyric/CYBER-SENTINEL.git before fetching future changes.
+
+The verified 1.0.1 → 1.1 SQLite path restores a stopped, paired snapshot into a new directory. Both use schema 003. Keep protected originals and operator-selected keys separately. The optional launcher marker is outside the data snapshot by design. Start a restored directory using the CLI with SENTINEL_DATA set, never by initializing a new account on top of it. Check evidence counts and the audit trail. Reinstall the previous source and use untouched original data for rollback. No previous account is needed for an independent clean installation.

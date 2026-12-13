@@ -1,3 +1,11 @@
+# 1.1.0 · scope ledger
+
+The [feature register](../FEATURE-MATRIX.csv) carries 240 earlier rows forward and adds U01–U17. 185 are full within their stated contract, 35 partial, 20 unsupported, five deferred, five unverified, four external and three experimental. A rejected unsupported dialect remains unsupported even when the rejection test passes. The 123 [requirements](../REQUIREMENTS-TRACEABILITY.csv), 106 [acceptance rows](../ACCEPTANCE-MATRIX.csv) and 41 [issue records](../BUG-REGISTER.csv) use different units. Do not add these counts.
+
+Prior rows refer to the archived 1.0.1 audit by their original relative paths. New drivers and evidence are in the 1.1.0 audit. The [manifest](../EVIDENCE-MANIFEST.json) covers current committed material. The release receipt is authoritative for final CI and remote recovery. Only the local teaching scope is eligible for release. [Remaining work](KNOWN-LIMITATIONS.md) includes field calibration, support expansion, long workloads and storage controls.
+
+---
+
 # Local v1.0 acceptance ledger
 
 Base reviewed · 3a4429911ea89e361ad48d1f220acf119f2da7a9. Local verification is summarized in [test results](TEST-RESULTS.md). The release receipt records the final remote and archive gates.
