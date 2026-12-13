@@ -1,6 +1,7 @@
 """Windows equivalent of the child-only POSIX CPU and memory ceilings."""
 
 import os
+import secrets
 
 _job = None
 
@@ -10,7 +11,7 @@ def windows_limits(seconds, mib):
     import win32job as jobs
 
     global _job
-    _job = jobs.CreateJobObject(None, None)
+    _job = jobs.CreateJobObject(None, "SentinelWorker-" + secrets.token_hex(24))
     kind = jobs.JobObjectExtendedLimitInformation
     info = jobs.QueryInformationJobObject(_job, kind)
     basic = info["BasicLimitInformation"]
