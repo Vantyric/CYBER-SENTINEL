@@ -95,3 +95,22 @@ def test_password_confirmation(monkeypatch):
         monkeypatch.setattr(workspace.getpass, "getpass", lambda _: next(inputs))
         with pytest.raises(ValueError):
             workspace.password("user", lambda x, y: x)
+
+
+def test_launcher_preserves_active_port_and_can_restart():
+    import socket
+
+    with socket.socket() as listener:
+        if os.name == "posix":
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(1)
+        host, port = listener.getsockname()
+        with pytest.raises(OSError):
+            workspace.check_port(port)
+        with socket.create_connection((host, port), timeout=5) as client:
+            conn, _ = listener.accept()
+            conn.close()
+            assert client.recv(1) == b""
+    if os.name == "posix":
+        workspace.check_port(port)

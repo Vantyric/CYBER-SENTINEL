@@ -64,6 +64,17 @@ def regular(path):
     return path.is_file() and not path.is_symlink()
 
 
+def check_port(port):
+    """Use the server's POSIX restart semantics while still rejecting an active listener."""
+    if not 1024 <= port <= 65535:
+        raise ValueError("Port 1024–65535")
+    with socket.socket() as probe:
+        if os.name == "posix":
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(("127.0.0.1", port))
+        probe.listen(1)
+
+
 def run(args):
     if not regular(ROOT / "frontend/dist/index.html"):
         raise ValueError("Build the console first · ابنِ الواجهة أولاً")
@@ -101,10 +112,7 @@ def run(args):
         return ar if lang == "ar" else en
 
     if not (args.check or args.setup_only):
-        if not 1024 <= args.port <= 65535:
-            raise ValueError("Port 1024–65535")
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", args.port))
+        check_port(args.port)
     if not existing:
         kind = (
             input(tr("Database", "قاعدة البيانات") + " [sqlite/postgresql] › ").strip() or "sqlite"
