@@ -180,3 +180,16 @@ with db.Session(db.engine) as s:
                 assert s.scalar(db.sa.select(db.sa.func.count()).select_from(db.Audit)) == 1
         finally:
             database.dispose()
+
+
+def test_scope_override_is_bound_to_confirmation(api, monkeypatch):
+    analysis(api)
+    monkeypatch.setenv("SENTINEL_RETENTION_DAYS", "50")
+    monkeypatch.setenv("SENTINEL_RETENTION_FILES_DAYS", "70")
+    p = preview(api)
+    assert p["days"] == 70 and retention.days("network") == 50
+    monkeypatch.setenv("SENTINEL_RETENTION_FILES_DAYS", "100")
+    assert execute(api, p).status_code == 409
+    assert api.get("files").json()["total"] == 1
+    monkeypatch.setenv("SENTINEL_RETENTION_NETWORK_DAYS", "0")
+    assert api.post("retention/preview?scope=network", json={}).status_code == 422

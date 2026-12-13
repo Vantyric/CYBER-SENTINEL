@@ -10,6 +10,7 @@ from urllib.parse import quote
 root = Path(__file__).resolve().parents[1]
 docs = root / "docs"
 licenses = {
+    "pywin32": "PSF-2.0",
     "detect-secrets": "Apache-2.0",
     "colorama": "BSD-3-Clause",
     "tzdata": "Apache-2.0",

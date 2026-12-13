@@ -57,7 +57,7 @@ def trusted(paths, kid):
     return None
 
 
-def inspect(packet, original: Path, trust=(), latest=None):
+def inspect(packet, original: Path, trust=(), latest=None, *, revoked=()):
     """Check content and chain even for unsigned receipts. Only explicit keys establish trust."""
     try:
         if not isinstance(packet, dict):
@@ -80,6 +80,8 @@ def inspect(packet, original: Path, trust=(), latest=None):
         sig = packet["signature"]
         if not re.fullmatch("[0-9a-f]{64}", kid) or not re.fullmatch("[0-9a-f]{128}", sig):
             raise ValueError
+        if kid in revoked:
+            return {"status": "untrusted", "reason": "revoked", "key_id": kid}
         public = trusted(trust, kid)
         if public is None:
             return {"status": "untrusted", "key_id": kid}

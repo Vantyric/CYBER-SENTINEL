@@ -8,7 +8,18 @@ export type Row = Record<string, unknown> & { id: string | number }
 export type Results = { items: Row[]; total: number }
 export type User = { username: string; role: string; training: boolean }
 export type Counts = Record<string, number>
+export type ResponseTime = { samples: number; mean_minutes: number | null }
 export type Overview = {
+  window_end: string
+  queue_before: string
+  aged_active: number
+  first_update: ResponseTime
+  first_closure: ResponseTime
+  indicators: number
+  detections: { rule_id: string; title: string; hits: number }[]
+  technique_names: Record<string, string>
+  enabled_rules: number
+  mapped_rules: number
   training: boolean
   total: number
   period: number

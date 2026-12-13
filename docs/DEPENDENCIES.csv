@@ -222,6 +222,7 @@ pyparsing,3.3.3,MIT,pkg:pypi/pyparsing@3.3.3
 pytest-cov,7.1.0,MIT,pkg:pypi/pytest-cov@7.1.0
 pytest,9.2.0,MIT,pkg:pypi/pytest@9.2.0
 python-multipart,0.0.34,Apache-2.0,pkg:pypi/python-multipart@0.0.34
+pywin32,312,PSF-2.0,pkg:pypi/pywin32@312
 pyyaml,6.0.4,MIT License,pkg:pypi/pyyaml@6.0.4
 requests,2.34.2,Apache-2.0,pkg:pypi/requests@2.34.2
 rich,15.0.0,MIT License,pkg:pypi/rich@15.0.0

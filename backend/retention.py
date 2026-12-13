@@ -23,8 +23,14 @@ def admin(user):
         raise HTTPException(403, "Administrator required")
 
 
-def days():
-    value = int(os.getenv("SENTINEL_RETENTION_DAYS", "90"))
+def days(scope=None):
+    value = int(
+        os.getenv(
+            f"SENTINEL_RETENTION_{scope.upper()}_DAYS", os.getenv("SENTINEL_RETENTION_DAYS", "90")
+        )
+        if scope
+        else os.getenv("SENTINEL_RETENTION_DAYS", "90")
+    )
     if not 1 <= value <= 36500:
         raise ValueError("Retention days must be between 1 and 36500")
     return value
@@ -148,7 +154,7 @@ def idle(session):
 
 def preview(session, user, cache, scope, offset):
     admin(user)
-    age = days()
+    age = days(scope)
     rows = review(session, scope, offset, age)
     token = secrets.token_hex(24)
     cache[user.id] = (token, time.monotonic() + 600, scope, offset, age, db.signed("", rows))
@@ -197,7 +203,7 @@ def execute(session, user, cache, token, selection):
     _, expiry, scope, offset, age, binding = cache.pop(user.id)
     if (
         time.monotonic() > expiry
-        or age != days()
+        or age != days(scope)
         or not idle(session)
         or not db.check_audit(session)
     ):

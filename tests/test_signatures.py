@@ -134,3 +134,34 @@ def test_uncertain_evidence_commit(api, monkeypatch):
         row = session.get(db.Evidence, 1)
         assert (db.DATA / row.blob).read_bytes() == b"original"
         assert db.check_audit(session)
+
+
+def test_denylist_overrides_trust_and_latest_required(signed, tmp_path, monkeypatch, api):
+    packet, original, pub = signed
+    source = tmp_path / "signed.json"
+    source.write_bytes(seal.canonical(packet))
+    cmd = [
+        sys.executable,
+        "-m",
+        "scripts.check_signature",
+        source,
+        original,
+        "--trust",
+        pub,
+        "--require-latest",
+    ]
+    assert subprocess.run(cmd, capture_output=True).returncode == 2
+    cmd.extend(["--latest", packet["receipt"]["checksum_sha256"]])
+    assert subprocess.run(cmd, capture_output=True).returncode == 0
+    result = subprocess.run([*cmd, "--revoke", packet["key_id"]], capture_output=True)
+    assert result.returncode == 3 and json.loads(result.stdout)["reason"] == "revoked"
+    monkeypatch.setenv("SENTINEL_REVOKED_KEYS", packet["key_id"])
+    response = api.post("evidence/1/signature", files={"file": ("packet", source.read_bytes())})
+    assert response.json()["reason"] == "revoked"
+    monkeypatch.setenv("SENTINEL_REVOKED_KEYS", "invalid")
+    assert (
+        api.post("evidence/1/signature", files={"file": ("packet", source.read_bytes())}).json()[
+            "status"
+        ]
+        == "failed"
+    )

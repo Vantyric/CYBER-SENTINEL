@@ -18,30 +18,56 @@ small{color:#435b73}
 """
 
 
-def html_report(rows):
+def html_report(rows, *, lang="en"):
+    """Translate the layout, retain recorded statements verbatim in their own direction."""
+    ar = lang == "ar"
+    direction = "rtl" if ar else "ltr"
+
+    def tr(en, arabic):
+        return arabic if ar else en
+
+    title = tr("Investigation report", "تقرير التحقيق")
     pieces = [
-        '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Cyber Sentinel · investigation report</title>',
-        f"<style>{STYLE}</style>",
+        f'<!doctype html><html lang="{lang}" dir="{direction}"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width">'
+        f"<title>Cyber Sentinel · {title}</title><style>{STYLE}</style><body>",
     ]
     for row in rows:
 
         def field(k):
             return escape(str(row.get(k, "—")))
 
-        label = "SYNTHETIC LAB" if row.get("training") else "LOCAL WORKSPACE"
-        pieces.append(
-            f'<article dir="auto"><header>CYBER SENTINEL · {label} · #{field("id")}</header><h1>{field("title")}</h1><small>{field("created_at")} · {field("author")}</small><h2>Review summary</h2><p>{field("summary")}</p><dl>'
+        label = (
+            tr("SYNTHETIC LAB", "تدريب اصطناعي")
+            if row.get("training")
+            else tr("LOCAL WORKSPACE", "مساحة محلية")
         )
-        for name in ("resource", "scope", "confidence", "limitations", "recommendation"):
-            pieces.append(f"<dt>{name.title()}</dt><dd>{field(name)}</dd>")
         pieces.append(
-            "</dl><h2>References</h2><p>"
-            + escape(" · ".join(row.get("references", [])) or "See aggregate data")
+            f"<article><header>CYBER SENTINEL · {label} · <bdi>#{field('id')}</bdi></header>"
+            f'<h1 dir="auto">{field("title")}</h1><small><bdi>{field("created_at")}</bdi> · <bdi>{field("author")}</bdi></small>'
+            f'<h2>{tr("Review summary", "ملخص المراجعة")}</h2><p dir="auto">{field("summary")}</p><dl>'
+        )
+        for name, translation in (
+            ("resource", "المورد"),
+            ("scope", "النطاق"),
+            ("confidence", "الثقة"),
+            ("limitations", "الحدود"),
+            ("recommendation", "التوصية"),
+        ):
+            pieces.append(
+                f'<dt>{tr(name.title(), translation)}</dt><dd dir="auto">{field(name)}</dd>'
+            )
+        pieces.append(
+            f'</dl><h2>{tr("References", "المراجع")}</h2><p dir="auto">'
+            + escape(
+                " · ".join(row.get("references", []))
+                or tr("See aggregate data", "راجع البيانات المجمعة")
+            )
             + "</p>"
         )
         pieces.append(
-            "<h2>Recorded observations</h2><pre>"
+            f'<h2>{tr("Recorded observations", "الملاحظات المسجلة")}</h2><pre dir="ltr">'
             + escape(json.dumps(row["data"], ensure_ascii=False, indent=2))
             + "</pre></article>"
         )
-    return "".join(pieces)
+    return "".join(pieces) + "</body></html>"

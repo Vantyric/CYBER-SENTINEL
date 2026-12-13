@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
   ArrowRight,
   Clock3,
+  CircleHelp,
   Database,
   FlaskConical,
   Languages,
@@ -36,7 +37,9 @@ import { Editor, type Action } from './forms'
 import { Details, List, Palette } from './views'
 import { LearnButton, Lesson, localValue } from './learn'
 import './style.css'
+import { Help, Welcome, welcomeKey } from './help'
 import './workspace.css'
+import './help.css'
 
 function Brand() {
   return (
@@ -117,6 +120,13 @@ function Shell({
       : 'reviews',
   )
   const [learn, setLearn] = useState(localStorage.learning === 'on')
+  const [help, setHelp] = useState<'tour' | 'help' | null>(null)
+  const [welcome, invite] = useState(() => !localStorage.getItem(welcomeKey))
+  const dismiss = () => {
+    localStorage.setItem(welcomeKey, 'seen')
+    invite(false)
+    document.querySelector('main')?.focus({ preventScroll: true })
+  }
   const overview = page === 'overview',
     restricted =
       user.role === 'Viewer' && ['network', 'files', 'reports', 'evidence', 'lab'].includes(page)
@@ -309,6 +319,15 @@ function Shell({
               setLearn(!learn)
             }}
           />
+          <button
+            className="icon"
+            aria-label={t('Help center', 'مركز المساعدة')}
+            title={t('Help center', 'مركز المساعدة')}
+            aria-haspopup="dialog"
+            onClick={() => setHelp('help')}
+          >
+            <CircleHelp />
+          </button>
           {tools}
         </div>
         <main id="content" tabIndex={-1}>
@@ -318,9 +337,7 @@ function Shell({
               {overview && data && (
                 <small>
                   {t('Through', 'حتى')}{' '}
-                  {new Date(
-                    +new Date(data.series[0]?.time) + Number(hours) * 3600000,
-                  ).toLocaleString(t('en-GB', 'ar'), {
+                  {new Date(data.window_end).toLocaleString(t('en-GB', 'ar'), {
                     month: 'short',
                     day: 'numeric',
                     hour: '2-digit',
@@ -365,6 +382,15 @@ function Shell({
           <div className="save-notice" role="status" aria-atomic="true">
             {notice}
           </div>
+          {overview && welcome && (
+            <Welcome
+              dismiss={dismiss}
+              start={() => {
+                dismiss()
+                setHelp('tour')
+              }}
+            />
+          )}
           {learn && <Lesson page={page} />}
           {overview ? (
             data ? (
@@ -410,6 +436,20 @@ function Shell({
                       )}
                     </button>
                   ))}
+                <button
+                  onClick={async () => {
+                    if (!window.confirm(t('Sign out on every device, including this one?', 'تسجيل الخروج على جميع الأجهزة بما فيها هذا الجهاز؟'))) return
+                    try {
+                      await request('logout-all', {})
+                      refresh()
+                    } catch {
+                      announce(t('Could not sign out. Try again.', 'تعذر تسجيل الخروج. حاول مجدداً.'))
+                    }
+                  }}
+                >
+                  <LogOut />
+                  {t('Sign out everywhere', 'الخروج من جميع الأجهزة')}
+                </button>
               </div>
               {(user.role === 'Administrator' ||
                 settings === 'reviews' ||
@@ -425,6 +465,7 @@ function Shell({
           )}
         </main>
       </div>
+      {help && <Help page={page} tour={help === 'tour'} close={() => setHelp(null)} />}
       {palette && <Palette close={() => pick(false)} open={open} />}
       {detail && (
         <Details
@@ -463,7 +504,10 @@ function Shell({
   )
 }
 function App() {
-  const [ar, toggle] = useState(localStorage.lang === 'ar'),
+  const [ar, toggle] = useState(() => {
+      const hint = new URLSearchParams(location.search).get('lang')
+      return hint === 'ar' || (hint !== 'en' && localStorage.lang === 'ar')
+    }),
     [light, theme] = useState(localStorage.theme === 'light')
   const [user, set] = useState<User | null>(),
     [error, fail] = useState(''),
@@ -471,6 +515,11 @@ function App() {
   const t: Lang = (en, arabic) => (ar ? arabic : en)
   const refresh = () => bump((n) => n + 1)
   useEffect(() => {
+    const url = new URL(location.href)
+    if (url.searchParams.has('lang')) {
+      url.searchParams.delete('lang')
+      history.replaceState(history.state, '', url)
+    }
     const el = document.documentElement
     localStorage.lang = el.lang = ar ? 'ar' : 'en'
     el.dir = ar ? 'rtl' : 'ltr'

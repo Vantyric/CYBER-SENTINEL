@@ -694,6 +694,19 @@
     },
     {
       "type": "library",
+      "name": "pywin32",
+      "version": "312",
+      "purl": "pkg:pypi/pywin32@312",
+      "licenses": [
+        {
+          "license": {
+            "name": "PSF-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "pyyaml",
       "version": "6.0.4",
       "purl": "pkg:pypi/pyyaml@6.0.4",

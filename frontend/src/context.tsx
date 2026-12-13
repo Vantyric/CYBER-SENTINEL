@@ -1,3 +1,4 @@
+import { Study } from './study'
 import { useState } from 'react'
 import { BookOpen, CheckCircle2, Fingerprint, ListChecks, ShieldCheck } from 'lucide-react'
 import { fmt, number, request, useT, type Row } from './lib'
@@ -213,6 +214,7 @@ export function Exercise({ record }: { record: Row }) {
         {!r.lesson && Array.isArray(r.answers) && <p>{fmt(r.answers.slice(1))}</p>}
         <h3>{t('Sample report', 'تقرير نموذجي')}</h3>
         <p>{fmt(r.report)}</p>
+        <Study lesson={Number(r.lesson)} />
       </details>
       <h3>{t('Related synthetic case and exhibits', 'الحادثة والمعروضات التدريبية المرتبطة')}</h3>
       {Number(r.lesson) > 10 && (

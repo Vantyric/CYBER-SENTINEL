@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Cyber Sentinel",
-    "version": "1.0.1"
+    "version": "1.1.0"
   },
   "paths": {
     "/api/v1/evidence/{key}/signature": {
@@ -309,6 +309,23 @@
       "post": {
         "summary": "Logout",
         "operationId": "logout_api_v1_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/logout-all": {
+      "post": {
+        "summary": "Logout All",
+        "description": "Invalidate every local session for the signed-in account, including this one.",
+        "operationId": "logout_all_api_v1_logout_all_post",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1207,6 +1224,7 @@
     "/api/v1/export/{name}": {
       "get": {
         "summary": "Export",
+        "description": "Read one bounded page. Repeat only against a stable, stopped-write data set.",
         "operationId": "export_api_v1_export__name__get",
         "parameters": [
           {
@@ -1226,6 +1244,43 @@
               "type": "string",
               "default": "json",
               "title": "Format"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "en",
+                "ar"
+              ],
+              "type": "string",
+              "default": "en",
+              "title": "Lang"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000001,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 400,
+              "default": "",
+              "title": "Q"
             }
           }
         ],

@@ -3,6 +3,9 @@ import { useState } from 'react'
 import {
   Activity,
   ArrowRight,
+  Clock3,
+  Database,
+  Globe,
   BellRing,
   ClipboardList,
   ScanLine,
@@ -13,19 +16,30 @@ import {
   colors,
   date,
   number,
+  query,
   severities,
   severityName,
   useData,
   useT,
   type Counts,
   type Overview,
+  type ResponseTime,
   type Results,
   type Row,
 } from './lib'
 import { go } from './pages'
 import { State, Table, Dialog } from './shared'
 
-function AreaChart({ series, hours }: { series: Overview['series']; hours: string }) {
+type Interval = { since: string; until: string }
+function AreaChart({
+  series,
+  hours,
+  end,
+}: {
+  series: Overview['series']
+  hours: string
+  end: string
+}) {
   const t = useT()
   const [hover, set] = useState<number | null>(null)
   const [key, change] = useState<'events' | 'alerts'>('events')
@@ -132,9 +146,7 @@ function AreaChart({ series, hours }: { series: Overview['series']; hours: strin
                 onClick={() =>
                   go(key, {
                     since: d.time,
-                    until:
-                      series[i + 1]?.time ??
-                      new Date(+new Date(d.time) + (+hours * 36e5) / n).toISOString(),
+                    until: series[i + 1]?.time ?? end,
                   })
                 }
               >
@@ -169,7 +181,7 @@ function AreaChart({ series, hours }: { series: Overview['series']; hours: strin
   )
 }
 
-function Donut({ counts, hours }: { counts: Counts; hours: string }) {
+function Donut({ counts, period }: { counts: Counts; period: Interval }) {
   const t = useT()
   const total = severities.reduce((a, k) => a + (counts[k] || 0), 0)
   const [hover, set] = useState(-1)
@@ -178,7 +190,7 @@ function Donut({ counts, hours }: { counts: Counts; hours: string }) {
     <section className="panel">
       <header>
         <h2>{t('Alert severity', 'خطورة التنبيهات')}</h2>
-        <button className="link" onClick={() => go('alerts', { hours })}>
+        <button className="link" onClick={() => go('alerts', period)}>
           {t('View all', 'عرض الكل')}
           <ArrowRight className="dir" />
         </button>
@@ -204,7 +216,7 @@ function Donut({ counts, hours }: { counts: Counts; hours: string }) {
                       Math.max(arc(i) * 0.8, arc(i) - (arc(i) === 100 ? 0 : 0.7)) + ' 100'
                     }
                     strokeDashoffset={-severities.slice(0, i).reduce((a, _, j) => a + arc(j), 0)}
-                    onClick={() => go('alerts', { hours, severity: k })}
+                    onClick={() => go('alerts', { ...period, severity: k })}
                     onMouseEnter={() => set(i)}
                     onMouseLeave={() => set(-1)}
                   />
@@ -220,7 +232,7 @@ function Donut({ counts, hours }: { counts: Counts; hours: string }) {
           {severities.map((k, i) => (
             <button
               key={k}
-              onClick={() => go('alerts', { hours, severity: k })}
+              onClick={() => go('alerts', { ...period, severity: k })}
               onMouseEnter={() => set(i)}
               onMouseLeave={() => set(-1)}
               onFocus={() => set(i)}
@@ -284,30 +296,39 @@ export function Dashboard({
 }) {
   const t = useT()
   const [stats, analyze] = useState(false)
-  const mappings = useData<Results>('rules?limit=200')
-  const alert = useData<Results>('alerts?limit=5&hours=' + hours)
-  const bars = (items: Counts, isRule: boolean) => {
-    const sorted = Object.entries(items)
-      .sort((a, b) => b[1] - a[1])
+  const period = { since: d.series[0].time, until: d.window_end }
+  const alert = useData<Results>('alerts?limit=5&' + query(period))
+  const bars = (isRule: boolean) => {
+    const sorted = (
+      isRule
+        ? d.detections.map((r) => ({ key: r.rule_id, title: ruleTitle(t, r.title), value: r.hits }))
+        : Object.entries(d.sources).map(([key, value]) => ({ key, title: key, value }))
+    )
+      .sort((a, b) => b.value - a.value)
       .slice(0, 5)
     return sorted.length ? (
       <div className={'bars' + (isRule ? '' : ' sources')}>
-        {sorted.map(([k, v], i) => (
+        {sorted.map(({ key: k, value: v, title }, i) => (
           <button
             key={k}
             onClick={() =>
-              isRule ? go('alerts', { q: k, hours }) : go('events', { source: k, hours })
+              isRule
+                ? go('alerts', { rule_id: k, ...period })
+                : go('events', { source: k, ...period })
             }
           >
             <span>
-              <bdi>{isRule ? ruleTitle(t, k) : k}</bdi>
+              <bdi>
+                {isRule && <b>{k} · </b>}
+                {title}
+              </bdi>
             </span>
             <b>{number(v)}</b>
             {!isRule && <small>{Math.round((v / (d.period || 1)) * 100)}%</small>}
             <i>
               <em
                 style={{
-                  width: (v * 100) / sorted[0][1] + '%',
+                  width: (v * 100) / sorted[0].value + '%',
                   background: ['var(--accent)', '#5ca7fc', '#998bfa', '#57c4df', '#8d9cb7'][i],
                 }}
               />
@@ -329,22 +350,22 @@ export function Dashboard({
               t('Events', 'الأحداث'),
               d.period,
               number(d.total) + ' ' + t('all time', 'إجمالاً'),
-              () => go('events', { hours }),
+              () => go('events', period),
             ],
             [
               BellRing,
               t('Open alerts', 'تنبيهات مفتوحة'),
               d.open,
-              d.mean_minutes === null
-                ? t('Awaiting review', 'بانتظار المراجعة')
-                : number(d.mean_minutes) + ' ' + t('min mean handling', 'دقيقة متوسط المعالجة'),
-              () => go('alerts', { status: 'open', hours }),
+              number(d.series.reduce((sum, b) => sum + b.alerts, 0)) +
+                ' ' +
+                t('in range', 'خلال الفترة'),
+              () => go('alerts', { status: 'open', ...period }),
             ],
             [
               ClipboardList,
               t('Active incidents', 'حوادث نشطة'),
               d.active,
-              number(d.closed) + ' ' + t('closed', 'مغلقة'),
+              number(d.closed) + ' ' + t('closed · all time', 'مغلقة · إجمالاً'),
               () => go('incidents', { status: 'active' }),
             ],
             [
@@ -386,12 +407,19 @@ export function Dashboard({
         ))}
       </section>
       <div className="grid">
-        <AreaChart series={d.series} hours={hours} />
-        <Donut counts={d.severity} hours={hours} />
+        <AreaChart series={d.series} hours={hours} end={d.window_end} />
+        <Donut counts={d.severity} period={period} />
         <section className="panel recent">
           <header>
-            <h2>{t('Recent alerts', 'أحدث التنبيهات')}</h2>
-            <button className="link" onClick={() => go('alerts', { hours })}>
+            <h2>
+              {t('Recent alerts', 'أحدث التنبيهات')}
+              {alert.data && (
+                <small className="subset" dir="ltr">
+                  {alert.data.items.length} / {number(alert.data.total)}
+                </small>
+              )}
+            </h2>
+            <button className="link" onClick={() => go('alerts', period)}>
               {t('View all', 'عرض الكل')}
               <ArrowRight className="dir" />
             </button>
@@ -411,14 +439,14 @@ export function Dashboard({
             <h2>{t('Events by source', 'الأحداث حسب المصدر')}</h2>
             <Activity />
           </header>
-          {bars(d.sources, false)}
+          {bars(false)}
         </section>
         <section className="panel">
           <header>
             <h2>{t('Top detection rules', 'أبرز قواعد الكشف')}</h2>
             <Target />
           </header>
-          {bars(d.top_rules, true)}
+          {bars(true)}
         </section>
         <section className="panel">
           <header>
@@ -426,19 +454,17 @@ export function Dashboard({
             <ScanLine />
           </header>
           <div className="padded">
-            <p>MITRE ATT&CK · {t('Rule mappings only', 'روابط القواعد فقط')}</p>
+            <p>
+              MITRE ATT&CK ·{' '}
+              <bdi dir="ltr">
+                {d.mapped_rules} / {d.enabled_rules}
+              </bdi>{' '}
+              {t('enabled rules mapped', 'قواعد مفعّلة مرتبطة بتقنية')}
+            </p>
             <div className="mapping">
               {d.techniques.map((k) => (
-                <button key={k} onClick={() => go('rules', { q: k })}>
-                  <b>{k}</b>{' '}
-                  {localValue(
-                    t,
-                    'technique_name',
-                    String(
-                      mappings.data?.items.find((r) => r.technique === k && r.technique_name)
-                        ?.technique_name ?? '',
-                    ),
-                  )}
+                <button key={k} onClick={() => go('rules', { technique: k, enabled: 'true' })}>
+                  <b>{k}</b> {localValue(t, 'technique_name', d.technique_names[k])}
                   <ArrowRight className="dir" />
                 </button>
               ))}
@@ -446,6 +472,7 @@ export function Dashboard({
           </div>
         </section>
       </div>
+      <Workload data={d} />
       <div className="actions tabs">
         <button onClick={() => analyze(true)}>
           <Activity />
@@ -454,6 +481,65 @@ export function Dashboard({
       </div>
       {stats && <Statistics hours={hours} close={() => analyze(false)} />}
     </>
+  )
+}
+
+function Workload({ data: d }: { data: Overview }) {
+  const t = useT()
+  const health = useData<{ database: boolean; status: string }>('health')
+  const elapsed = (title: string, measure: ResponseTime) => (
+    <div>
+      <span>{title}</span>
+      <strong>
+        {measure.mean_minutes === null
+          ? t('No sample', 'لا عينة')
+          : number(measure.mean_minutes) + ' ' + t('min', 'دقيقة')}
+      </strong>
+      <small>
+        {number(measure.samples)} {t('observations', 'مشاهدة')}
+      </small>
+    </div>
+  )
+  return (
+    <section className="panel workload">
+      <header>
+        <h2>
+          <Clock3 /> {t('Response times and queue', 'أوقات الاستجابة والمهام')}
+        </h2>
+        <button className="link" onClick={() => go('settings')}>
+          <Database />
+          {health.error || health.data?.database === false
+            ? t('Check database', 'افحص قاعدة البيانات')
+            : health.data?.database
+              ? t('Database available', 'قاعدة البيانات متاحة')
+              : t('Checking database…', 'جارٍ فحص قاعدة البيانات…')}
+        </button>
+      </header>
+      <div className="times">
+        {elapsed(t('Mean to first alert update', 'متوسط وقت أول تحديث للتنبيه'), d.first_update)}
+        {elapsed(t('Mean to first case closure', 'متوسط وقت أول إغلاق للحادثة'), d.first_closure)}
+        <button onClick={() => go('incidents', { status: 'active', until: d.queue_before })}>
+          <span>{t('Active over 24 hours', 'نشطة منذ أكثر من يوم')}</span>
+          <strong>{number(d.aged_active)}</strong>
+          <small>
+            {t('All incidents', 'جميع الحوادث')} <ArrowRight className="dir" />
+          </small>
+        </button>
+        <button onClick={() => go('indicators')}>
+          <span>{t('Local indicators', 'المؤشرات المحلية')}</span>
+          <strong>{number(d.indicators)}</strong>
+          <small>
+            <Globe /> {t('All statuses', 'كل الحالات')} <ArrowRight className="dir" />
+          </small>
+        </button>
+      </div>
+      <p>
+        {t(
+          'Means include records created in the selected range with a recorded update or closure. Queue and inventory counts cover all dates you can see.',
+          'يشمل المتوسط السجلات المنشأة خلال الفترة المحددة والتي سُجّل لها تحديث أو إغلاق. تشمل أعداد المهام والجرد كل التواريخ المتاحة لك.',
+        )}
+      </p>
+    </section>
   )
 }
 
