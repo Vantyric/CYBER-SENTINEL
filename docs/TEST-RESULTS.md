@@ -1,3 +1,17 @@
+# Verification for 1.1.0 · 13 December 2026
+
+| Revision and environment | Observation | Scope |
+|---|---|---|
+| 8ab063a · macOS arm64 · Python 3.13.14 | 512 passed, one Starlette TestClient deprecation warning. 3,778 of 4,009 statements (94.24%). Combined with PostgreSQL recovery 3,836 (95.68%). | Statement coverage of backend, excluding independent worker execution. No claim about branch coverage. |
+| e71b6da · same console | 49 Vitest passes. Lint, TypeScript and build passed. Chromium and WebKit 8 each, one simulated response scenario per browser. | 168 combinations of 14 screens, 2 themes, 2 languages and 3 widths. No confirmed axe violations in this sweep. 80 states included inconclusive checks. Empty-state and 107-action exercises including 59 downloads are separate. |
+| c401c41 · [CI](https://github.com/Vantyric/CYBER-SENTINEL/actions/runs/49048078382) | All six jobs passed. Windows 36 passed and 1 skipped at this checkpoint. Linux Compose with Firefox 8 passed. | Windows installer, selected tests and sample case. Desktop interaction, WSL2, native Intel Mac and Mac Docker remain unverified. See the release receipt for later CI runs. |
+| 8ab063a · [first launch](../benchmarks/ultimate/first-visit.json) | Arabic interactive setup, seed, six rows, six duplicates, two alerts, six case links, hash, four export formats, 14 browser sections, restart, restore and upgrade. | Pseudo-terminal, real API and Chromium with disposable credentials. No human usability claim. |
+| [SQLite](../benchmarks/ultimate/patch.json) and [PostgreSQL](../benchmarks/ultimate/recovery.json) | 1.0.1 upgrade retained 161 event links. 19 restored PostgreSQL tables checked and 11 exhibits verified. [Interrupted transaction](../benchmarks/ultimate/disconnect.json) left zero partial rows. | Synthetic workspaces only. |
+
+Native Firefox on this Mac did not start the temporary profile. Eight launch failures are recorded separately from Linux passes. Spoken VoiceOver output remains unverified. For the current release see the [change request](https://github.com/Vantyric/CYBER-SENTINEL/pull/5) and [release evidence](https://github.com/Vantyric/CYBER-SENTINEL/releases/tag/v1.1.0). Entries below document past revisions.
+
+---
+
 # Local maintenance validation · 13 December 2026
 
 The [backend revision](https://github.com/Vantyric/CYBER-SENTINEL/commit/9a4b983d9185196d47fd555f09ab936450e7216b) remained unchanged through 513516b. At 6d80370, 368 Python tests passed with 91% statement coverage and one TestClient deprecation warning. A v1.0.0 SQLite snapshot kept 2,625 events, 11 exhibits and 161 links across two starts. PostgreSQL 17.12 recovery verified 19 tables and 11 exhibits. See [tests](../tests) and the [recovery exercise](../scripts/postgres_recovery.py).

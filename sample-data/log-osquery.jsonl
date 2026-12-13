@@ -1,0 +1,3 @@
+{"name":"lab_accounts","hostIdentifier":"lab-edge","unixTime":1791777660,"action":"added","columns":{"username":"trainee"}}
+{"name":"lab_accounts","hostIdentifier":"lab-edge","unixTime":"1791777720","action":"removed","columns":{"username":"trainee"}}
+{"name":"lab_inventory","hostIdentifier":"lab-edge","unixTime":1791777780,"action":"snapshot","snapshot":[{"name":"Example One"},{"name":"Example Two"}]}

@@ -1,3 +1,24 @@
+# 1.1.0 · local batch and mixed measurements
+
+[Exact inputs and timings](../benchmarks/ultimate/perf.jsonl) · [Method](../scripts/benchmark_pro.py) · [Writer and storage probe](../benchmarks/ultimate/probe.json)
+
+Apple Silicon, Python 3.13.14, one run per size per engine on the application revision e71b6da. Each mixed follow-up made 100 requests per category with four workers. All 3,200 returned without a counted error. Times are milliseconds. Peak memory measures the application process. The PostgreSQL server is separate.
+
+| Engine | Rows | Rows/s | Parse | Insert | Detection | Database MiB | Peak MiB | Warm p95 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| sqlite | 1000 | 14218.08 | 15.85 | 40.52 | 10.21 | 1.86 | 206.77 | 2.3453 |
+| sqlite | 10000 | 22500.98 | 180.93 | 145.98 | 84.4 | 16.27 | 270.56 | 2.8868 |
+| sqlite | 100000 | 19081.87 | 1562.13 | 2027.35 | 956.79 | 161.32 | 268.05 | 2.3257 |
+| sqlite | 1000000 | 13935.29 | 15536.81 | 28066.73 | 9519.89 | 1612.86 | 272.52 | 2.0437 |
+| postgresql | 1000 | 12894.91 | 16.09 | 46.14 | 14.15 | 10.32 | 207.23 | 2.1067 |
+| postgresql | 10000 | 18208.04 | 168.58 | 275.04 | 100.8 | 23.51 | 266.08 | 2.4607 |
+| postgresql | 100000 | 18036.55 | 1506.0 | 2892.54 | 1089.63 | 159.13 | 268.23 | 2.873 |
+| postgresql | 1000000 | 17730.08 | 14960.48 | 29743.32 | 11194.73 | 1515.72 | 266.06 | 9.3276 |
+
+At one million rows the previous maintenance runs measured 13,457.98 and 16,406.76 rows/s respectively. These single observations are sensitive to cache and background work. Some trials shared resources with browser checks. Do not infer a causal improvement, production capacity or a sustained load guarantee. Keep selective filters on large stores and account for serialized writes. Earlier results follow.
+
+---
+
 # Maintenance workload · 13 December 2026
 
 The 9a4b983 backend ran [the dual-engine workload](../scripts/benchmark_pro.py) from 1,000 to 1,000,000 synthetic rows per engine with Python 3.13.14 on Apple M4 Pro. Million-row trials measured 13,458 rows/s on SQLite and 16,407 rows/s on PostgreSQL 17.12. Warm indexed host searches through TestClient had p95 of 2.96 and 11.41 ms over 100 requests each. The separate [SQLite probe](../scripts/local_probe.py) measured a median report write of 279.05 ms during a 5,000-row import and 2.83 ms while idle. This includes request time. Trials shared the machine with other checks and give no sustained capacity guarantee. Earlier measurements follow.

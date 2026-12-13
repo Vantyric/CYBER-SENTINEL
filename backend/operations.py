@@ -215,7 +215,7 @@ def report(db, u, b):
     scope = require(b, "resource")
     if (
         scope
-        not in "overview events alerts incidents indicators network files evidence rules".split()
+        not in "overview events alerts incidents indicators network files evidence rules hunts reviews".split()
     ):
         raise ValueError("Unsupported report")
     auth.authorize(u, scope)
@@ -230,6 +230,10 @@ def report(db, u, b):
         rows = access.present(db, u, get(db, scope, key, actor=u), flags=False)
     else:
         rows = search(db, scope, {}, limit=5 if scope == "network" else 50, actor=u, flags=False)
+    if scope == "hunts":
+        # Reverse case references are not part of a reusable research snapshot.
+        for saved in [rows] if key else rows["items"]:
+            saved.pop("incident_ids", None)
     if scope == "rules":
         rule_key = Alert.data["rule_id"].as_string()
         counts = (

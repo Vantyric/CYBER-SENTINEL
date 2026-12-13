@@ -70,9 +70,11 @@ const arabic: Record<string, string> = {
   'Expected integer confidence between 0 and 100': 'أدخل مستوى ثقة صحيحاً بين 0 و100.',
   'Upload 1 byte to 8 MiB': 'اختر ملفاً من بايت واحد إلى 8 MiB.',
   'Provide a nonempty file of up to 8 MiB': 'اختر ملفاً غير فارغ لا يتجاوز 8 MiB.',
+  'Expected a PCAP or PCAPNG capture': 'اختر ملف التقاط PCAP أو PCAPNG.',
   'Expected a classic PCAP capture': 'اختر ملف التقاط PCAP تقليدياً.',
   'Only classic PCAP 2.4 Ethernet and raw IP are supported':
     'يدعم PCAP التقليدي 2.4 إطارات Ethernet وحزم IP الخام فقط.',
+  'Invalid or unsupported PCAPNG block or timestamp': 'كتلة أو وقت PCAPNG غير صالح أو غير مدعوم.',
   'Invalid PCAP length or time': 'طول سجل PCAP أو وقته غير صالح.',
   'Incomplete PCAP record': 'سجل PCAP غير مكتمل.',
   'Capture exceeds 10,000 packets': 'يتجاوز الالتقاط 10,000 حزمة.',

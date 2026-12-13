@@ -33,7 +33,9 @@ New alerts store the rule version and occurrence bounds of the supporting record
 
 ## Replay boundaries
 
-During batch correlation the database selects the current import plus up to 5,000 most recently inserted login failures, login successes and account changes outside that import. History is queried only when one of those types occurs. The interval runs from the earliest to the latest such timestamp padded by 15 minutes on both sides. With at most 100 distinct identity hosts the query also restricts history to those hosts. A replay without a batch uses at most the latest 25,000 inserted records. The latest non-future record for each of up to 200 expected hosts supplements either selection. Large windows can miss older context, especially for late data. A snapshot sorts by event time before detection. Duplicate fingerprints within the snapshot are skipped. Alert identity is a hash of rule ID, version and triggering event fingerprint, with local row ID as a fallback. A changed trigger can produce a new alert. A later replay does not silently overwrite prior analyst history. Check the linked events before merging findings. The ingestion pipeline caps the event × rule product at 1,500,000 and rejects runs with over 10,000 matches.
+Operators can expand batch history to 20,000 and manual replay to 50,000. See [configuration, resource costs and boundary tests](CORRELATION-ENGINE.md). The experiments below use the defaults unless otherwise stated.
+
+With the [default replay settings](CORRELATION-ENGINE.md), batch correlation selects the current import plus up to 5,000 most recently inserted login failures, login successes and account changes outside that import. History is queried only when one of those types occurs. The interval runs from the earliest to the latest such timestamp padded by 15 minutes on both sides. With at most 100 distinct identity hosts the query also restricts history to those hosts. A replay without a batch defaults to the latest 25,000 inserted records. The latest non-future record for each of up to 200 expected hosts supplements either selection. Large windows can miss older context, especially for late data. A snapshot sorts by event time before detection. Duplicate fingerprints within the snapshot are skipped. Alert identity is a hash of rule ID, version and triggering event fingerprint, with local row ID as a fallback. A changed trigger can produce a new alert. A later replay does not silently overwrite prior analyst history. Check the linked events before merging findings. The ingestion pipeline caps the event × rule product at 1,500,000 and rejects runs with over 10,000 matches.
 
 ### Reading the replay result
 
@@ -41,7 +43,7 @@ The import result, attempt history and `POST /api/v1/rescan` response include a 
 
 | Field | Interpretation |
 |---|---|
-| `mode`, `limit` | `batch` selects at most 5,000 eligible history rows. `rescan` selects up to 25,000 stored events. |
+| `mode`, `limit` | Effective configured limit. Defaults are 5,000 eligible history rows for `batch` and 25,000 stored events for `rescan`. |
 | `selected` | Rows taken from that selection. The incoming batch and expected-host supplement are excluded from this counter. |
 | `truncated` | A further eligible row existed beyond the limit. A full selection with no extra row returns false. |
 | `expected_hosts_truncated` | More than 200 assets were expected. Only the first 200 have a latest-event lookup and can participate in CS-005. |

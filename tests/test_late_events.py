@@ -348,7 +348,7 @@ def test_batch_cap_filters_candidates_before_limiting_and_rescan_can_recover(
     assert pipeline.correlate(workspace) == 0
 
 
-def test_manual_rescan_uses_latest_25000_insertions_across_all_event_types(workspace):
+def test_manual_rescan_uses_latest_25000_insertions_across_all_event_types(workspace, monkeypatch):
     # Two adjacent sign-ins straddle the cutoff. The intervening rows are older
     # in event time, on another host and irrelevant to the identity rule.
     rule = workspace.scalar(sa.select(db.Rule).where(db.Rule.key == "CS-012"))
@@ -384,3 +384,65 @@ def test_manual_rescan_uses_latest_25000_insertions_across_all_event_types(works
         observed(workspace, "inside").id,
         observed(workspace, "change B").id,
     ]
+
+    # One more authorized history row recovers the earlier pair without
+    # changing the receipt of the prior, unmodified finding.
+    monkeypatch.setenv("SENTINEL_RESCAN_LIMIT", "25001")
+    expanded = {}
+    assert pipeline.correlate(workspace, replay=expanded) == 1
+    workspace.commit()
+    assert expanded["limit"] == expanded["selected"] == 25001 and not expanded["truncated"]
+    alerts = list(
+        workspace.scalars(
+            sa.select(db.Alert)
+            .where(db.Alert.data["rule_id"].as_string() == "CS-012")
+            .order_by(db.Alert.id)
+        )
+    )
+    assert len(alerts) == 2 and alerts[0].data["replay"] == replay
+    assert alerts[1].data["event_ids"] == [
+        observed(workspace, "outside").id,
+        observed(workspace, "change A").id,
+    ]
+    assert alerts[1].data["replay"] == expanded
+    assert pipeline.correlate(workspace) == 0
+
+
+def test_larger_history_window_recovers_boundary_and_preserves_raw(workspace, monkeypatch):
+    ingest(workspace, event("change", "account_change", 0))
+    noise = [event(f"other {i}", "login_success", -60, username="other") for i in range(5000)]
+    ingest(workspace, *noise)
+    monkeypatch.setenv("SENTINEL_HISTORY_LIMIT", "5001")
+    result = ingest(workspace, event("late login", "login_success", -900))
+    assert result["replay"]["selected"] == result["replay"]["limit"] == 5001
+    assert not result["replay"]["truncated"] and result["alerts"] == 1
+    login = observed(workspace, "late login")
+    assert signal(workspace).data["event_ids"] == [login.id, observed(workspace, "change").id]
+    assert "raw_event" not in pipeline._rule_event(login)
+    assert login.data["raw_event"]["message"] == "late login"
+
+
+@pytest.mark.parametrize(
+    "setting,value",
+    [
+        ("HISTORY", "4999"),
+        ("HISTORY", "20001"),
+        ("HISTORY", "5000.0"),
+        ("HISTORY", "-5000"),
+        ("RESCAN", "24999"),
+        ("RESCAN", "50001"),
+        ("RESCAN", ""),
+        ("RESCAN", "25000 "),
+    ],
+)
+def test_invalid_limits_abort_initialization(workspace, monkeypatch, setting, value):
+    name = f"SENTINEL_{setting}_LIMIT"
+    monkeypatch.setenv(name, value)
+    with pytest.raises(ValueError, match=name):
+        pipeline.initialize(workspace)
+
+
+def test_documented_upper_bounds(monkeypatch):
+    monkeypatch.setenv("SENTINEL_HISTORY_LIMIT", "20000")
+    monkeypatch.setenv("SENTINEL_RESCAN_LIMIT", "50000")
+    assert pipeline.replay_limits() == (20000, 50000)

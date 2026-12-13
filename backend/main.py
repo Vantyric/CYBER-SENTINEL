@@ -11,7 +11,7 @@ import time
 from collections import deque
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
@@ -67,7 +67,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="Cyber Sentinel",
-    version="1.0.1",
+    version="1.1.0",
     docs_url=None,
     redoc_url=None,
     lifespan=lifespan,
@@ -250,6 +250,15 @@ def logout(req: Request, resp: Response, db: DB, u: Actor):
     db.execute(delete(Ticket).where(Ticket.key == digest(req.cookies["session"].encode())))
     resp.delete_cookie("session")
     audit(db, u.username, "logout", u.id)
+    return {"ok": True}
+
+
+@app.post(P + "/logout-all")
+def logout_all(resp: Response, db: DB, u: Actor):
+    """Invalidate every local session for the signed-in account, including this one."""
+    db.execute(delete(Ticket).where(Ticket.user_id == u.id))
+    resp.delete_cookie("session")
+    audit(db, u.username, "logout.all", u.id)
     return {"ok": True}
 
 
@@ -457,21 +466,30 @@ def transfer(key: int, b: dict, db: DB, u: Actor):
 
 
 @app.get(P + "/export/{name}")
-def export(name: str, req: Request, db: DB, u: Actor, format: str = "json"):
+def export(
+    name: str,
+    req: Request,
+    db: DB,
+    u: Actor,
+    format: str = "json",
+    lang: Literal["en", "ar"] = "en",
+    page: int = Query(1, ge=1, le=1_000_001),
+    q: str = Query("", max_length=400),
+):
+    """Read one bounded page. Repeat only against a stable, stopped-write data set."""
     auth.authorize(u, name)
     cap = {"network": 5, "reports": 10}.get(name, 200)
-    rows = search.search(db, name, req.query_params, limit=cap, actor=u, flags=False)["items"]
-    if name == "indicators" and format == "stix":
-        return JSONResponse(
-            intelligence.stix_bundle(rows),
-            headers={"Content-Disposition": 'attachment; filename="observables.stix.json"'},
-        )
-    body, mime = search.render(rows, format)
-    return Response(
-        body,
-        media_type=mime,
-        headers={"Content-Disposition": f'attachment; filename="sentinel-{name}.{format}"'},
+    data = search.search(
+        db, name, req.query_params, limit=cap, actor=u, flags=False, export_page=page
     )
+    rows = data["items"]
+    headers = {"X-Total-Count": str(data["total"]), "X-Page-Size": str(cap), "X-Page": str(page)}
+    if name == "indicators" and format == "stix":
+        headers["Content-Disposition"] = 'attachment; filename="observables.stix.json"'
+        return JSONResponse(intelligence.stix_bundle(rows), headers=headers)
+    body, mime = search.render(rows, format, lang=lang)
+    headers["Content-Disposition"] = f'attachment; filename="sentinel-{name}.{format}"'
+    return Response(body, media_type=mime, headers=headers)
 
 
 @app.post(P + "/alerts/batch")

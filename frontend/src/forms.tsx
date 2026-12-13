@@ -47,6 +47,8 @@ export const resources = [
   'indicators',
   'files',
   'rules',
+  'hunts',
+  'reviews',
 ]
 const inputs: Record<string, string> = {
   promote: 'title! event_ids!',
@@ -93,6 +95,8 @@ const options: Record<string, string[]> = {
     'firewall',
     'zeek',
     'suricata',
+    'wazuh',
+    'osquery',
   ],
   severity: ['medium', 'informational', 'low', 'high', 'critical'],
   criticality: ['medium', 'low', 'high', 'critical'],
@@ -408,6 +412,12 @@ export function Editor({
           )}
         </p>
       )}
+      {k === 'network' && (
+        <p>{t(
+          'Authorized captures up to 8 MiB. PCAP 2.4 or PCAPNG 1.0 enhanced packets, Ethernet or raw IP.',
+          'لقطات مصرّح بها حتى 8 MiB. يدعم PCAP 2.4 وحزم PCAPNG 1.0 المحسّنة من نوع Ethernet أو IP الخام.',
+        )}</p>
+      )}
       {k === 'evidence' && (
         <p>
           {t(
@@ -435,8 +445,8 @@ export function Editor({
       {k === 'rescan' && (
         <p>
           {t(
-            'Re-evaluate the latest 25,000 inserted events with enabled rules? This may add alerts and supporting evidence. Up to 200 expected hosts are checked separately.',
-            'إعادة تقييم آخر 25,000 حدث أُدخلت بالقواعد المفعّلة؟ قد تضاف تنبيهات وأدلة داعمة ويُفحص حتى 200 جهاز متوقع الإرسال بشكل منفصل.',
+            'Re-evaluate recent events with enabled rules? The default is 25,000 events, configurable up to 50,000. This may add alerts and supporting evidence. Up to 200 expected hosts are checked separately.',
+            'إعادة تقييم الأحداث الأخيرة بالقواعد المفعّلة؟ الحد الافتراضي 25,000 حدث ويمكن ضبطه حتى 50,000. قد تضاف تنبيهات وأدلة داعمة ويُفحص حتى 200 جهاز متوقع الإرسال بشكل منفصل.',
           )}
         </p>
       )}

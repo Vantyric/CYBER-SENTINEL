@@ -1,0 +1,135 @@
+{
+  "scope": "Synthetic five-minute host windows only. No field accuracy estimate.",
+  "python": "3.13.14",
+  "system": "Darwin",
+  "machine": "arm64",
+  "features": [
+    "events",
+    "source_count",
+    "login_failures",
+    "changes",
+    "log1p_bytes_out"
+  ],
+  "seeds": {
+    "train": 616,
+    "validation": 1471,
+    "test": 2983
+  },
+  "cohorts": {
+    "train": {
+      "windows": 1024,
+      "hosts": 64,
+      "positive": 0,
+      "feature_and_label_sha256": "c15f4abb272bc80215a0f686d30764cd63227eb1646c399a5263159b3bdd0024"
+    },
+    "validation": {
+      "windows": 384,
+      "hosts": 24,
+      "positive": 42,
+      "feature_and_label_sha256": "f7d59b611958e1d425a94a52e7533c69901db318c32c0c8740a68a1185bd532c"
+    },
+    "test": {
+      "windows": 768,
+      "hosts": 48,
+      "positive": 111,
+      "feature_and_label_sha256": "5e1055163b7c182b95556873236b7689ecb79757e5fb653b0ec92c1c4d408c2a"
+    }
+  },
+  "forest_config": {
+    "seed": 1327,
+    "trees": 64,
+    "sample": 128
+  },
+  "isolation_forest": {
+    "threshold": 0.5711876831373441,
+    "validation": {
+      "tp": 29,
+      "fp": 22,
+      "fn": 13,
+      "tn": 320,
+      "precision": 0.568627,
+      "recall": 0.690476,
+      "f1": 0.623656
+    },
+    "test": {
+      "tp": 67,
+      "fp": 50,
+      "fn": 44,
+      "tn": 607,
+      "precision": 0.57265,
+      "recall": 0.603604,
+      "f1": 0.587719
+    },
+    "test_by_synthetic_shift": {
+      "volume": {
+        "total": 34,
+        "flagged": 24
+      },
+      "failures": {
+        "total": 24,
+        "flagged": 21
+      },
+      "changes": {
+        "total": 24,
+        "flagged": 18
+      },
+      "transfer": {
+        "total": 29,
+        "flagged": 4
+      }
+    },
+    "fit_ms": 8.1847,
+    "score_us": {
+      "p50": 14.375,
+      "p95": 18.042,
+      "p99": 22.458
+    },
+    "fit_and_score_peak_python_bytes": 310464
+  },
+  "max_standardized_deviation": {
+    "threshold": 3.26953125,
+    "validation": {
+      "tp": 19,
+      "fp": 3,
+      "fn": 23,
+      "tn": 339,
+      "precision": 0.863636,
+      "recall": 0.452381,
+      "f1": 0.59375
+    },
+    "test": {
+      "tp": 48,
+      "fp": 7,
+      "fn": 63,
+      "tn": 650,
+      "precision": 0.872727,
+      "recall": 0.432432,
+      "f1": 0.578313
+    },
+    "test_by_synthetic_shift": {
+      "volume": {
+        "total": 34,
+        "flagged": 17
+      },
+      "failures": {
+        "total": 24,
+        "flagged": 17
+      },
+      "changes": {
+        "total": 24,
+        "flagged": 14
+      },
+      "transfer": {
+        "total": 29,
+        "flagged": 0
+      }
+    },
+    "fit_ms": 1.0723,
+    "score_us": {
+      "p50": 0.458,
+      "p95": 0.5,
+      "p99": 0.5
+    },
+    "fit_and_score_peak_python_bytes": 76936
+  }
+}

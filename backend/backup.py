@@ -62,7 +62,8 @@ def regular(path):
 
 def copy_verified(source, target, expected):
     with regular(source).open("rb") as inp, target.open("xb") as out:
-        os.fchmod(out.fileno(), 0o600)
+        if os.name == "posix":
+            os.fchmod(out.fileno(), 0o600)
         shutil.copyfileobj(inp, out)
     if fingerprint(target) != expected:
         raise ValueError("Backup integrity mismatch")

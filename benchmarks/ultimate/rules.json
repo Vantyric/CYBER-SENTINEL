@@ -1,0 +1,263 @@
+{
+  "scope": "Fixed local examples only",
+  "results": [
+    {
+      "dialect": "Sigma",
+      "feature": "source CIDR",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "case-sensitive all",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "regular expression",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "two literal threshold",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "arbitrary boolean expression",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "inactive domain round trip",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "marked object",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "relationship",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "IPv6 network",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "Unicode case folding",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "numeric comparison",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "present null field",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "named prefix and alternative maps",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "unqualified selection group",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "value wildcards",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "unknown field",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "network with host bits",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "all literals",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "single full word",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "wide literal",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "threshold above count",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "regular expression",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "short literal",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "IPv6 canonicalization",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "file hash",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "single equality indicator",
+      "expected": "matched",
+      "observed": "matched"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "compound pattern",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "revoked object",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "different version",
+      "expected": "rejected",
+      "observed": "rejected"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "wrong IP family",
+      "expected": "rejected",
+      "observed": "rejected"
+    }
+  ],
+  "refusals": [
+    {
+      "dialect": "Sigma",
+      "feature": "regular expression",
+      "reason": "Unsupported Sigma field or modifier combination"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "arbitrary boolean expression",
+      "reason": "Unsupported YARA. Use one unique rule, 1\u20138 ASCII literals of 4\u2013128 bytes, and a single variable or any/all/N of them"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "marked object",
+      "reason": "Only unmarked, non-revoked simple STIX 2.1 objects are supported"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "relationship",
+      "reason": "Unsupported STIX observable"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "unqualified selection group",
+      "reason": "Use 1 or all of a named prefix with a trailing star"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "value wildcards",
+      "reason": "Expected 1\u201316 literals without wildcards, escapes or nulls"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "unknown field",
+      "reason": "Unsupported Sigma field or modifier combination"
+    },
+    {
+      "dialect": "Sigma",
+      "feature": "network with host bits",
+      "reason": "Invalid IPv4 or IPv6 network"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "threshold above count",
+      "reason": "Unsupported YARA. Use one unique rule, 1\u20138 ASCII literals of 4\u2013128 bytes, and a single variable or any/all/N of them"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "regular expression",
+      "reason": "Unsupported YARA. Use one unique rule, 1\u20138 ASCII literals of 4\u2013128 bytes, and a single variable or any/all/N of them"
+    },
+    {
+      "dialect": "YARA",
+      "feature": "short literal",
+      "reason": "Unsupported YARA. Use one unique rule, 1\u20138 ASCII literals of 4\u2013128 bytes, and a single variable or any/all/N of them"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "compound pattern",
+      "reason": "Only a single supported equality test in brackets is accepted"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "revoked object",
+      "reason": "Only unmarked, non-revoked simple STIX 2.1 objects are supported"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "different version",
+      "reason": "Only unmarked, non-revoked simple STIX 2.1 objects are supported"
+    },
+    {
+      "dialect": "STIX 2.1",
+      "feature": "wrong IP family",
+      "reason": "Unexpected IP family or zone"
+    }
+  ],
+  "passed": true
+}

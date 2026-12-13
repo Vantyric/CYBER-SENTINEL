@@ -54,3 +54,49 @@ Re-evaluating the same alert identity can add cumulative evidence and a system h
 ## Local release additions
 
 Case policy predicates are applied before SQL pagination and counts. Derived snapshots recheck source grants. The signed receipt format is shared by the external verifier and server. The signer remains an offline tool. Manual retention is serialized through the same application writer as other mutations. It creates a paired snapshot first and commits only eligible analysis rows and audit records together. See the [data model](DATA-MODEL.md).
+
+## 1.1 deployment and trust
+
+The [entity relationship diagram](DATA-MODEL.md) describes the persisted joins. The launcher selects the storage before importing the database module. Per-user machine learning experiments run as separate, explicit, offline commands. The server does not call a model. No publicly hosted path reaches a user's data.
+
+```mermaid
+flowchart LR
+  Public[GitHub source and static documentation] -->|Download| Local[Private checkout]
+  Local --> Setup[First-run launcher]
+  Setup --> App[One loopback service]
+  Browser[Local browser] --> App
+  App --> DB[(SQLite or dedicated PostgreSQL)]
+  App --> Vault[Private copies and spool]
+  DB --> Snapshot[Stopped workspace snapshot]
+  Vault --> Snapshot
+```
+
+## Detection pipeline
+
+```mermaid
+flowchart LR
+  Rows[Accepted normalized rows] --> Identity[Fingerprint and duplicate check]
+  Identity --> Window[UTC and bounded history]
+  Indicator[Eligible local indicators] --> Correlate
+  Window --> Correlate[Rules and ordered correlation]
+  Correlate --> Match{Known identity}
+  Match -->|New| Create[Finding and links]
+  Match -->|Known| Enrich[Preserve decision and add references]
+  Enrich --> Commit[One transaction]
+  Create --> Commit
+```
+
+## Evidence lifecycle
+
+```mermaid
+flowchart TD
+  Source[Operator holds original] --> Copy[New private copy]
+  Copy --> Digest[Strong hashes]
+  Digest --> Link[Case and custody receipt]
+  Link --> Verify[Verify or transfer]
+  Verify --> New[New receipt head]
+  New --> Sign[Separate signer]
+  Independent[Approved key and latest checkpoint] --> Review
+  Sign --> Review[Independent verification]
+  Review --> Record[Record status and limits]
+```

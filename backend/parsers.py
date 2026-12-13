@@ -8,7 +8,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
-VERSION = "1.2"
+VERSION = "1.3"
 MAX_FILE = 10 * 1024 * 1024
 MAX_RECORD = 64 * 1024
 MAX_ROWS = 20_000
@@ -27,6 +27,8 @@ FORMATS = (
     "firewall",
     "zeek",
     "suricata",
+    "wazuh",
+    "osquery",
 )
 LEVELS = ("informational", "low", "medium", "high", "critical")
 SECRET = re.compile(
@@ -118,6 +120,79 @@ def _integer(x, upper):
     return int(x)
 
 
+def _text(value, size=255):
+    if not isinstance(value, str) or value.strip() in ("", "-") or len(value) > size:
+        raise ValueError
+    return value.strip()
+
+
+def _wazuh(raw):
+    """Project a Wazuh alert. Do not keep full_log or the original data map."""
+    agent, rule, data = raw.get("agent"), raw.get("rule"), raw.get("data", {})
+    if not all(isinstance(x, dict) for x in (agent, rule, data)):
+        raise ValueError
+    level = _integer(rule.get("level"), 16)
+    code = rule.get("id")
+    if level is None or _integer(code, 2**63 - 1) is None:
+        raise ValueError
+    # A local triage convention. Never infer an authentication event from a rule number.
+    rank = sum(level >= low for low in (3, 7, 10, 13))
+    return {
+        "host": _text(agent.get("name")),
+        "timestamp": raw.get("timestamp"),
+        "event_id": raw.get("id"),
+        "event_type": "alert",
+        "event_code": str(code),
+        "severity": LEVELS[rank],
+        "message": _text(rule.get("description"), 8192),
+        "tags": [f"wazuh-level-{level}"],
+        "source_ip": data.get("srcip"),
+        "destination_ip": data.get("dstip"),
+        "source_port": data.get("srcport"),
+        "destination_port": data.get("dstport"),
+        "username": data.get("srcuser"),
+    }
+
+
+def _osquery(raw):
+    """One event per result envelope, including count-only snapshots."""
+    name = _text(raw.get("name"))
+    host = _text(raw.get("hostIdentifier"))
+    stamp = raw.get("unixTime")
+    if not re.fullmatch(r"[0-9]{1,10}", str(stamp)):
+        raise ValueError
+    if "diffResults" in raw:
+        raise ValueError
+    action = raw.get("action")
+    if action == "snapshot":
+        items = raw.get("snapshot")
+        if (
+            "columns" in raw
+            or not isinstance(items, list)
+            or not all(isinstance(item, dict) for item in items)
+        ):
+            raise ValueError
+        message = f"{name} · {len(items)} rows"
+        columns = {}
+    elif action in ("added", "removed"):
+        columns = raw.get("columns")
+        if "snapshot" in raw or not isinstance(columns, dict) or not columns:
+            raise ValueError
+        message = name
+    else:
+        raise ValueError
+    return {
+        "host": host,
+        "timestamp": stamp,
+        "event_type": f"osquery_{action}",
+        "event_code": name,
+        "message": message,
+        "username": columns.get("username"),
+        "process_name": columns.get("process_name"),
+        "sha256": columns.get("sha256"),
+    }
+
+
 def _record(obj, fmt, now, *, legacy_evtx=False):
     if not isinstance(obj, dict) or not obj:
         raise ValueError
@@ -127,6 +202,29 @@ def _record(obj, fmt, now, *, legacy_evtx=False):
     if len(original.encode()) > MAX_RECORD or "\\u0000" in original:
         raise ValueError
     raw = _clean(obj)
+    if fmt in ("json", "jsonl", "auto"):
+        if (
+            isinstance(raw.get("rule"), dict)
+            and "level" in raw["rule"]
+            and "agent" in raw
+            and "timestamp" in raw
+        ):
+            fmt = "wazuh"
+        elif "hostIdentifier" in raw and "unixTime" in raw and "action" in raw:
+            fmt = "osquery"
+    # Preserve the pre-profile JSON fingerprint on ordinary Wazuh alerts.
+    # Earlier installations stored timestamped exports as generic JSON.
+    identity_source = None
+    if fmt == "wazuh":
+        source = raw.get("source_type") or raw.get("source") or "json"
+        identity_source = source.strip() if isinstance(source, str) else "json"
+        raw = _wazuh(raw)
+    elif fmt == "osquery":
+        raw = _osquery(raw)
+        if raw["sha256"] is not None and (
+            not isinstance(raw["sha256"], str) or len(raw["sha256"]) != 64
+        ):
+            raise ValueError
 
     def pick(*keys, default=None, size=255):
         for k in keys:
@@ -252,7 +350,7 @@ def _record(obj, fmt, now, *, legacy_evtx=False):
             allow_nan=False,
         )
     event["fingerprint"] = hashlib.sha256(
-        f"{fmt}\n{event['timestamp']}\n{original}".encode()
+        f"{identity_source or fmt}\n{event['timestamp']}\n{original}".encode()
     ).hexdigest()
     return event
 
@@ -370,7 +468,15 @@ def parse(
             b"TimeCreated",
         ):
             fmt = "csv"
-    if fmt in ("json", "windows", "zeek", "suricata", "firewall") and data.startswith((b"[", b"{")):
+    if fmt in (
+        "json",
+        "windows",
+        "zeek",
+        "suricata",
+        "firewall",
+        "wazuh",
+        "osquery",
+    ) and data.startswith((b"[", b"{")):
         try:
             obj = json.loads(data.decode(), object_pairs_hook=_object)
         except (ValueError, RecursionError):
@@ -416,7 +522,7 @@ def parse(
                 if len(headers) != len(set(headers)) or not all(headers) or len(headers) > 256:
                     raise ValueError
                 row = dict(zip(headers, cells, strict=True))
-            elif fmt in ("json", "jsonl", "suricata", "windows", "zeek") or (
+            elif fmt in ("json", "jsonl", "suricata", "windows", "zeek", "wazuh", "osquery") or (
                 fmt in ("auto", "firewall") and line.lstrip().startswith("{")
             ):
                 row = json.loads(line, object_pairs_hook=_object)

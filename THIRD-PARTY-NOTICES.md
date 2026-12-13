@@ -19,3 +19,7 @@ The MIT grant covers the project's original source and original synthetic exampl
 | Fixtures and screenshots | Original, generated with Codex assistance | Documentation ranges, locally generated lab records, application screenshots, safe plain text and synthetic capture bytes |
 
 All sample observations are fictional. External research is summarized in [the comparison](docs/COMPETITIVE-ANALYSIS.md). No private user logs, source attachments, external branding or training credentials form part of the public materials.
+
+### Windows reader limits
+
+[pywin32 312](https://pypi.org/project/pywin32/312/) declares the Python Software Foundation license. It is installed only on Windows for resource-limited worker processes. No third-party binary, model weight or external training corpus is bundled. The [locked dependency register](docs/DEPENDENCIES.csv) and [CycloneDX inventory](docs/sbom.cdx.json) include platform-specific packages even on hosts that do not install them.

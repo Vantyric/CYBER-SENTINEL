@@ -7,14 +7,16 @@ import re
 import struct
 import subprocess
 import sys
-from collections import Counter
-from datetime import UTC, datetime
+from collections import Counter, defaultdict
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from scapy.layers.inet import IP, TCP, UDP
 from scapy.layers.inet6 import IPv6
 
+from . import pcapng, tcp
 from .tcp import Streams
+from .worker_limits import environment
 
 MAX_BYTES = 8 * 1024**2
 MAX_PACKETS = 10_000
@@ -49,7 +51,7 @@ def _match(sources: list[str], data: bytes) -> list[str]:
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             timeout=5,
-            env={"LC_ALL": "C"},
+            env=environment(),
             check=False,
         )
     except subprocess.TimeoutExpired as exc:
@@ -113,6 +115,8 @@ def _identify(data: bytes) -> tuple[str, dict]:
             return kind, {}
     if data[:8] == b"ElfFile\x00" and len(data) >= 128:
         return "Windows EVTX", {"chunks_declared": int.from_bytes(data[42:44], "little")}
+    if data.startswith(pcapng.MAGIC):
+        return "PCAPNG", {}
     if data[:4] in PCAP_MAGIC:
         return "PCAP", {}
     if data.isascii() and not re.search(rb"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", data):
@@ -264,34 +268,62 @@ def _frame(frame: bytes, link: int, streams: Streams) -> dict:
     return packet
 
 
-def pcap(data: bytes) -> dict:
-    """Read bounded classic PCAP records incrementally. Reject partial records."""
-    _bounded(data)
+def _classic_records(data: bytes):
     if len(data) < 24 or data[:4] not in PCAP_MAGIC:
-        raise ValueError("Expected a classic PCAP capture")
+        raise ValueError("Expected a PCAP or PCAPNG capture")
     order, unit = PCAP_MAGIC[data[:4]]
     major, minor, _, _, snaplen, link = struct.unpack_from(order + "HHIIII", data, 4)
     if (major, minor) != (2, 4) or link not in (1, 101) or not snaplen:
         raise ValueError("Only classic PCAP 2.4 Ethernet and raw IP are supported")
     offset = 24
-    packets, flows, endpoints, protocols = [], {}, Counter(), Counter()
-    streams = Streams()
-    count = captured = 0
-    first = last = None
     while offset < len(data):
-        if count >= MAX_PACKETS:
-            raise ValueError("Capture exceeds 10,000 packets")
         if offset + 16 > len(data):
             raise ValueError("Incomplete PCAP record")
         sec, subsec, size, wire = struct.unpack_from(order + "IIII", data, offset)
         offset += 16
         if subsec >= unit or not 0 < size <= min(snaplen, wire, len(data) - offset, 262144):
             raise ValueError("Invalid PCAP length or time")
-        packet = _frame(data[offset : offset + size], link, streams)
+        ts = sec * pcapng.NANO + subsec * pcapng.NANO // unit
+        yield ts, link, None, data[offset : offset + size]
         offset += size
-        count += 1
+
+
+def _stream_summary(streams):
+    rows = []
+    count = 0
+    for interface, accumulator in streams.items():
+        summary = accumulator.report()
+        count += summary["tcp_stream_count"]
+        for row in summary["tcp_streams"]:
+            if interface is not None:
+                row["interface"] = interface
+            rows.append(row)
+    rows.sort(key=lambda r: -r["unique_bytes"])
+    return {
+        "tcp_stream_count": count,
+        "tcp_streams": rows[: tcp.MAX_STREAMS],
+        "tcp_streams_truncated": count > tcp.MAX_STREAMS,
+    }
+
+
+def pcap(data: bytes) -> dict:
+    """Read a bounded PCAP or PCAPNG. A malformed record rejects the capture."""
+    _bounded(data)
+    ng = data.startswith(pcapng.MAGIC)
+    records = pcapng.records(data) if ng else _classic_records(data)
+    packets, flows, endpoints, protocols = [], {}, Counter(), Counter()
+    streams = defaultdict(Streams)
+    count = captured = 0
+    first = last = None
+    epoch = datetime(1970, 1, 1, tzinfo=UTC)
+    for count, (ts, link, interface, frame) in enumerate(records, 1):
+        if count > MAX_PACKETS:
+            raise ValueError("Capture exceeds 10,000 packets")
+        packet = _frame(frame, link, streams[interface])
+        if ng:
+            packet["interface"] = interface
+        size = len(frame)
         captured += size
-        ts = sec * unit + subsec
         first = ts if first is None else min(first, ts)
         last = ts if last is None else max(last, ts)
         protocols[packet["protocol"]] += 1
@@ -301,21 +333,22 @@ def pcap(data: bytes) -> dict:
                 k: packet[k]
                 for k in ("source", "destination", "source_port", "destination_port", "protocol")
             }
+            if ng:
+                fields["interface"] = interface
             key = tuple(fields.values())
             flow = flows.setdefault(key, {**fields, "packets": 0, "bytes": 0})
             flow["packets"] += 1
             flow["bytes"] += size
         if count <= MAX_PREVIEW:
-            timestamp = datetime.fromtimestamp(sec, UTC).replace(
-                microsecond=subsec * 1000000 // unit
-            )
+            timestamp = epoch + timedelta(microseconds=ts // 1000)
             packets.append(
                 {**packet, "number": count, "timestamp": timestamp.isoformat(), "size": size}
             )
-    tcp_summary = streams.report()
-    duration = (last - first) / unit if count else 0
+    tcp_summary = _stream_summary(streams)
+    duration = (last - first) / pcapng.NANO if count else 0
     return {
         "size": len(data),
+        "capture_format": "PCAPNG" if ng else "PCAP",
         "packet_count": count,
         **tcp_summary,
         "duration": duration,

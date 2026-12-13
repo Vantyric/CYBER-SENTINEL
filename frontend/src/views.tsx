@@ -1,3 +1,4 @@
+import { Study } from './study'
 import { importValue } from './importMessages'
 import { Breakdown, Checklist, Evidence, Exercise } from './context'
 import { displayRow, localValue, reportSummary } from './learn'
@@ -173,7 +174,7 @@ export function Exports({ k, p }: { k: string; p: Params }) {
           {k === 'network' ? 5 : k === 'reports' ? 10 : 200}
         </small>
         {['json', 'csv', 'md', 'html', ...(k === 'indicators' ? ['stix'] : [])].map((format) => (
-          <a key={format} href={api + 'export/' + k + '?' + query({ ...p, format })} download>
+          <a key={format} href={api + 'export/' + k + '?' + query({ ...p, format, lang: format === 'html' ? t('en', 'ar') : '' })} download>
             {format.toUpperCase()}
           </a>
         ))}
@@ -242,7 +243,7 @@ export function List({
     ? k === 'events'
       ? t('Import logs', 'استيراد سجلات')
       : k === 'network'
-        ? t('Import PCAP', 'استيراد PCAP')
+        ? t('Import PCAP / PCAPNG', 'استيراد PCAP / PCAPNG')
         : t('Import file', 'استيراد ملف')
     : k === 'lab'
       ? t('Load synthetic data', 'تحميل البيانات الاصطناعية')
@@ -447,6 +448,7 @@ export function List({
               )}
             </p>
           )}
+          {k === 'lab' && result && <Study rows={result.items} />}
           <Breakdown k={k} items={data.items} total={data.total} />
           <Table fields={fields[k]} items={data.items} open={(r) => open(k, r)} />
           <Pages page={page} set={paginate} total={data.total} />

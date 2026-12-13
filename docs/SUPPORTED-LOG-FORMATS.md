@@ -17,7 +17,31 @@ RC3 adds [background import jobs](RELIABLE-IMPORTS.md). The Events dialog submit
 | firewall | Syslog with SRC, DST and optional SPT, DPT, PROTO | Extracts numeric ports and validated addresses. No vendor policy interpretation. |
 | zeek | Tab-separated header beginning with #fields, or JSON | Unix ts, id.orig_h, id.resp_h, ports, orig_bytes, uid and selected metadata. |
 | suricata | EVE JSON alerts | Signature, signature_id, addresses and ports. Priorities 1/2/3/4 map to high/medium/low/informational. |
+| wazuh | [Synthetic Wazuh JSON alerts](../sample-data/log-wazuh.jsonl) | One event per alert. Requires a timestamp, agent name, numeric rule ID, level and description. |
+| osquery | [Synthetic osquery event and snapshot logs](../sample-data/log-osquery.jsonl) | One event per result envelope. A snapshot contributes a count with no result-row content. |
 | auto | Best-effort JSON/JSONL, recognized CSV headers, Zeek, web and syslog | Select explicitly if ambiguous. Web defaults to source web. |
+
+## Import a local export
+
+1. Use an isolated training workspace. In **Events → Import logs**, choose **wazuh** for `log-wazuh.jsonl`, then **osquery** for `log-osquery.jsonl`. The examples contain original synthetic data. No external agent or network connection is required.
+2. Expect two Wazuh events and three osquery events on the first import. The timestamps are fixed. Clear the time filter and search for `host:lab-edge`. A Wazuh event of type `alert` is a source observation. Creating a CYBER SENTINEL alert still requires a matching local rule.
+3. Inspect the Wazuh address and the osquery snapshot count, then import the same files with **auto**. Expect zero newly accepted events and two and three duplicates respectively. [Executable examples](../tests/test_export_profiles.py) also cover partial input, malformed profiles and the difference between a snapshot and a row change.
+
+Both profiles accept a single JSON object, a JSON array or newline-delimited JSON objects. Parser 1.3 recognizes Wazuh candidates by a rule object with a level, an agent and a timestamp. It recognizes osquery candidates by `hostIdentifier`, `unixTime` and `action`. A recognized candidate that fails its profile is rejected. Explicit selectors are preferable when the envelope is ambiguous. Do not upload raw production exports to a public issue.
+
+### Wazuh alert fields
+
+Use [Wazuh alerts](https://documentation.wazuh.com/current/user-manual/manager/alert-management.html) directly, without an index or search wrapper. The local mapping keeps `agent.name` as host, `id` as optional external ID, `rule.id` as event code, `rule.description` as message, and the [numeric rule level](https://documentation.wazuh.com/current/user-manual/ruleset/rules/rules-classification.html) as a tag. The workspace uses its own severity buckets. Levels 0–2 are informational, 3–6 low, 7–9 medium, 10–12 high and 13–16 critical. A rule number alone never implies a sign-in or an account change.
+
+The optional `data` object supplies `srcip`, `dstip`, `srcport`, `dstport` and `srcuser`. The parser normalizes IPs and checks the 0–65535 port bounds. It drops `full_log` and unselected fields from the saved event view. For ordinary alerts imported as generic JSON before parser 1.3, the same JSON fingerprint namespace is retained. Previously stored events keep their earlier classification. Compare old and new interpretations in a fresh workspace when needed.
+
+### osquery result fields
+
+Use [event-format result logs and snapshots](https://osquery.readthedocs.io/en/stable/deployment/logging/) with `name`, `hostIdentifier`, and integer `unixTime` seconds. The query name becomes the event code. For `added` or `removed`, provide a nonempty `columns` object. Only explicit `username`, `process_name` and `sha256` values are projected from it. For `snapshot`, provide a `snapshot` array of objects. An empty array is valid. The summary records one observation even for a multi-row snapshot. Batch `diffResults`, status logs, SQL execution and query scheduling are outside this profile.
+
+In both profiles, the event fingerprint still incorporates the full canonical input. The saved `raw_event` is a projection, and the separate job spool temporarily holds the original bytes. Review even projected identifiers and messages for sensitivity before sharing.
+
+للتجربة، استورد الملفين في مساحة تدريب مستقلة ثم امسح مرشّح الوقت وابحث عن `host:lab-edge`. ستجد خمسة أحداث. إعادة الاستيراد تحصي السجلات المكررة. لقطة osquery تمثّل عدد الصفوف في حدث واحد. يقتصر الاستيراد على الملفات المقدّمة محليًا.
 
 ## Time and identity
 

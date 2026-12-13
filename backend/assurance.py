@@ -1,6 +1,7 @@
 """Case-checked signed receipt intake and scoped administrator retention routes."""
 
 import os
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -36,7 +37,13 @@ def examine(obj, packet=None):
         return {"status": "failed", "reason": "invalid_material"}
     trust = os.getenv("SENTINEL_TRUST_DIR")
     paths = Path(trust).glob("*.pem") if trust and not Path(trust).is_symlink() else ()
-    return seal.inspect(packet, db.DATA / obj.blob, paths, receipt["checksum_sha256"])
+    raw = os.getenv("SENTINEL_REVOKED_KEYS", "")
+    revoked = [key.strip() for key in raw.split(",")] if raw else []
+    if any(not re.fullmatch("[a-f0-9]{64}", key) for key in revoked):
+        return {"status": "failed", "reason": "invalid_revocation_list"}
+    return seal.inspect(
+        packet, db.DATA / obj.blob, paths, receipt["checksum_sha256"], revoked=revoked
+    )
 
 
 def register(app, prefix, Database, Actor):

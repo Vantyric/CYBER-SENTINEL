@@ -15,10 +15,11 @@ The fixture yields six frames, 408 captured bytes over five seconds, two DNS obs
 
 ## Reading results
 
-[analysis.py](../backend/analysis.py) checks the classic PCAP header and walks record lengths one at a time. Scapy decodes the IP and transport headers. The analyzer inspects only a small set of recognizable application fields. No raw packet data, URL paths, queries, DNS labels, cookies or authorization headers appear in the resulting packet rows.
+[analysis.py](../backend/analysis.py) dispatches on the file signature and walks classic records or [PCAPNG blocks](../backend/pcapng.py) one at a time. Scapy decodes the IP and transport headers. The analyzer inspects only a small set of recognizable application fields. No raw packet data, URL paths, queries, DNS labels, cookies or authorization headers appear in the resulting packet rows.
 
 | Output | Interpretation |
 | --- | --- |
+| capture_format | PCAP or PCAPNG on new results. Earlier saved records lack this field. |
 | size, captured_bytes | Full file size versus sum of captured frame lengths. PCAP headers contribute only to the former. |
 | duration, bytes_per_second | Maximum minus minimum frame time in seconds, even for out-of-order records. Zero span gives a null rate. |
 | packets | First 500 records in capture order with UTC timestamps at microsecond precision. A nanosecond input retains that precision for duration calculation. |
@@ -52,9 +53,21 @@ Run `uv run pytest tests/test_pro_analysis.py -k "tcp or reassembly or overlap o
 
 ## Format and privacy limits
 
-- Classic PCAP 2.4 only, both byte orders and microsecond or nanosecond timestamps. The supported link types are Ethernet with at most one 802.1Q tag and raw IP. PCAPNG is unsupported.
+- Classic PCAP 2.4 supports both byte orders and microsecond or nanosecond timestamps. Link types are Ethernet with at most one 802.1Q tag and raw IP. The separate PCAPNG profile is described below.
 - Maximum 8 MiB per capture, 10,000 records, 256 KiB per record. Corrupt lengths and incomplete PCAP records reject the capture. Unknown or very short frames still count, usually as Other.
 - IPv4 fragments and IPv6 extension chains are not reassembled. Basic DNS question type and direction over UDP port 53, HTTP method or response version and TLS record header hints are heuristic. A TLS record version does not establish the negotiated cryptographic version.
 - IPs, ports and time patterns remain sensitive. Keep exports local. A protocol classification, contact or volume spike is a starting point for review. Confirm conclusions independently against the authorized original.
 
 Design references include [Scapy documentation](https://scapy.readthedocs.io/en/latest/usage.html) and [Wireshark conversation statistics](https://www.wireshark.org/docs/wsug_html_chunked/ChStatConversations.html).
+
+
+## PCAPNG 1.0 profile
+
+Use the same **Network** upload or the local `cyber-sentinel pcap` command with an authorized copy. [The PCAPNG format draft](https://www.ietf.org/archive/id/draft-ietf-opsawg-pcapng-05.html) describes more options than this reader implements. The local profile requires at least one Enhanced Packet Block and checks the block envelope, declared section lengths, interface references, captured lengths and timestamp range. It handles both byte orders, including a byte-order change between sections. Each interface supplies its own decimal or binary clock resolution and signed seconds offset. The default resolution is microseconds. Time is rounded down to nanoseconds before duration calculation, with supported UTC years 1970–9999.
+
+- Link types 1 (Ethernet), 101 (raw IP), 228 (IPv4) and 229 (IPv6) are accepted. The explicit IP version must match the frame.
+- All sections together can have up to 64 interfaces, 20,000 blocks and 10,000 packets within the 8 MiB file limit. At most 128 options are examined per supported block. Malformed records, unknown link types, Simple Packet Blocks and obsolete Packet Blocks reject the upload as a whole. Other unparsed block bodies and non-clock option values are ignored.
+- The zero-based `interface` ordinal follows interface declarations across the whole file. An interface ID reused in a later section gets a new ordinal. Packet previews, flows and TCP stream summaries include the ordinal. Directional flows and TCP state are independent across interfaces. Endpoint and protocol totals combine interfaces and can count the same observation twice when two sensors saw it. Clock agreement between sensors remains an operator assumption.
+- [Synthetic checks](../tests/test_capture_ng.py) include a Scapy writer round trip for both IP versions, mixed sections, per-interface clocks, malformed lengths and API rejection without partial storage. Run `uv run --frozen python -m pytest -q tests/test_capture_ng.py`.
+
+يقبل محلّل الشبكة نسخ PCAPNG المحلية ضمن هذا النطاق. راجع رقم الواجهة مع عنوان الطرف ووقت الرصد. قد يظهر الرصد نفسه على واجهتين، لذلك لا تساوِ بين مجموع الحزم وعدد الاتصالات المستقلة.
