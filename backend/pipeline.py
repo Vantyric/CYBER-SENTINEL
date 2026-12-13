@@ -1,5 +1,6 @@
 """Bounded replay and duplicate-resistant batch import."""
 
+import os
 import time
 from datetime import UTC, datetime, timedelta
 
@@ -27,7 +28,36 @@ RESCAN_LIMIT = 25_000
 EXPECTED_LIMIT = 200
 
 
+def _limit(setting, default, ceiling):
+    value = os.environ.get(setting, str(default))
+    if not (
+        value.isascii()
+        and value.isdecimal()
+        and len(value) <= 5
+        and default <= int(value) <= ceiling
+    ):
+        raise ValueError(f"{setting} must be an integer between {default} and {ceiling}")
+    return int(value)
+
+
+def replay_limits():
+    return (
+        _limit("SENTINEL_HISTORY_LIMIT", HISTORY_LIMIT, 20_000),
+        _limit("SENTINEL_RESCAN_LIMIT", RESCAN_LIMIT, 50_000),
+    )
+
+
+def _rule_event(row):
+    # Raw inputs are not a rule field. Avoid keeping large nested source
+    # documents in memory throughout a replay. The stored record stays intact.
+    event = row.view()
+    event.pop("raw_event", None)
+    return event
+
+
 def initialize(db):
+    replay_limits()
+
     known = set(db.scalars(sa.select(Rule.key)))
     for rule in engine.RULES:
         if rule["id"] not in known:
@@ -180,7 +210,8 @@ def correlate(db, batch=None, training=False, *, replay=None):
             .limit(EXPECTED_LIMIT + 1)
         )
     )
-    limit = RESCAN_LIMIT if batch is None else HISTORY_LIMIT
+    history_limit, rescan_limit = replay_limits()
+    limit = rescan_limit if batch is None else history_limit
     receipt = dict(
         mode="rescan" if batch is None else "batch",
         limit=limit,
@@ -195,11 +226,11 @@ def correlate(db, batch=None, training=False, *, replay=None):
 
     def history(selection):
         # The extra row distinguishes a full window from one that lost context.
-        for row in db.scalars(selection.limit(limit + 1)):
+        for row in db.scalars(selection.limit(limit + 1).execution_options(yield_per=256)):
             if receipt["selected"] == limit:
                 receipt["truncated"] = True
                 break
-            events[row.id] = row.view()
+            events[row.id] = _rule_event(row)
             receipt["selected"] += 1
 
     if batch is None:
@@ -207,8 +238,13 @@ def correlate(db, batch=None, training=False, *, replay=None):
     else:
         # Separate the selective batch lookup from the descending history scan.
         events = {
-            r.id: r.view()
-            for r in db.scalars(sa.select(Event).where(Event.batch == batch).limit(20000))
+            r.id: _rule_event(r)
+            for r in db.scalars(
+                sa.select(Event)
+                .where(Event.batch == batch)
+                .limit(20000)
+                .execution_options(yield_per=256)
+            )
         }
         # Limit replay to context that can affect this batch, including later observations
         # already present when a delayed log arrives. Two-sided bound uses CS-012's window.
@@ -244,7 +280,7 @@ def correlate(db, batch=None, training=False, *, replay=None):
             .limit(1)
         )
         if last:
-            events[last.id] = last.view()
+            events[last.id] = _rule_event(last)
     if len(events) * len(rules) > 1_500_000:
         raise ValueError("Reduce active rule count or import size")
     hits = engine.detect(list(events.values()), views(db, Indicator), rules, evaluated, expected)

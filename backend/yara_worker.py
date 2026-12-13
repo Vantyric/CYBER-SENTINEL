@@ -2,8 +2,10 @@
 
 import json
 import re
-import resource
 import sys
+
+if sys.platform != "win32":
+    import resource
 
 import yara
 
@@ -44,17 +46,22 @@ def validate(source: str) -> None:
 
 
 def scan() -> list[str]:
-    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    resource.setrlimit(resource.RLIMIT_CPU, (3, 3))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
-    limit = 384 * 1024**2
-    # Darwin can reject address and data limits completely. There we rely
-    # on CPU, time, restricted syntax and explicit input caps.
-    if sys.platform == "linux":
-        _, hard = resource.getrlimit(resource.RLIMIT_AS)
-        if hard != resource.RLIM_INFINITY:
-            limit = min(hard, limit)
-        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+    if sys.platform == "win32":
+        from backend.worker_limits import windows_limits
+
+        windows_limits(3, 384)
+    else:
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        resource.setrlimit(resource.RLIMIT_CPU, (3, 3))
+        resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
+        limit = 384 * 1024**2
+        # Darwin can reject address and data limits completely. There we rely
+        # on CPU, time, restricted syntax and explicit input caps.
+        if sys.platform == "linux":
+            _, hard = resource.getrlimit(resource.RLIMIT_AS)
+            if hard != resource.RLIM_INFINITY:
+                limit = min(hard, limit)
+            resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
 
     definitions = json.loads(sys.stdin.buffer.readline(128 * 1024))
     if not isinstance(definitions, list) or not 1 <= len(definitions) <= 32:

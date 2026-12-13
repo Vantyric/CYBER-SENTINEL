@@ -1,0 +1,2 @@
+{"timestamp":"2026-10-12T07:01:00.250+0300","id":"1791777660.123","agent":{"name":"lab-edge","id":"021"},"rule":{"level":10,"id":"100201","description":"Lab configuration review"},"data":{"srcip":"::ffff:192.0.2.11","dstip":"2001:db8::1","srcport":"50000","dstport":"443","srcuser":"trainee"}}
+{"timestamp":"2026-10-12T04:02:00Z","id":"1791777720.457","agent":{"name":"lab-edge","id":"021"},"rule":{"level":3,"id":"100202","description":"Lab service restarted"}}

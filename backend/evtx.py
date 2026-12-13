@@ -6,6 +6,8 @@ import sys
 import zlib
 from pathlib import Path
 
+from .worker_limits import environment
+
 
 def rows(data):
     if (
@@ -23,7 +25,7 @@ def rows(data):
             input=data,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            env={"LC_ALL": "C"},
+            env=environment(),
             timeout=12,
         )
     except subprocess.TimeoutExpired as exc:

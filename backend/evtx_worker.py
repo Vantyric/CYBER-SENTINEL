@@ -2,8 +2,10 @@
 
 import io
 import json
-import resource
 import sys
+
+if sys.platform != "win32":
+    import resource
 
 from evtx import PyEvtxParser
 
@@ -62,14 +64,19 @@ def convert(r):
 
 
 def limits():
-    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    resource.setrlimit(resource.RLIMIT_CPU, (8, 8))
-    if sys.platform.startswith("linux"):
-        _, hard = resource.getrlimit(resource.RLIMIT_AS)
-        bound = 512 * 1024**2
-        if hard != resource.RLIM_INFINITY:
-            bound = min(bound, hard)
-        resource.setrlimit(resource.RLIMIT_AS, (bound, bound))
+    if sys.platform == "win32":
+        from backend.worker_limits import windows_limits
+
+        windows_limits(8, 512)
+    else:
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+        resource.setrlimit(resource.RLIMIT_CPU, (8, 8))
+        if sys.platform.startswith("linux"):
+            _, hard = resource.getrlimit(resource.RLIMIT_AS)
+            bound = 512 * 1024**2
+            if hard != resource.RLIM_INFINITY:
+                bound = min(bound, hard)
+            resource.setrlimit(resource.RLIMIT_AS, (bound, bound))
 
 
 def encode(items):
