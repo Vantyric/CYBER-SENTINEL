@@ -33,3 +33,11 @@ def api():
         result = c.post("login", json=dict(username="operator", password=key))
         assert result.status_code == 200 and "httponly" in result.headers["set-cookie"].lower()
         yield c
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """Return pooled handles before Windows removes the disposable suite directory."""
+    import sys
+
+    if "backend.db" in sys.modules:
+        sys.modules["backend.db"].engine.dispose()

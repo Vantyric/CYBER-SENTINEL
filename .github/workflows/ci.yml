@@ -145,5 +145,8 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - run: .\Start.cmd --install
+      - name: Exercise Windows worker limits in an isolated child
+        run: |
+          uv run --frozen python -c "from backend.worker_limits import environment; import subprocess,sys; subprocess.run([sys.executable, '-I', '-B', '-c', 'from backend.worker_limits import windows_limits; windows_limits(8,512); import evtx, yara; print(yara.__version__)'],env=environment(),check=True)"
       - run: uv run --frozen python -m pytest -q tests/test_first_run.py tests/test_evtx.py tests/test_release_workflows.py
       - run: uv run --frozen python -m scripts.portfolio_check

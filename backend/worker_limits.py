@@ -24,5 +24,7 @@ def windows_limits(seconds, mib):
 def environment():
     env = {"LC_ALL": "C"}
     if os.name == "nt":
-        env["SystemRoot"] = os.environ["SystemRoot"]
+        for name in ("SystemRoot", "SystemDrive", "WINDIR", "TEMP", "TMP", "LOCALAPPDATA"):
+            if name in os.environ:
+                env[name] = os.environ[name]
     return env
